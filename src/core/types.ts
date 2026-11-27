@@ -150,6 +150,8 @@ export interface AmbyConfig {
   fleet?: FleetConfig;
   /** Emitter plugins (feature 027): package name → exact version. Only these are ever loaded; absent means none. */
   plugins?: Record<string, string>;
+  /** Decision-record checks (feature 037): `danglingCitation` sets the level of a cited `ADR-###` with no record. Default "error". */
+  decisions?: { danglingCitation?: "error" | "warning" };
 }
 
 /** Every key optional; `fleetSettings` fills the defaults. 025 owns the schema, 028 extends it. */

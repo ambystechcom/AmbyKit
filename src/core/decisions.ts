@@ -134,8 +134,22 @@ export function currentOf(records: DecisionRecord[], id: string): DecisionRecord
   return cur;
 }
 
+/** Options of `analyzeDecisions` (feature 037). */
+export interface DecisionsOptions {
+  /** Level of a `dangling-citation` issue; only that check reads it. Default "error". */
+  danglingCitation?: "error" | "warning";
+}
+
+/** The configured level of a dangling `ADR-###` citation (`decisions.danglingCitation`), or "error" (feature 037). */
+export function danglingCitationLevel(
+  config: { decisions?: { danglingCitation?: "error" | "warning" } } | null | undefined,
+): "error" | "warning" {
+  return config?.decisions?.danglingCitation ?? "error";
+}
+
 /** Pure checks over loaded decisions (feature 022). No filesystem. */
-export function analyzeDecisions(input: DecisionsInput): DecisionIssue[] {
+export function analyzeDecisions(input: DecisionsInput, options: DecisionsOptions = {}): DecisionIssue[] {
+  const danglingLevel = options.danglingCitation ?? "error";
   const issues: DecisionIssue[] = [];
   const { records } = input;
   const byId = new Map<string, DecisionRecord>();
@@ -162,7 +176,7 @@ export function analyzeDecisions(input: DecisionsInput): DecisionIssue[] {
     const key = `${c.id}@${c.source}`;
     if (byId.has(c.id) || reported.has(key)) continue;
     reported.add(key);
-    issues.push({ kind: "dangling-citation", level: "error", message: `${c.source} cites ${c.id}, which has no record`, ids: [c.id] });
+    issues.push({ kind: "dangling-citation", level: danglingLevel, message: `${c.source} cites ${c.id}, which has no record`, ids: [c.id] });
   }
 
   // supersede-mismatch: both directions must agree.
