@@ -13,8 +13,8 @@ created: 2026-11-25
 
 ## Phase 1 — Foundational  (blocks all feature work)
 
-- [ ] [T001] Config key `decisions.danglingCitation`: zod `z.enum(["error", "warning"]).optional()` inside an optional `decisions` object, and the matching field on `AmbyConfig` — 037:FR-003 (src/core/config.ts, src/core/types.ts)
-- [ ] [T002] `analyzeDecisions(input, options?)` takes `{ danglingCitation?: "error" | "warning" }` and uses it only for the `dangling-citation` issue; export `danglingCitationLevel(config)` returning the configured level or `"error"` — 037:FR-001, FR-002, FR-005 (src/core/decisions.ts)
+- [x] [T001] Config key `decisions.danglingCitation`: zod `z.enum(["error", "warning"]).optional()` inside an optional `decisions` object, and the matching field on `AmbyConfig` — 037:FR-003 (src/core/config.ts, src/core/types.ts)
+- [x] [T002] `analyzeDecisions(input, options?)` takes `{ danglingCitation?: "error" | "warning" }` and uses it only for the `dangling-citation` issue; export `danglingCitationLevel(config)` returning the configured level or `"error"` — 037:FR-001, FR-002, FR-005 (src/core/decisions.ts)
 - **Verify:** `npm run typecheck` passes and `npx vitest run test/core/decisions-analyze.test.ts test/cli/analyze-decisions.test.ts` passes unchanged.
 
 ## Phase 2 — User story US-1  (priority: P1)
