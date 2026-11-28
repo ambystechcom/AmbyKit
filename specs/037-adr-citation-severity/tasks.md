@@ -21,7 +21,7 @@ created: 2026-11-25
 
 - [x] [T010] [US1] `analyzeProject` reads the project config and passes `danglingCitationLevel(config)` to `analyzeDecisions` — 037:FR-001, FR-002, FR-004 (src/core/analyze.ts)
 - [x] [T011] [P] [US1] Unit tests: "warning" gives a warning-level `dangling-citation`; absent and "error" give error level; a duplicate id and a supersede mismatch keep error level under "warning" — 037:FR-001, FR-002, FR-005 (test/core/decisions-severity.test.ts)
-- [ ] [T012] [P] [US1] CLI tests on a temp project with one dangling citation: with "warning" `analyze` prints it as a warning and exits 0; without the key it is an error and exits 1; `--json` carries `"level": "warning"` and the report has the same keys as without the setting — 037:FR-001, FR-002, FR-004 (test/cli/analyze-decisions-severity.test.ts)
+- [x] [T012] [P] [US1] CLI tests on a temp project with one dangling citation: with "warning" `analyze` prints it as a warning and exits 0; without the key it is an error and exits 1; `--json` carries `"level": "warning"` and the report has the same keys as without the setting — 037:FR-001, FR-002, FR-004 (test/cli/analyze-decisions-severity.test.ts)
 - **Checkpoint:** US-1 is demoable: one setting turns the dangling citation from a failing error into a warning.
 - **Verify:** `npx vitest run test/core/decisions-severity.test.ts test/cli/analyze-decisions-severity.test.ts` passes.
 
