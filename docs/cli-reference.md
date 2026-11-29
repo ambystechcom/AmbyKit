@@ -418,7 +418,8 @@ ambykit run approve <run> --reassign=lane-1-1:codex  # a person's approval to mo
 - **Budgets.** Wall-clock (default 120 minutes) and task events (twice the open tasks) are always enforced; a
   token ceiling (`--max-tokens`) only where the runner reports usage, and the run says so when it cannot. Going
   over stops launching, writes a `stop` directive for each running lane, records why, and terminates a lane that
-  still has not reported after `fleet.stopGraceMinutes` (10).
+  still has not reported after `fleet.stopGraceMinutes` (10). Time spent waiting for a person at a story checkpoint
+  is not counted against the wall-clock budget.
 - **Directives.** `ambykit directive` (or the dashboard, or `/amby.run`) pauses, resumes or stops a lane from any
   host; the worker finishes its task and obeys at its next report, and the run records it. Ctrl-C saves and
   exits; `--continue-run` carries on and repeats no completed task.

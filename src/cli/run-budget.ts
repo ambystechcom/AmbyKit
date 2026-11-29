@@ -1,5 +1,6 @@
 import { writeDirective, readRun, updateRun, releaseTaskClaims } from "../core/fleet/index.js";
 import { budgetDecision } from "../core/run-supervise.js";
+import { pendingGates } from "../core/run-gate-actions.js";
 import { laneOpenTasks } from "./run-plan.js";
 import { readBudget, writeBudget } from "./run-files.js";
 import { event, isRunning, stopProcess, type Session } from "./run-session.js";
@@ -41,7 +42,18 @@ export function meter(s: Session, dtMs: number): void {
       releaseTaskClaims(s.root, s.feature, t.id);
     }
   }
-  writeBudget(s.root, s.run, { ...b, elapsedMs: b.elapsedMs + Math.max(0, dtMs), tasksUsed: b.tasksUsed + added, counted: [...counted] });
+  const dt = waitingAtCheckpoint(s) ? 0 : Math.max(0, dtMs);
+  writeBudget(s.root, s.run, { ...b, elapsedMs: b.elapsedMs + dt, tasksUsed: b.tasksUsed + added, counted: [...counted] });
+}
+
+/**
+ * Time a run spends waiting for a person at a story checkpoint costs no assistant work, so it is not wall-clock
+ * budget: the meter stands still while a checkpoint is pending and no lane process is running.
+ */
+function waitingAtCheckpoint(s: Session): boolean {
+  const rec = readRun(s.root, s.run);
+  if (!rec || !pendingGates(rec).length) return false;
+  return !s.lanes.some((rt) => isRunning(s, rt));
 }
 
 /** Check the budgets; on the first overrun, begin the stop. Returns the reason once, then `undefined`. */

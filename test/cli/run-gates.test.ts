@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readEvents } from "../../src/cli/run-files.js";
+import { readBudget, readEvents } from "../../src/cli/run-files.js";
 import { approveGate, rejectGate } from "../../src/core/run-gate-actions.js";
 import { readRun } from "../../src/core/fleet/index.js";
 import { HAS_GIT } from "../helpers/git-repo.js";
@@ -33,6 +33,28 @@ describe.skipIf(!HAS_GIT)("story checkpoint gates in the run (feature 028)", () 
     approveGate(p.root, h.run, { by: "person" });
     await h.step();
     expect(workerStarts(h, 2)).toBe(1);
+  });
+
+  it("028:FR-013: time spent waiting at a checkpoint is not wall-clock budget; the meter runs again after approval", async () => {
+    const p = await phasedProject(F, twoStories);
+    const h = harness(p, { assistants: ["claude"], budgets: { wallClockMinutes: 5 } });
+    script(h, p, { work: true, hang: false });
+    await h.step();
+    await h.step(); // the checkpoint opens
+    expect(readRun(p.root, h.run)!.gates[0]?.state).toBe("pending");
+    const before = readBudget(p.root, h.run).elapsedMs;
+    for (let i = 0; i < 3; i++) {
+      h.advance(60); // an hour per tick while nobody approves
+      await h.step();
+    }
+    expect(readBudget(p.root, h.run).elapsedMs).toBe(before);
+    expect(h.s.stopReason).toBeUndefined();
+    approveGate(p.root, h.run, { by: "person" });
+    await h.step();
+    expect(workerStarts(h, 2)).toBe(1);
+    h.advance(10);
+    await h.step();
+    expect(readBudget(p.root, h.run).elapsedMs).toBeGreaterThan(before);
   });
 
   it("028:FR-015: with approval the run goes on and finishes with every lane merged", async () => {
