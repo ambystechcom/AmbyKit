@@ -27,7 +27,7 @@ created: 2026-11-25
 
 ## Phase 3 — User story US-2  (priority: P2)
 
-- [ ] [T020] [US2] Config test: `"decisions": { "danglingCitation": "warn" }` is refused with a message naming `decisions.danglingCitation` and both allowed values; "error" and "warning" load — 037:FR-003 (test/core/config-schema.test.ts)
+- [x] [T020] [US2] Config test: `"decisions": { "danglingCitation": "warn" }` is refused with a message naming `decisions.danglingCitation` and both allowed values; "error" and "warning" load — 037:FR-003 (test/core/config-schema.test.ts)
 - **Verify:** `npx vitest run test/core/config-schema.test.ts` passes.
 
 ## Phase 4 — Polish
