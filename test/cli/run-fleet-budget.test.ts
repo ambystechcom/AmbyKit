@@ -79,4 +79,27 @@ describe("fleet-wide budgets (feature 031, US-5)", () => {
     expect(r.err).toContain("--continue-fleet=fleet-1");
     expect(listFleets(p.root)[0]!.status).toBe("paused");
   }, 120_000);
+
+  it("031:FR-011: --continue-fleet with a higher --max-tasks raises the saved budget, says so, and the fleet goes on", async () => {
+    const two = (dir: string) => ({ dir, tasks: [{ id: "T001", paths: [`src/${dir}-1.ts`] }, { id: "T002", paths: [`src/${dir}-2.ts`] }] });
+    const p = gitFleetProject([two("031-a"), two("032-b")]);
+    const runOnce = async (opts: Record<string, string | boolean>) => {
+      const port = new FakePort();
+      const work = deferredWorkers(port, p.root);
+      let n = 0;
+      const sleep = async (): Promise<void> => {
+        n += 1;
+        if (n > 400) throw new Error("the fleet did not end within 400 ticks");
+        work.finishNext();
+      };
+      return fleetRun(p.root, ["031", "032"], { yes: true, assistant: "claude,codex", ...opts }, { port, deps: { sleep } });
+    };
+    const first = await runOnce({ "max-tasks": "3" });
+    expect(first.err).toContain("Stopped: task budget of 3 exceeded");
+    const second = await runOnce({ "continue-fleet": "fleet-1", "max-tasks": "50" });
+    expect(second.out + second.err).toContain("task events 3 → 50");
+    expect(second.err).not.toContain("task budget of 3 exceeded");
+    expect(second.code).toBe(0);
+    expect(listFleets(p.root)[0]!.budgets.maxTasks).toBe(50);
+  }, 120_000);
 });

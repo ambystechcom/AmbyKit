@@ -456,7 +456,8 @@ ambykit fleet fleets [fleet-1] [--json] # every feature's run and lanes, why a f
   gets its first stage from `ambykit lane --next` when it starts (up to 2 lanes, after its dependencies are merged, so
   they branch from the merged result), and each later stage after the previous one merged, as for a single run; when
   that fails the feature pauses with the exact command to run by hand. `--continue-fleet` previews like a new fleet and
-  launches only with `--yes`.
+  launches only with `--yes`; it keeps the fleet's saved budgets, except those given again with `--max-minutes`,
+  `--max-tasks` or `--max-tokens`, and names what changed.
 - **Caps and budgets are fleet-wide.** `fleet.concurrency` (default 3 in total, 2 of one assistant) counts the lanes
   of every feature, and overrides the per-feature use of the same setting, which applies only when a feature runs
   alone. Wall-clock, task events and the token ceiling are the fleet's: task events and tokens are summed,

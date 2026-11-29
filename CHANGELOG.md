@@ -110,6 +110,8 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
   `upNext` descriptions in `--json --overview` show the description alone.
 - `ambykit run`: time a run spends waiting for a person at a story checkpoint no longer counts against the wall-clock
   budget (for a single run or a fleet); the meter starts again once the checkpoint is approved.
+- `ambykit run --continue-fleet` now applies `--max-minutes`, `--max-tasks` and `--max-tokens` to the saved fleet budgets
+  and names the change. Before, a continued fleet ignored them and stopped again at the old limit.
 
 - `[plugin-api]` The plugin API is **stable from 2.0** (feature 033): `PLUGIN_API_VERSION` is `2.0.0` and `PLUGIN_API_EXPERIMENTAL` is
   removed from `@ambystech/ambykit` and `@ambystech/ambykit/plugin` (a plugin that read it must stop; nothing else changes), and

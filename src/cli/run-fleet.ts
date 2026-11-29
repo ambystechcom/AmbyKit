@@ -135,7 +135,10 @@ export async function runFleet(root: string, args: string[], opts: CliOptions, d
   }
   const picked = selectFeatures(names, input.models, { ...(allReady ? { allReady: true } : {}) });
   const openTasks = picked.selected.reduce((n, m) => n + m.tasks.filter((t) => !t.done).length, 0);
-  const budgets: FleetBudgets = existing?.budgets ?? { ...resolveBudgets({ openTasks, config: settings.budgets, flags: budgetFlags(opts) }) };
+  // a continued fleet keeps its saved budgets, except those raised or lowered with --max-* on this command
+  const budgets: FleetBudgets = existing
+    ? { ...existing.budgets, ...budgetFlags(opts) }
+    : { ...resolveBudgets({ openTasks, config: settings.budgets, flags: budgetFlags(opts) }) };
   const planned = buildFleetPlan({
     args: names,
     ...(allReady ? { allReady: true } : {}),
@@ -199,6 +202,12 @@ export async function runFleet(root: string, args: string[], opts: CliOptions, d
   if (existing) {
     record = existing;
     const changes = replan(record, plan);
+    const budgetChanges = changedBudgets(record.budgets, plan.budgets);
+    if (budgetChanges.length > 0) {
+      record.budgets = { ...plan.budgets };
+      updateFleet(root, record.fleet, { budgets: record.budgets }); // kept even if this run ends early
+      changes.push(`budgets ${budgetChanges.join(", ")}`);
+    }
     if (!json) {
       if (changes.length > 0) io.info(`Re-planned ${record.fleet}; changed since it was planned: ${changes.join("; ")}.`);
       else io.info(`Continuing ${record.fleet}: nothing changed since it was planned.`);
@@ -332,6 +341,15 @@ export async function runFleet(root: string, args: string[], opts: CliOptions, d
  * Re-plan a resumed fleet (FR-018): the order, waits and ownership come from the new plan; progress (state, run)
  * stays. Returns what changed since the fleet was planned, per feature, from the stored fingerprints.
  */
+/** The budgets a continued fleet's --max-* flags changed, as "wall-clock 120 → 240 minutes". */
+export function changedBudgets(before: FleetBudgets, after: FleetBudgets): string[] {
+  const out: string[] = [];
+  if (before.wallClockMinutes !== after.wallClockMinutes) out.push(`wall-clock ${before.wallClockMinutes} → ${after.wallClockMinutes} minutes`);
+  if (before.maxTasks !== after.maxTasks) out.push(`task events ${before.maxTasks} → ${after.maxTasks}`);
+  if (before.maxTokens !== after.maxTokens) out.push(`token ceiling ${before.maxTokens ?? "none"} → ${after.maxTokens ?? "none"}`);
+  return out;
+}
+
 export function replan(record: FleetRecord, plan: FleetPlan): string[] {
   const changes: string[] = [];
   const fresh = new Map(plan.features.map((f) => [f.feature, f]));
