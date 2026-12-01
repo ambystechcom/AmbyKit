@@ -52,7 +52,7 @@ function keyPaths(v: unknown, prefix = ""): string[] {
 }
 
 describe("ambykit analyze — dangling-citation severity (feature 037)", () => {
-  it('with "warning" the citation is printed as a warning and exit is 0 (037:FR-001, SC-001)', async () => {
+  it('037:FR-001: with "warning" the citation is printed as a warning and exit is 0 (SC-001)', async () => {
     const r = await analyze(project("warning"));
     expect(r.code).toBe(0);
     expect(r.warns).toContain("[dangling-citation]");
@@ -60,7 +60,7 @@ describe("ambykit analyze — dangling-citation severity (feature 037)", () => {
     expect(r.errors).not.toContain("[dangling-citation]");
   });
 
-  it("without the key the citation is an error and exit is 1 (037:FR-002, SC-002)", async () => {
+  it("037:FR-002: without the key the citation is an error and exit is 1 (SC-002)", async () => {
     const r = await analyze(project());
     expect(r.code).toBe(1);
     expect(r.errors).toContain("[dangling-citation]");
@@ -68,13 +68,13 @@ describe("ambykit analyze — dangling-citation severity (feature 037)", () => {
     expect(r.warns).not.toContain("[dangling-citation]");
   });
 
-  it('with "error" the citation is an error and exit is 1, as before (037:FR-002)', async () => {
+  it('037:FR-002: with "error" the citation is an error and exit is 1, as before', async () => {
     const r = await analyze(project("error"));
     expect(r.code).toBe(1);
     expect(r.errors).toContain("[dangling-citation]");
   });
 
-  it('--json carries "level": "warning" and adds no keys (037:FR-004)', async () => {
+  it('037:FR-004: --json carries "level": "warning" and adds no keys', async () => {
     const warned = await analyze(project("warning"), { json: true });
     const plain = await analyze(project(), { json: true });
     expect(warned.code).toBe(0);

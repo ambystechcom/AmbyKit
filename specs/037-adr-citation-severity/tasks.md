@@ -34,6 +34,6 @@ created: 2026-11-25
 
 - [x] [T030] [P] Docs: the `ambykit analyze` section of the CLI reference and the decision-record page name `decisions.danglingCitation`, its two values and the default — 037:FR-006 (docs/cli-reference.md, docs/artifacts/decision-record.md)
 - [x] [T031] [P] Mark 022's open decision 1 resolved: default error, a project may lower it to a warning with `decisions.danglingCitation` (037) — 037:FR-006 (specs/022-amby-decide/plan.md)
-- [ ] [T032] Docs test: the CLI reference and the decision-record page mention `decisions.danglingCitation` with both values; 022's plan marks question 1 resolved — 037:FR-006 (test/docs-decision-severity.test.ts)
-- [ ] [T033] Full gate: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit analyze`, `ambykit trace 037` covers FR-001 to FR-006 (specs/037-adr-citation-severity/tasks.md)
-- **Verify:** every command in T033 passes; `trace 037` reports full coverage.
+- [x] [T032] Docs test: the CLI reference and the decision-record page mention `decisions.danglingCitation` with both values; 022's plan marks question 1 resolved — 037:FR-006 (test/docs-decision-severity.test.ts)
+- [x] [T033] Full gate: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit analyze`, `ambykit trace 037` covers FR-001 to FR-006 (specs/037-adr-citation-severity/tasks.md)
+- **Verify:** every command in T033 passes; `trace 037` reports full coverage. ✓ passed
