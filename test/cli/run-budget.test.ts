@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readBudget, readEvents, readLaneFile, writeBudget } from "../../src/cli/run-files.js";
+import { meter } from "../../src/cli/run-budget.js";
 import { readDirective, readRun } from "../../src/core/fleet/index.js";
 import { HAS_GIT } from "../helpers/git-repo.js";
 import { harness, preparedProject, script } from "../helpers/run-fakes.js";
@@ -117,5 +118,19 @@ describe.skipIf(!HAS_GIT)("budgets (feature 028)", () => {
     h.advance(3);
     await h.step();
     expect(readBudget(p.root, h.run).elapsedMs).toBe(3 * 60_000);
+  });
+
+  it("028:FR-013: time waiting for a person on a failed or paused lane is not wall-clock budget; a running lane still counts", async () => {
+    const p = await preparedProject(F, 4, 2);
+    const h = harness(p);
+    script(h, p, { hang: true, work: false });
+    await h.step(); // both lanes running
+    meter(h.s, 5 * 60_000);
+    expect(readBudget(p.root, h.run).elapsedMs).toBe(5 * 60_000);
+    for (const proc of h.port.starts) proc.finish(1);
+    h.s.lanes[0]!.file.status = "failed";
+    h.s.lanes[1]!.file.status = "paused";
+    meter(h.s, 60 * 60_000); // an hour with nothing running and both lanes waiting for a person
+    expect(readBudget(p.root, h.run).elapsedMs).toBe(5 * 60_000);
   });
 });

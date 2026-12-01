@@ -82,7 +82,7 @@ describe.skipIf(!HAS_GIT)("the team protocol before merge, inside ambykit run (f
       sleeps += 1;
       if (sleeps > 40) throw new Error("the run kept polling: it should have asked a person and stopped waiting on its own lanes");
     };
-    // a person's wall-clock budget ends the wait: the run stops with the escalation recorded
+    // the run asks a person and ends; the wait for that person uses no wall-clock budget
     const t = { v: Date.now() };
     const r = await runCommand(
       new RunCommand({ registry: fakeRegistry(), port, now: () => t.v, sleep: async () => { t.v += 30 * 60_000; await sleep(); } }),
@@ -93,7 +93,8 @@ describe.skipIf(!HAS_GIT)("the team protocol before merge, inside ambykit run (f
     expect(r.code).toBe(1);
     const rec = readRun(p.root, `${F}.1`)!;
     expect(JSON.stringify(rec.escalations)).toContain("NEVER-1");
-    expect(JSON.stringify(rec.escalations)).toContain("wall-clock");
+    expect(JSON.stringify(rec.escalations)).not.toContain("wall-clock");
+    expect(r.err + r.out).toContain("A person decides");
     const reviewers = port.starts.filter((x) => x.spec.cwd.endsWith("lane-1-1") && /reviewer:/.test(x.spec.stdin ?? ""));
     expect(reviewers.length).toBeLessThanOrEqual(2); // QA fails first each round: at most 2 rounds
     expect(readLaneFile(p.root, rec.run, "lane-1-1")!.status).not.toBe("merged");

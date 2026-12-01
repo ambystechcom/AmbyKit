@@ -108,8 +108,9 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
   `ambykit edit`; `/amby.converge` is also granted `ambykit edit` in Claude Code.
 - A migrated task's description no longer ends with its `(file/path)` group, so the dashboard's "Up next" lines and the
   `upNext` descriptions in `--json --overview` show the description alone.
-- `ambykit run`: time a run spends waiting for a person at a story checkpoint no longer counts against the wall-clock
-  budget (for a single run or a fleet); the meter starts again once the checkpoint is approved.
+- `ambykit run`: time a run spends waiting for a person (at a story checkpoint, or on a lane that failed, paused,
+  conflicted or escalated) while no lane is running no longer counts against the wall-clock budget, for a single run
+  or a fleet; the meter starts again once work resumes.
 - `ambykit run --continue-fleet` now applies `--max-minutes`, `--max-tasks` and `--max-tokens` to the saved fleet budgets
   and names the change. Before, a continued fleet ignored them and stopped again at the old limit.
 

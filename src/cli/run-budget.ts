@@ -42,18 +42,22 @@ export function meter(s: Session, dtMs: number): void {
       releaseTaskClaims(s.root, s.feature, t.id);
     }
   }
-  const dt = waitingAtCheckpoint(s) ? 0 : Math.max(0, dtMs);
+  const dt = waitingForPerson(s) ? 0 : Math.max(0, dtMs);
   writeBudget(s.root, s.run, { ...b, elapsedMs: b.elapsedMs + dt, tasksUsed: b.tasksUsed + added, counted: [...counted] });
 }
 
+/** Lane states that wait for a person (a resume, a merge resolved by hand, a decision after a failed turn). */
+const WAITS_FOR_PERSON = new Set(["paused", "conflict", "escalated", "failed"]);
+
 /**
- * Time a run spends waiting for a person at a story checkpoint costs no assistant work, so it is not wall-clock
- * budget: the meter stands still while a checkpoint is pending and no lane process is running.
+ * Time a run spends waiting for a person costs no assistant work, so it is not wall-clock budget: the meter stands
+ * still while no lane process is running and the run waits at a story checkpoint or on a lane that needs a person.
  */
-function waitingAtCheckpoint(s: Session): boolean {
+function waitingForPerson(s: Session): boolean {
+  if (s.lanes.some((rt) => isRunning(s, rt))) return false;
+  if (s.lanes.some((rt) => WAITS_FOR_PERSON.has(rt.file.status))) return true;
   const rec = readRun(s.root, s.run);
-  if (!rec || !pendingGates(rec).length) return false;
-  return !s.lanes.some((rt) => isRunning(s, rt));
+  return !!rec && pendingGates(rec).length > 0;
 }
 
 /** Check the budgets; on the first overrun, begin the stop. Returns the reason once, then `undefined`. */
