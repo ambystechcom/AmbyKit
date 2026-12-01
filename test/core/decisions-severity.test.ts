@@ -24,7 +24,7 @@ const input = (records: DecisionRecord[], extra: Partial<DecisionsInput> = {}): 
 const dangling = input([r("ADR-001")], { citations: [{ id: "ADR-009", source: "specs/001/plan.md" }] });
 
 describe("dangling-citation severity (037)", () => {
-  it("037:FR-001 \"warning\" reports a dangling citation at warning level", () => {
+  it("037:FR-001: \"warning\" reports a dangling citation at warning level", () => {
     const issues = analyzeDecisions(dangling, { danglingCitation: "warning" });
     expect(issues).toEqual([
       expect.objectContaining({ kind: "dangling-citation", level: "warning", ids: ["ADR-009"] }),
@@ -32,7 +32,7 @@ describe("dangling-citation severity (037)", () => {
     expect(issues[0]!.message).toContain("specs/001/plan.md");
   });
 
-  it("037:FR-001 \"warning\" still lists citations when there are no records, one per file", () => {
+  it("037:FR-001: \"warning\" still lists citations when there are no records, one per file", () => {
     const issues = analyzeDecisions(
       input([], {
         indexIds: null,
@@ -49,13 +49,13 @@ describe("dangling-citation severity (037)", () => {
     ]);
   });
 
-  it("037:FR-002 absent option and \"error\" give error level", () => {
+  it("037:FR-002: absent option and \"error\" give error level", () => {
     for (const issues of [analyzeDecisions(dangling), analyzeDecisions(dangling, {}), analyzeDecisions(dangling, { danglingCitation: "error" })]) {
       expect(issues).toEqual([expect.objectContaining({ kind: "dangling-citation", level: "error", ids: ["ADR-009"] })]);
     }
   });
 
-  it("037:FR-002 danglingCitationLevel returns the configured level or \"error\"", () => {
+  it("037:FR-002: danglingCitationLevel returns the configured level or \"error\"", () => {
     expect(danglingCitationLevel(undefined)).toBe("error");
     expect(danglingCitationLevel(null)).toBe("error");
     expect(danglingCitationLevel({})).toBe("error");
@@ -64,7 +64,7 @@ describe("dangling-citation severity (037)", () => {
     expect(danglingCitationLevel({ decisions: { danglingCitation: "warning" } })).toBe("warning");
   });
 
-  it("037:FR-005 a duplicate id and a supersede mismatch keep error level under \"warning\"", () => {
+  it("037:FR-005: a duplicate id and a supersede mismatch keep error level under \"warning\"", () => {
     const issues = analyzeDecisions(
       input(
         [
@@ -85,7 +85,7 @@ describe("dangling-citation severity (037)", () => {
     expect(level("dangling-citation")).toEqual(["warning"]);
   });
 
-  it("037:FR-005 the option does not change output when there are no dangling citations", () => {
+  it("037:FR-005: the option does not change output when there are no dangling citations", () => {
     const clean = input([r("ADR-001")], { citations: [{ id: "ADR-001", source: "a.md" }] });
     expect(analyzeDecisions(clean, { danglingCitation: "warning" })).toEqual(analyzeDecisions(clean));
     expect(analyzeDecisions(clean, { danglingCitation: "warning" })).toEqual([]);
