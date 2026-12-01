@@ -47,6 +47,21 @@ Errors (exit status 1): `duplicate-id`, `dangling-citation` (a cited `ADR-###` w
 `specs/**/*.md`, the constitution and the records), `supersede-mismatch`, `supersede-cycle`,
 `accepted-with-conflict`, `invalid-record`. Warning: `index-drift` (a record missing from the index).
 
+### Severity of dangling citations
+
+A team that cites a decision before writing it down (a record planned for the same pull request, or one kept
+elsewhere for a while) can lower `dangling-citation` to a warning in `.amby/config.json`:
+
+```json
+{ "decisions": { "danglingCitation": "warning" } }
+```
+
+`decisions.danglingCitation` takes `"error"` (the default, same as no setting) or `"warning"`. Any other value is
+refused when the config is read, with a message naming the key and both allowed values. The setting is per
+project and applies to dangling citations only: the citation is still listed (one line per citing file), `--json`
+carries it with `"level": "warning"`, and `analyze` no longer exits 1 because of it. Every other check above keeps
+its own level.
+
 ## Security reviewer role
 
 `ambykit init` installs a seventh read-only role, `.amby/roles/security.md`, used as
