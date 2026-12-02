@@ -31,6 +31,14 @@ describe("lane prompt (feature 028)", () => {
     expect(buildLanePrompt(lane, { run: "r.1", artifacts, assistant: "codex" })).toContain("--agent=codex");
   });
 
+  it("028:FR-004: the worker is told the test-title form trace counts (dogfood G6), and QA checks it; the architect is not asked", () => {
+    expect(buildLanePrompt(lane, { run: "r.1", artifacts })).toContain("`028:FR-###: …` in a plain it/test (not .each)");
+    const qa = buildRolePrompt({ role: "qa", feature: "037-x", lane: "037-x.lane-1-1", phase: 1, round: 1, run: "r.1", roleFile: "x", artifacts: [], verdictFile: "v.json" });
+    expect(qa).toContain("starts with `037:FR-###:` in a plain it/test (not .each)");
+    const architect = buildRolePrompt({ role: "architect", feature: "037-x", lane: "037-x.lane-1-1", phase: 1, round: 1, run: "r.1", roleFile: "x", artifacts: [], verdictFile: "v.json" });
+    expect(architect).not.toContain("not .each");
+  });
+
   it("028:FR-004: stays small: a lane prompt is a few hundred characters, not the spec", () => {
     expect(buildLanePrompt(lane, { run: "r.1", artifacts }).length).toBeLessThan(1200);
   });

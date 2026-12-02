@@ -49,6 +49,8 @@ export function buildLanePrompt(lane: PromptLane, opts: LanePromptOptions): stri
     lines.push(`Read: ${refs}.`);
   }
   if (own.length > 0) lines.push(`Edit only the files you own: ${own.join(", ")}.`);
+  // dogfood G6: `ambykit trace` counts a test only by a title that starts with the qualified id, in a plain it/test
+  lines.push(`Name each test you add \`${featureNumber(lane.feature)}:FR-###: …\` in a plain it/test (not .each), so \`ambykit trace\` counts it.`);
   if (opts.commands && opts.commands.length > 0) {
     lines.push(`Check your work before you tick a task: you may run ${opts.commands.map((c) => `\`${c}\``).join(", ")} (no other shell command besides ambykit).`);
   }
@@ -94,6 +96,12 @@ export function buildRolePrompt(input: RolePromptInput): string {
       : input.verify
         ? `Run this check and judge its result: ${input.verify}`
         : "The phase has no Verify line: review the lane's diff against the plan.",
+    ...(input.role === "qa" ? [`A test covers a requirement only if its title starts with \`${featureNumber(input.feature)}:FR-###:\` in a plain it/test (not .each); a lane test without one is a finding.`] : []),
     `Write your verdict to ${input.runDir ?? `.amby/fleet/${input.run}`}/${input.verdictFile} as JSON: {"verdict":"pass"|"fail","findings":[{"id","severity","finding","fix"}]}. A fail needs at least one finding with an id. Edit no other file.`,
   ].join("\n");
+}
+
+/** The feature's number (`037` from `037-adr-citation-severity`), the prefix of its qualified ids. */
+function featureNumber(feature: string): string {
+  return /^\d+/.exec(feature)?.[0] ?? "NNN";
 }
