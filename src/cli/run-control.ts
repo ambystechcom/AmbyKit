@@ -42,9 +42,11 @@ export function applyDirectives(s: Session): void {
 
     // continue: a lane paused earlier than this directive goes back in the queue (no restart is counted). A
     // lane whose review never converged (`escalated`) is a person's decision too: `resume` gives it a fresh
-    // set of review rounds.
+    // set of review rounds. A lane that failed (a refused tool, a failed turn) goes back too, but only for a
+    // directive written after it exited, so an older `continue` never re-runs a fresh failure.
     const waiting = rt.file.status === "paused" || rt.file.status === "escalated";
-    if (waiting && (!rt.file.pausedAt || Date.parse(directive.at) > Date.parse(rt.file.pausedAt))) {
+    const failedBefore = rt.file.status === "failed" && rt.file.exitedAt !== undefined && Date.parse(directive.at) > Date.parse(rt.file.exitedAt);
+    if (failedBefore || (waiting && (!rt.file.pausedAt || Date.parse(directive.at) > Date.parse(rt.file.pausedAt)))) {
       if (rt.file.status === "escalated") {
         rt.file.failedRounds = 0;
         rt.round = 1;
