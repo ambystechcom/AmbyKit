@@ -660,6 +660,13 @@ installed. Reports drift between the neutral source and emitted files, worktrees
 already merged, and role problems in `.amby/roles/` (oversized roles, duplicate ids, shipped
 defaults that were deleted — `ambykit sync` reinstalls those).
 
+It also reports problems in the [decision records](./artifacts/decision-record.md), one `[kind] message` line each,
+computed by the same analysis as the `decisions` section of [`ambykit analyze`](#ambykit-analyze), so both list the
+same problems at the same levels. A dangling `ADR-###` citation is an error (exit 1, no "Healthy") unless
+`decisions.danglingCitation` is `"warning"` in `.amby/config.json`; warning-level problems, such as a record missing
+from the index, never change the exit status. A project with no decision records and no citations sees no change;
+`analyze` stays the full report.
+
 ## `ambykit update`
 
 Update the AmbyKit CLI to the latest published version, then refresh this project's tool prompts.
