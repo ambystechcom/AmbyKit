@@ -418,8 +418,9 @@ ambykit run approve <run> --reassign=lane-1-1:codex  # a person's approval to mo
 - **Budgets.** Wall-clock (default 120 minutes) and task events (twice the open tasks) are always enforced; a
   token ceiling (`--max-tokens`) only where the runner reports usage, and the run says so when it cannot. Going
   over stops launching, writes a `stop` directive for each running lane, records why, and terminates a lane that
-  still has not reported after `fleet.stopGraceMinutes` (10). Time spent waiting for a person at a story checkpoint
-  is not counted against the wall-clock budget.
+  still has not reported after `fleet.stopGraceMinutes` (10). Time spent waiting for a person (at a story checkpoint
+  or on a failed, paused, conflicted or escalated lane) while no lane is running is not counted against the
+  wall-clock budget.
 - **Directives.** `ambykit directive` (or the dashboard, or `/amby.run`) pauses, resumes or stops a lane from any
   host; the worker finishes its task and obeys at its next report, and the run records it. Ctrl-C saves and
   exits; `--continue-run` carries on and repeats no completed task.
@@ -456,7 +457,8 @@ ambykit fleet fleets [fleet-1] [--json] # every feature's run and lanes, why a f
   gets its first stage from `ambykit lane --next` when it starts (up to 2 lanes, after its dependencies are merged, so
   they branch from the merged result), and each later stage after the previous one merged, as for a single run; when
   that fails the feature pauses with the exact command to run by hand. `--continue-fleet` previews like a new fleet and
-  launches only with `--yes`.
+  launches only with `--yes`; it keeps the fleet's saved budgets, except those given again with `--max-minutes`,
+  `--max-tasks` or `--max-tokens`, and names what changed.
 - **Caps and budgets are fleet-wide.** `fleet.concurrency` (default 3 in total, 2 of one assistant) counts the lanes
   of every feature, and overrides the per-feature use of the same setting, which applies only when a feature runs
   alone. Wall-clock, task events and the token ceiling are the fleet's: task events and tokens are summed,
