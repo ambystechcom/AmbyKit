@@ -18,7 +18,15 @@ export interface RunnerResult {
   failed?: string;
   /** Tools the assistant asked for and was refused, by name, in first-seen order. */
   deniedTools: string[];
+  /** Each distinct refusal with what was asked (a command, a path or a pattern), in first-seen order. */
+  denials: Denial[];
   usage?: RunnerUsage;
+}
+
+export interface Denial {
+  tool: string;
+  /** The command, file path or search pattern the tool was refused for, shortened; absent when the input has none. */
+  detail?: string;
 }
 
 type Json = Record<string, unknown>;
@@ -91,15 +99,39 @@ export function parseClaudeResult(stdout: string): RunnerResult | undefined {
   if (!r || (r["type"] !== undefined && r["type"] !== "result")) return undefined;
   if (r["subtype"] === undefined && r["is_error"] === undefined && r["result"] === undefined) return undefined;
   const deniedTools: string[] = [];
+  const denials: Denial[] = [];
   if (Array.isArray(r["permission_denials"])) {
     for (const d of r["permission_denials"]) {
       const name = isObj(d) && typeof d["tool_name"] === "string" ? d["tool_name"] : "unknown tool";
       if (!deniedTools.includes(name)) deniedTools.push(name);
+      const detail = isObj(d) ? denialDetail(d["tool_input"]) : undefined;
+      if (!denials.some((x) => x.tool === name && x.detail === detail)) denials.push({ tool: name, ...(detail ? { detail } : {}) });
     }
   }
   let failed: string | undefined;
   if (r["is_error"] === true) failed = `the result reports an error${typeof r["subtype"] === "string" ? ` (${r["subtype"]})` : ""}`;
   else if (typeof r["subtype"] === "string" && r["subtype"] !== "success") failed = `the result ended as '${r["subtype"]}', not 'success'`;
   const usage = readUsage(r);
-  return { ...(failed ? { failed } : {}), deniedTools, ...(usage ? { usage } : {}) };
+  return { ...(failed ? { failed } : {}), deniedTools, denials, ...(usage ? { usage } : {}) };
+}
+
+const DETAIL_MAX = 120;
+
+/** What a refused tool was asked to do: a shell command, a file path, or a search pattern (with its folder). */
+function denialDetail(input: unknown): string | undefined {
+  if (!isObj(input)) return undefined;
+  const str = (k: string): string | undefined => (typeof input[k] === "string" && input[k] !== "" ? (input[k] as string) : undefined);
+  const pattern = str("pattern");
+  const raw = str("command") ?? str("file_path") ?? str("notebook_path") ?? (pattern ? `${pattern}${str("path") ? ` in ${str("path")}` : ""}` : str("path"));
+  if (!raw) return undefined;
+  const one = raw.replace(/\s+/g, " ").trim();
+  return one.length > DETAIL_MAX ? `${one.slice(0, DETAIL_MAX - 1)}…` : one;
+}
+
+/** The refusals as one line for a lane's reason: `PowerShell (npm run build), Glob (src in E:/x)`; at most 3, then "and N more". */
+export function deniedSummary(result: Pick<RunnerResult, "denials" | "deniedTools">): string | undefined {
+  const list: Denial[] = result.denials.length > 0 ? result.denials : result.deniedTools.map((tool) => ({ tool }));
+  if (list.length === 0) return undefined;
+  const shown = list.slice(0, 3).map((d) => (d.detail ? `${d.tool} (${d.detail})` : d.tool));
+  return list.length > 3 ? `${shown.join(", ")} and ${list.length - 3} more` : shown.join(", ");
 }
