@@ -130,7 +130,8 @@ describe.skipIf(!HAS_GIT)("review loop as processes (feature 028)", () => {
   });
 
   it("028:FR-018: the phase's Verify line is passed to the reviewers by reference to the lane's tasks.md text", async () => {
-    const p = await preparedProject(F, 4, 2);
+    // one lane holds the whole phase (several parallel lanes get the check once, on the merged code: run-stages.test.ts)
+    const p = await preparedProject(F, 4, 1);
     const lane = join(p.root, ".worktrees", `${F}.lane-1-1`, "specs", F, "tasks.md");
     const { writeFileSync } = await import("node:fs");
     writeFileSync(lane, readFileSync(lane, "utf8").replace(/\n*$/, "\n") + "**Verify:** `npm test` passes\n");

@@ -5,6 +5,7 @@ import { readPhases, readTasks } from "../core/spec-format/dispatch.js";
 import { runDir, verdictPath } from "../core/fleet/index.js";
 import { buildRolePrompt } from "../core/run-prompt.js";
 import { laneArtifacts } from "./run-plan.js";
+import { sharesLastStage } from "./run-phase-check.js";
 import type { JobKind, LaneRuntime, Session } from "./run-session.js";
 
 /** The lane phase's `**Verify:**` line as written in the lane's own tasks.md; undefined when it has none. */
@@ -42,7 +43,9 @@ export function absoluteRunDir(s: Session): string {
  */
 export function rolePromptText(s: Session, rt: LaneRuntime, job: JobKind): string {
   const role = job === "architect" ? "architect" : "qa";
-  const last = laneIsLastStage(rt);
+  // one of several parallel lanes of the last stage: the phase's Verify line runs once on the merged code (G3)
+  const shared = sharesLastStage(s, rt);
+  const last = laneIsLastStage(rt) && !shared;
   const verify = last ? laneVerifyLine(rt) : undefined;
   return buildRolePrompt({
     role,
@@ -54,6 +57,7 @@ export function rolePromptText(s: Session, rt: LaneRuntime, job: JobKind): strin
     roleFile: `.amby/roles/${role}.md`,
     ...(verify ? { verify } : {}),
     ...(last ? {} : { stageTasks: rt.ref.manifest.tasks.map((t) => t.id) }),
+    ...(shared ? { sharedStage: true } : {}),
     artifacts: laneArtifacts(rt.ref),
     verdictFile: verdictFile(rt, role, rt.round),
     // absolute: the reviewer runs in the lane's checkout, but the supervisor reads the run directory of the project root

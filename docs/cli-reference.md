@@ -407,7 +407,10 @@ ambykit run approve <run> --reassign=lane-1-1:codex  # a person's approval to mo
 - **Review before merge.** A finished lane is reviewed by QA, then the architect, each launched as a process of the
   lane's assistant, using spec 019's verdict files (`verdicts/<lane>.<role>.<round>.json`). A failure goes back to
   the same lane's worker as finding IDs only; after `fleet.roundLimit` (3) failed rounds a person is asked. A
-  lane whose phase **Verify** line failed is never merged.
+  lane whose phase **Verify** line failed is never merged. When a phase's last stage runs several lanes in parallel,
+  each lane is judged on its own tasks and the phase's Verify line runs once, after they all merged, in the feature
+  branch's checkout (`verdicts/phase-<n>.qa.<round>.json`); the result is recorded in `tasks.md`, and a failure stops
+  the run until a person fixes it and continues.
 - **Merges.** One lane at a time in name order, with the check-off-aware merge of `ambykit lane merge`. A real
   conflict pauses that merge and the run waits; resolve it by hand and the run carries on. A lane that ends with
   tasks open is `unfinished` and never merged.

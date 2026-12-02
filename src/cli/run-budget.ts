@@ -4,6 +4,7 @@ import { pendingGates } from "../core/run-gate-actions.js";
 import { laneOpenTasks } from "./run-plan.js";
 import { readBudget, writeBudget } from "./run-files.js";
 import { event, isRunning, stopProcess, type Session } from "./run-session.js";
+import { stopPhaseCheck } from "./run-phase-check.js";
 
 /**
  * Budgets (feature 028, FR-013, FR-014). Wall-clock and task count are always enforced; a token ceiling only
@@ -102,4 +103,5 @@ export function beginStop(s: Session, reason: string, unenforced: string[] = [])
 /** Terminate every running lane (used when a budget stop has run out its grace, and on interrupt). */
 export function stopAll(s: Session, signal: "SIGTERM" | "SIGKILL" = "SIGTERM"): void {
   for (const rt of s.lanes) if (isRunning(s, rt)) stopProcess(s, rt, signal);
+  stopPhaseCheck(s, signal);
 }
