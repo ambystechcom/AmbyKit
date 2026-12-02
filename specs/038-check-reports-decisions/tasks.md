@@ -22,5 +22,5 @@ created: 2026-11-25
 
 ## Phase 2 — Polish
 
-- [ ] [T020] Full gate: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit analyze`, `ambykit trace 038` covers FR-001 to FR-007 (specs/038-check-reports-decisions/tasks.md)
-- **Verify:** every command in T020 passes; `trace 038` reports full coverage.
+- [x] [T020] Full gate: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit analyze`, `ambykit trace 038` covers FR-001 to FR-007 (specs/038-check-reports-decisions/tasks.md)
+- **Verify:** every command in T020 passes; `trace 038` reports full coverage. ✓ passed

@@ -120,16 +120,19 @@ describe("ambykit check — decision records (feature 038)", () => {
     expect(withPlan.all).toBe(plain.all);
   });
 
-  it.each([undefined, "warning"] as const)("038:FR-006: analyze and check list the same decision issues at the same levels (danglingCitation %s)", async (level) => {
-    const root = await project({
-      plan: "See ADR-001 and ADR-007.\n",
-      records: { "ADR-001": rec("ADR-001"), "ADR-002": rec("ADR-002") },
-      index: "| ADR-001 | t | accepted |\n",
-      danglingCitation: level,
-    });
-    const fromAnalyze = issues(await run(new AnalyzeCommand(), root));
-    const fromCheck = issues(await run(new CheckCommand(), root));
-    expect(fromCheck.warning.length + fromCheck.error.length).toBe(2);
-    expect(fromCheck).toEqual(fromAnalyze);
+  // a plain `it` with a loop, not `it.each`: `ambykit trace` does not read `.each` titles
+  it("038:FR-006: analyze and check list the same decision issues at the same levels (danglingCitation absent and warning)", async () => {
+    for (const level of [undefined, "warning"] as const) {
+      const root = await project({
+        plan: "See ADR-001 and ADR-007.\n",
+        records: { "ADR-001": rec("ADR-001"), "ADR-002": rec("ADR-002") },
+        index: "| ADR-001 | t | accepted |\n",
+        danglingCitation: level,
+      });
+      const fromAnalyze = issues(await run(new AnalyzeCommand(), root));
+      const fromCheck = issues(await run(new CheckCommand(), root));
+      expect(fromCheck.warning.length + fromCheck.error.length, `danglingCitation ${level}`).toBe(2);
+      expect(fromCheck, `danglingCitation ${level}`).toEqual(fromAnalyze);
+    }
   });
 });
