@@ -15,8 +15,8 @@ created: 2026-12-03
 
 ## Phase 1 — Foundational  (blocks all feature work)
 
-- [ ] [T001] Sibling-read detection module: `namedPaths` (path tokens in a description, normalized like declared paths), `readsAmong` (reader → owner pairs within tasks that run together; exported for 040), `siblingReads` (per phase, per run of consecutive open `[P]` tasks) and the `SiblingRead` type — plan "Architecture"
-- [ ] [T002] Unit tests for the detection: exact path, path under an owned folder, backticks and `./`, several paths in one pair, two tasks naming each other, a path no task owns, the own-path, non-`[P]`, other-phase, serial-in-between and checked-off exclusions — 039:FR-001, FR-002, FR-007, FR-008
+- [x] [T001] Sibling-read detection module: `namedPaths` (path tokens in a description, normalized like declared paths), `readsAmong` (reader → owner pairs within tasks that run together; exported for 040), `siblingReads` (per phase, per run of consecutive open `[P]` tasks) and the `SiblingRead` type — plan "Architecture"
+- [x] [T002] Unit tests for the detection: exact path, path under an owned folder, backticks and `./`, several paths in one pair, two tasks naming each other, a path no task owns, the own-path, non-`[P]`, other-phase, serial-in-between and checked-off exclusions — 039:FR-001, FR-002, FR-007, FR-008
 ```yaml
 files:
   T001: ["src/core/sibling-reads.ts"]
