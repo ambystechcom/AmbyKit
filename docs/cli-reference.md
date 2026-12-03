@@ -516,6 +516,19 @@ Test design adds one more key, `testDesign`: `findings` (`feature`, `kind`, `mes
 `missing` (the features that have no `tests.md`). It is present only when at least one feature has a `tests.md`,
 so a project without test design reports exactly what it did before.
 
+- **Decisions** — when [decision records](./artifacts/decision-record.md) or `ADR-###` citations exist, a
+  `decisions` section lists their problems. A **dangling citation** (an `ADR-###` with no record) is an error
+  (exit 1) by default. A project that cites a record before writing it can lower that one check to a warning
+  in `.amby/config.json`:
+
+  ```json
+  { "decisions": { "danglingCitation": "warning" } }
+  ```
+
+  `decisions.danglingCitation` takes `"error"` (the default) or `"warning"`; any other value is refused when the
+  config is read. Under `"warning"` the citation is still listed, `--json` carries it with `"level": "warning"`
+  (no new keys), and it no longer fails the exit status. Every other decision check keeps its own level.
+
 ```bash
 ambykit analyze
 ambykit analyze --json   # includes lanes.conflicts and lanes.declarations
@@ -646,6 +659,13 @@ Doctor: verify integrations are present and well-formed and that expected assist
 installed. Reports drift between the neutral source and emitted files, worktrees whose branch is
 already merged, and role problems in `.amby/roles/` (oversized roles, duplicate ids, shipped
 defaults that were deleted — `ambykit sync` reinstalls those).
+
+It also reports problems in the [decision records](./artifacts/decision-record.md), one `[kind] message` line each,
+computed by the same analysis as the `decisions` section of [`ambykit analyze`](#ambykit-analyze), so both list the
+same problems at the same levels. A dangling `ADR-###` citation is an error (exit 1, no "Healthy") unless
+`decisions.danglingCitation` is `"warning"` in `.amby/config.json`; warning-level problems, such as a record missing
+from the index, never change the exit status. A project with no decision records and no citations sees no change;
+`analyze` stays the full report.
 
 ## `ambykit update`
 

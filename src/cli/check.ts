@@ -5,6 +5,7 @@ import { applyFiles } from "./io/fsops.js";
 import { buildEmittedFiles } from "../core/emit.js";
 import { loadConfig } from "../core/config.js";
 import { readFeatures } from "../core/features.js";
+import { analyzeDecisions, danglingCitationLevel, loadDecisions } from "../core/decisions.js";
 import { activeTally, legacyEnabled, legacyFeatures } from "../core/spec-format/legacy.js";
 import { getTarget, sharedOutputs } from "../emitters/index.js";
 import { defaultBranch, isMerged, isRepo, worktreeList } from "../core/git.js";
@@ -114,6 +115,18 @@ export class CheckCommand extends BaseCommand {
       const old = legacyFeatures(activeTally());
       if (old.length > 0) {
         this.info(`Notice: ${old.length} feature${old.length === 1 ? "" : "s"} still use${old.length === 1 ? "s" : ""} the 1.x spec format (read as before): ${old.join(", ")}. Run \`ambykit migrate --dry-run\` to preview; support ends in 2.1.`);
+      }
+    }
+
+    // Feature 038: decision-record problems, with the same analysis `analyze` uses (FR-006) at the configured
+    // dangling-citation level (FR-002). Absent without records, invalid records or citations (FR-005).
+    const decisions = loadDecisions(root);
+    if (decisions.records.length > 0 || decisions.invalid.length > 0 || decisions.citations.length > 0) {
+      for (const i of analyzeDecisions(decisions, { danglingCitation: danglingCitationLevel(config) })) {
+        if (i.level === "error") {
+          this.error(`[${i.kind}] ${i.message}`);
+          ok = false; // FR-004
+        } else this.warn(`[${i.kind}] ${i.message}`); // FR-003
       }
     }
 
