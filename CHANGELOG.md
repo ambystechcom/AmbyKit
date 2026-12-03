@@ -113,6 +113,17 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
   or a fleet; the meter starts again once work resumes.
 - `ambykit run --continue-fleet` now applies `--max-minutes`, `--max-tasks` and `--max-tokens` to the saved fleet budgets
   and names the change. Before, a continued fleet ignored them and stopped again at the old limit.
+- `ambykit run`: when a phase's last stage runs several lanes in parallel, each lane's reviewers judge only that lane's
+  tasks, and the phase's Verify line runs once, after every lane merged, in the feature branch's checkout. The result is
+  recorded there (`✓ passed` or `✗ failed`); a failure stops the run for a person, and `--continue-run` checks it again.
+  Before, each lane's reviewers ran the whole phase's check on a checkout that held only part of the phase.
+- `ambykit run`: a lane that ends because a tool was refused names what was asked (the command, path or pattern), not only
+  the tool, so you know which command to allow.
+- `ambykit run resume` brings a failed lane back while the run or fleet is still going (only a resume written after the
+  lane failed); before, the run had to be restarted.
+- The `ambykit run` worker prompt names the test-title form `ambykit trace` counts (`NNN:FR-###:` in a plain `it`/`test`,
+  not `.each`), and the QA reviewer treats a lane test without it as a finding.
+- `/amby.tasks` no longer marks `[P]` a task that tests or reads the output of another task in the same phase.
 
 - `[plugin-api]` The plugin API is **stable from 2.0** (feature 033): `PLUGIN_API_VERSION` is `2.0.0` and `PLUGIN_API_EXPERIMENTAL` is
   removed from `@ambystech/ambykit` and `@ambystech/ambykit/plugin` (a plugin that read it must stop; nothing else changes), and

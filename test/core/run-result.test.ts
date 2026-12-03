@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { parseClaudeResult } from "../../src/core/run-result.js";
+import { deniedSummary, parseClaudeResult } from "../../src/core/run-result.js";
 
 /**
  * Reading the claude runner's JSON result (033 FR-004, FR-005). The fixture is the result of a real lane run on Windows
@@ -27,6 +27,34 @@ describe("claude result (033, live check)", () => {
 
   it("033:FR-004: no refused tools gives an empty list", () => {
     expect(parseClaudeResult(withFields({ permission_denials: [] }))!.deniedTools).toEqual([]);
+    expect(parseClaudeResult(withFields({ permission_denials: [] }))!.denials).toEqual([]);
+  });
+
+  it("033:FR-004: each refusal keeps what was asked: the command, the path or the pattern, shortened, once each", () => {
+    const r = parseClaudeResult(
+      withFields({
+        permission_denials: [
+          { tool_name: "PowerShell", tool_input: { command: "node dist/cli/index.js analyze\n  --json" } },
+          { tool_name: "PowerShell", tool_input: { command: "node dist/cli/index.js analyze\n  --json" } },
+          { tool_name: "Glob", tool_input: { pattern: "**/*.ts", path: "E:/src/other" } },
+          { tool_name: "Read", tool_input: { file_path: "C:/Users/x/secret.txt" } },
+          { tool_name: "Bash", tool_input: { command: "x".repeat(300) } },
+          { tool_name: "Mystery", tool_input: {} },
+        ],
+      }),
+    )!;
+    expect(r.denials.slice(0, 3)).toEqual([
+      { tool: "PowerShell", detail: "node dist/cli/index.js analyze --json" },
+      { tool: "Glob", detail: "**/*.ts in E:/src/other" },
+      { tool: "Read", detail: "C:/Users/x/secret.txt" },
+    ]);
+    expect(r.denials[3]!.detail!.length).toBe(120);
+    expect(r.denials[4]).toEqual({ tool: "Mystery" });
+    expect(deniedSummary(r)).toBe("PowerShell (node dist/cli/index.js analyze --json), Glob (**/*.ts in E:/src/other), Read (C:/Users/x/secret.txt) and 2 more");
+  });
+
+  it("033:FR-004: the recorded result names the refused PowerShell command", () => {
+    expect(deniedSummary(parseClaudeResult(recorded)!)).toMatch(/^PowerShell \(ambykit activity 001-hello/);
   });
 
   it("033:FR-004: the result after other output lines is still found", () => {

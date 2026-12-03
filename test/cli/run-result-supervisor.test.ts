@@ -44,6 +44,7 @@ describe.skipIf(!HAS_GIT)("claude result read by the supervisor (033, live check
     const lane = h.lane("lane-1-1").file;
     expect(lane.status).toBe("failed");
     expect(lane.reason).toContain("refused: PowerShell");
+    expect(lane.reason).toContain("PowerShell (ambykit activity 001-hello"); // the refused command, not only the tool
     expect(finished(h)).toBe(false);
   }, 60_000);
 

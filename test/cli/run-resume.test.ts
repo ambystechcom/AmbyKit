@@ -163,4 +163,26 @@ describe.skipIf(!HAS_GIT)("continue-run, save and exit, and a second host (featu
     expect(r.code).toBe(0);
     expect(readRun(p.root, h.run)!.status).toBe("done");
   });
+
+  it("028:FR-016: resume re-queues a failed lane while the run is still going, but an older continue does not", async () => {
+    const p = await preparedProject(F, 4, 2);
+    const h = harness(p);
+    script(h, p, { hang: true, work: false });
+    await h.step();
+    const lane = h.lane("lane-1-1");
+    h.port.starts.find((x) => x.spec.cwd.endsWith("lane-1-1"))!.finish(0);
+    const exited = new Date(h.s.now());
+    // an older continue directive (written before the failure) must not re-run it
+    writeDirective(p.root, { feature: F, lane: "lane-1-1", action: "continue", run: h.run, now: new Date(exited.getTime() - 60_000) });
+    lane.file.status = "failed";
+    lane.file.exitedAt = exited.toISOString();
+    lane.file.reason = "the claude turn ended with 1 task(s) still open after these tools were refused: Glob";
+    await h.step();
+    expect(lane.file.status).toBe("failed");
+    const before = h.port.starts.filter((x) => x.spec.cwd.endsWith("lane-1-1")).length;
+    writeDirective(p.root, { feature: F, lane: "lane-1-1", action: "continue", run: h.run, now: new Date(exited.getTime() + 60_000) });
+    await h.step();
+    expect(h.port.starts.filter((x) => x.spec.cwd.endsWith("lane-1-1")).length).toBe(before + 1);
+    expect(readEvents(p.root, h.run).some((e) => e.kind === "resumed" && e.lane === "lane-1-1")).toBe(true);
+  });
 });

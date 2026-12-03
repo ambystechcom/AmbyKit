@@ -4,6 +4,7 @@ import type { RunnerSpec } from "../core/runners.js";
 import type { Budgets } from "../core/run-supervise.js";
 import { appendEvent, writeLaneFile, type LaneFile } from "./run-files.js";
 import type { ExitInfo, ProcessHandle, ProcessPort } from "./run-process.js";
+import type { PhaseCheckJob } from "./run-phase-check.js";
 
 /**
  * The state one supervisor process keeps while it runs a feature (feature 028). Everything durable is in
@@ -68,6 +69,8 @@ export interface Session {
    * ends when its prepared lanes have merged.
    */
   prepareNext?: (merged: ReadonlySet<string>) => NextStage;
+  /** The phase check running on the merged code (dogfood G3; see `run-phase-check.ts`), when one is. */
+  phaseCheck?: PhaseCheckJob;
 }
 
 export type NextStage =

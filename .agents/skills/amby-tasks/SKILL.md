@@ -20,7 +20,7 @@ Run `ambykit activity <feature> --agent=codex --phase=tasks` first, with that fe
    independent tasks `[P]`. Tag each task with its `[US#]`. End each story group with a checkpoint.
 4. Give every task a stable `T###` id and list its files in its phase's `files:` block, never on the task
    line: repo-relative, dirs end `/`, no globs. Mark `[P]` only when no other task in the same phase shares or
-   nests a path.
+   nests a path, and never a task that tests or reads another same-phase task's output: order it after that task.
 5. End every phase with exactly ONE `verify:` in its block, whose `check:` is a runnable check or observable
    condition that proves the phase works (e.g. a test command). Never more than one.
 6. Also write `tests.md` (the test design) in this phase per `@.amby/templates/tests.md`, touching only `tasks.md`

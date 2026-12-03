@@ -49,6 +49,8 @@ export function buildLanePrompt(lane: PromptLane, opts: LanePromptOptions): stri
     lines.push(`Read: ${refs}.`);
   }
   if (own.length > 0) lines.push(`Edit only the files you own: ${own.join(", ")}.`);
+  // dogfood G6: `ambykit trace` counts a test only by a title that starts with the qualified id, in a plain it/test
+  lines.push(`Name each test you add \`${featureNumber(lane.feature)}:FR-###: …\` in a plain it/test (not .each), so \`ambykit trace\` counts it.`);
   if (opts.commands && opts.commands.length > 0) {
     lines.push(`Check your work before you tick a task: you may run ${opts.commands.map((c) => `\`${c}\``).join(", ")} (no other shell command besides ambykit).`);
   }
@@ -77,6 +79,11 @@ export interface RolePromptInput {
    * The reviewer then judges those tasks only and is not given the phase's Verify line (later stages complete it).
    */
   stageTasks?: string[];
+  /**
+   * Set with `stageTasks` when the lane is one of several parallel lanes of its phase's last stage (dogfood G3): the
+   * phase's Verify line needs every lane's work, so it runs once on the merged code (`buildPhaseCheckPrompt`), not here.
+   */
+  sharedStage?: boolean;
   artifacts: string[];
   /** The verdict file the role writes, relative to the run directory. */
   verdictFile: string;
@@ -89,11 +96,47 @@ export function buildRolePrompt(input: RolePromptInput): string {
   const refs = input.artifacts.map((a) => `@${a}`).join(" ");
   return [
     `Act as the ${input.role} reviewer: follow @${input.roleFile}. Review lane ${shortName(input.lane)} of ${input.feature}, phase ${input.phase}, round ${input.round}. Read: ${refs}.`,
-    input.stageTasks
+    input.stageTasks && input.sharedStage
+      ? `This lane is one of the parallel lanes of phase ${input.phase}'s last stage: the phase's Verify line runs once on the merged code after they all merge, so do not run it here. Judge only this lane's tasks (${input.stageTasks.join(", ")}) against the spec and plan; you may run the project's test and typecheck commands on them.`
+      : input.stageTasks
       ? `This lane is an earlier stage of phase ${input.phase}: later stages build the phase's other tasks, so do not run the phase's Verify line. Judge only this lane's tasks (${input.stageTasks.join(", ")}) against the spec and plan; you may run the project's test and typecheck commands on them.`
       : input.verify
         ? `Run this check and judge its result: ${input.verify}`
         : "The phase has no Verify line: review the lane's diff against the plan.",
+    ...(input.role === "qa" ? [`A test covers a requirement only if its title starts with \`${featureNumber(input.feature)}:FR-###:\` in a plain it/test (not .each); a lane test without one is a finding.`] : []),
     `Write your verdict to ${input.runDir ?? `.amby/fleet/${input.run}`}/${input.verdictFile} as JSON: {"verdict":"pass"|"fail","findings":[{"id","severity","finding","fix"}]}. A fail needs at least one finding with an id. Edit no other file.`,
   ].join("\n");
+}
+
+export interface PhaseCheckPromptInput {
+  feature: string;
+  phase: number;
+  /** The short names of the lanes whose merged work the check judges. */
+  lanes: string[];
+  run: string;
+  round: number;
+  /** The phase's `**Verify:**` line, verbatim. */
+  verify: string;
+  artifacts: string[];
+  /** The verdict file, relative to the run directory. */
+  verdictFile: string;
+  runDir: string;
+}
+
+/**
+ * The phase check on the merged code (dogfood G3): after every parallel lane of a phase's last stage has merged, one QA
+ * job runs the phase's Verify line in the feature branch's checkout, where all of the phase's work is together.
+ */
+export function buildPhaseCheckPrompt(input: PhaseCheckPromptInput): string {
+  const refs = input.artifacts.map((a) => `@${a}`).join(" ");
+  return [
+    `Act as the qa reviewer: follow @.amby/roles/qa.md. Phase ${input.phase} of ${input.feature} has merged (lanes ${input.lanes.join(", ")}); this checkout holds the merged code. Round ${input.round}. Read: ${refs}.`,
+    `Run this check and judge its result: ${input.verify}`,
+    `Write your verdict to ${input.runDir}/${input.verdictFile} as JSON: {"verdict":"pass"|"fail","findings":[{"id","severity","finding","fix"}]}. A fail needs at least one finding with an id. Edit no other file.`,
+  ].join("\n");
+}
+
+/** The feature's number (`037` from `037-adr-citation-severity`), the prefix of its qualified ids. */
+function featureNumber(feature: string): string {
+  return /^\d+/.exec(feature)?.[0] ?? "NNN";
 }
