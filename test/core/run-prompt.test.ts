@@ -31,6 +31,14 @@ describe("lane prompt (feature 028)", () => {
     expect(buildLanePrompt(lane, { run: "r.1", artifacts, assistant: "codex" })).toContain("--agent=codex");
   });
 
+  it("028:FR-004: the worker is told the test-title form trace counts (dogfood G6), and QA checks it; the architect is not asked", () => {
+    expect(buildLanePrompt(lane, { run: "r.1", artifacts })).toContain("`028:FR-###: …` in a plain it/test (not .each)");
+    const qa = buildRolePrompt({ role: "qa", feature: "037-x", lane: "037-x.lane-1-1", phase: 1, round: 1, run: "r.1", roleFile: "x", artifacts: [], verdictFile: "v.json" });
+    expect(qa).toContain("starts with `037:FR-###:` in a plain it/test (not .each)");
+    const architect = buildRolePrompt({ role: "architect", feature: "037-x", lane: "037-x.lane-1-1", phase: 1, round: 1, run: "r.1", roleFile: "x", artifacts: [], verdictFile: "v.json" });
+    expect(architect).not.toContain("not .each");
+  });
+
   it("028:FR-004: stays small: a lane prompt is a few hundred characters, not the spec", () => {
     expect(buildLanePrompt(lane, { run: "r.1", artifacts }).length).toBeLessThan(1200);
   });
@@ -97,5 +105,16 @@ describe("allowed check commands (fleet.allowedCommands, the 2.0 dogfood)", () =
     const { fleetSettings } = await import("../../src/core/config.js");
     expect(fleetSettings({}).allowedCommands).toEqual(["npm test", "npx vitest", "npm run typecheck"]);
     expect(fleetSettings({ fleet: { allowedCommands: ["pnpm test"] } }).allowedCommands).toEqual(["pnpm test"]);
+  });
+});
+
+describe("role prompt of an earlier stage (the 2.0 dogfood)", () => {
+  it("judges the lane's own tasks and does not ask for the phase's Verify line", () => {
+    const p = buildRolePrompt({ role: "qa", feature: "037-x", lane: "037-x.lane-2-1", phase: 2, round: 1, run: "r.1", roleFile: ".amby/roles/qa.md", stageTasks: ["T010"], artifacts, verdictFile: "v.json" });
+    expect(p).toContain("earlier stage of phase 2");
+    expect(p).toContain("(T010)");
+    expect(p).toContain("do not run the phase's Verify line");
+    expect(p).not.toContain("Run this check");
+    expect(p).not.toContain("no Verify line:");
   });
 });

@@ -149,6 +149,7 @@ export function deferredWorkers(port: FakePort, root: string): DeferredWorkers {
   const assistantOf = new Map<unknown, string>();
   let maxLive = 0;
   let maxType = 0;
+  let seq = 0; // each worker writes new content, so a restarted lane still has a change to commit
   const lookup = (cwd: string): string => {
     const lane = basename(cwd);
     for (const r of listRuns(root)) {
@@ -188,7 +189,7 @@ export function deferredWorkers(port: FakePort, root: string): DeferredWorkers {
       let text = readFileSync(file, "utf8");
       for (const id of w.ids) text = text.replace(`- [ ] [${id}]`, `- [x] [${id}]`);
       writeFileSync(file, text);
-      commitFile(w.proc.spec.cwd, `src/${basename(w.proc.spec.cwd)}.ts`, "work\n", "worker commit");
+      commitFile(w.proc.spec.cwd, `src/${basename(w.proc.spec.cwd)}.ts`, `work ${++seq}\n`, "worker commit");
       w.proc.finish(0);
       return true;
     },

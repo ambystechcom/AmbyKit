@@ -6,6 +6,7 @@ import { startJob } from "./run-launch.js";
 import { laneOpenTasks } from "./run-plan.js";
 import { event, isRunning, save, stopProcess, type LaneRuntime, type Session } from "./run-session.js";
 import { addTaskEvents, addTokens } from "./run-budget.js";
+import { deniedSummary } from "../core/run-result.js";
 
 /**
  * The supervisor (feature 028, FR-008..FR-010): what happens when a lane's process ends, and when it goes
@@ -33,7 +34,7 @@ export function collectExits(s: Session): void {
       const cost = result.usage.costUSD !== undefined ? `, $${result.usage.costUSD.toFixed(4)}` : "";
       event(s, "usage", rt, `${result.usage.tokens} tokens (${result.usage.inputTokens} in, ${result.usage.outputTokens} out${cost})`);
     }
-    const denied = result && result.deniedTools.length > 0 ? result.deniedTools.join(", ") : undefined;
+    const denied = result ? deniedSummary(result) : undefined;
     if (result?.failed && rt.stopAskedMs === undefined) {
       rt.file.status = "failed";
       rt.file.reason = `the ${rt.assistant} turn failed: ${result.failed}${denied ? `; refused tools: ${denied}` : ""}`;

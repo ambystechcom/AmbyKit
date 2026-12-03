@@ -1,10 +1,11 @@
 import { readRun, updateRun } from "../core/fleet/index.js";
 import { writeLaneFile } from "./run-files.js";
 import { enforceBudgets, meter, stopAll } from "./run-budget.js";
-import { applyDirectives, applyReassignments, heldByDirective } from "./run-control.js";
+import { applyDirectives, applyReassignments, heldByDirective, runHeld } from "./run-control.js";
 import { afterPhase } from "./run-gates.js";
 import { launchQueued, running } from "./run-launch.js";
 import { mergeReady } from "./run-merger.js";
+import { mergedPhaseCheck, stopPhaseCheck } from "./run-phase-check.js";
 import { advanceReviews } from "./run-protocol.js";
 import { event, isRunning, save, type Session } from "./run-session.js";
 import { collectExits, enforceStopGrace, noteAdoptedExits, superviseStalls } from "./run-supervisor.js";
@@ -68,12 +69,19 @@ export class Supervisor {
 
     const phase = this.currentPhase();
     if (phase === null) {
+      // a paused or stopped run prepares nothing new: it waits, polling, until it is resumed
+      if (runHeld(s)) return null;
+      // a parallel last stage merged: its phase's Verify line runs once on the merged code before anything moves on (G3)
+      const check = mergedPhaseCheck(s);
+      if (check) return check === "wait" ? null : check;
       // every prepared lane merged: the next stage (sequential tasks included) is prepared from the merged code
       const next = this.prepareNext();
       return next === "continue" ? null : (next ?? this.finish());
     }
 
     // The current phase's lanes are all merged only when `phase` moved on; gate between sets.
+    const check = mergedPhaseCheck(s);
+    if (check) return check === "wait" ? null : check;
     const gate = this.phaseGate(phase);
     if (gate) return gate === "continue" ? null : gate;
 
@@ -143,6 +151,7 @@ export class Supervisor {
     if (running(s).length > 0) return null;
     // a process just ended: let its exit be recorded (next tick) before the run reports it stopped
     if (s.lanes.some((l) => l.file.status === "running" || l.file.status === "reviewing")) return null;
+    stopPhaseCheck(s); // it runs again from the start when the run is continued
     updateRun(s.root, s.run, { status: "paused" });
     return { kind: "budget", message: `Stopped: ${s.stopReason}. State is saved; continue with --continue-run=${s.run} after raising the budget.` };
   }

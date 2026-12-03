@@ -42,9 +42,11 @@ export function applyDirectives(s: Session): void {
 
     // continue: a lane paused earlier than this directive goes back in the queue (no restart is counted). A
     // lane whose review never converged (`escalated`) is a person's decision too: `resume` gives it a fresh
-    // set of review rounds.
+    // set of review rounds. A lane that failed (a refused tool, a failed turn) goes back too, but only for a
+    // directive written after it exited, so an older `continue` never re-runs a fresh failure.
     const waiting = rt.file.status === "paused" || rt.file.status === "escalated";
-    if (waiting && (!rt.file.pausedAt || Date.parse(directive.at) > Date.parse(rt.file.pausedAt))) {
+    const failedBefore = rt.file.status === "failed" && rt.file.exitedAt !== undefined && Date.parse(directive.at) > Date.parse(rt.file.exitedAt);
+    if (failedBefore || (waiting && (!rt.file.pausedAt || Date.parse(directive.at) > Date.parse(rt.file.pausedAt)))) {
       if (rt.file.status === "escalated") {
         rt.file.failedRounds = 0;
         rt.round = 1;
@@ -123,6 +125,26 @@ export function applyReassignments(s: Session): void {
     event(s, "reassigned", rt, `${from} to ${approval.to}, approved by a person`);
     s.say(`${rt.file.lane}: moved from ${from} to ${approval.to} (approved)`);
   }
+}
+
+/**
+ * The whole run is held: every one of its lanes, merged ones included, has a pause or stop directive (a fleet pause
+ * writes one to each). Nothing new starts while it holds: no worker, no review, no next stage (the 2.0 dogfood: a
+ * paused fleet still started a QA review). A pause of a single lane holds only that lane (see `jobHeld`).
+ */
+export function runHeld(s: Session): boolean {
+  if (s.lanes.length === 0) return false;
+  return s.lanes.every((rt) => {
+    const d = readDirective(s.root, s.run, rt.file.lane);
+    return d !== null && (d.action === "pause" || d.action === "stop");
+  });
+}
+
+/** May no new job (worker or review) start for this lane? Its own pause or stop directive, or the whole run held. */
+export function jobHeld(s: Session, rt: { file: { lane: string } }): boolean {
+  const d = readDirective(s.root, s.run, rt.file.lane);
+  if (d && (d.action === "pause" || d.action === "stop")) return true;
+  return runHeld(s);
 }
 
 /** Lanes a person has paused or stopped that have not started: they must not launch. */

@@ -1,8 +1,10 @@
 import { writeDirective, readRun, updateRun, releaseTaskClaims } from "../core/fleet/index.js";
 import { budgetDecision } from "../core/run-supervise.js";
+import { pendingGates } from "../core/run-gate-actions.js";
 import { laneOpenTasks } from "./run-plan.js";
 import { readBudget, writeBudget } from "./run-files.js";
 import { event, isRunning, stopProcess, type Session } from "./run-session.js";
+import { stopPhaseCheck } from "./run-phase-check.js";
 
 /**
  * Budgets (feature 028, FR-013, FR-014). Wall-clock and task count are always enforced; a token ceiling only
@@ -41,7 +43,22 @@ export function meter(s: Session, dtMs: number): void {
       releaseTaskClaims(s.root, s.feature, t.id);
     }
   }
-  writeBudget(s.root, s.run, { ...b, elapsedMs: b.elapsedMs + Math.max(0, dtMs), tasksUsed: b.tasksUsed + added, counted: [...counted] });
+  const dt = waitingForPerson(s) ? 0 : Math.max(0, dtMs);
+  writeBudget(s.root, s.run, { ...b, elapsedMs: b.elapsedMs + dt, tasksUsed: b.tasksUsed + added, counted: [...counted] });
+}
+
+/** Lane states that wait for a person (a resume, a merge resolved by hand, a decision after a failed turn). */
+const WAITS_FOR_PERSON = new Set(["paused", "conflict", "escalated", "failed"]);
+
+/**
+ * Time a run spends waiting for a person costs no assistant work, so it is not wall-clock budget: the meter stands
+ * still while no lane process is running and the run waits at a story checkpoint or on a lane that needs a person.
+ */
+function waitingForPerson(s: Session): boolean {
+  if (s.lanes.some((rt) => isRunning(s, rt))) return false;
+  if (s.lanes.some((rt) => WAITS_FOR_PERSON.has(rt.file.status))) return true;
+  const rec = readRun(s.root, s.run);
+  return !!rec && pendingGates(rec).length > 0;
 }
 
 /** Check the budgets; on the first overrun, begin the stop. Returns the reason once, then `undefined`. */
@@ -86,4 +103,5 @@ export function beginStop(s: Session, reason: string, unenforced: string[] = [])
 /** Terminate every running lane (used when a budget stop has run out its grace, and on interrupt). */
 export function stopAll(s: Session, signal: "SIGTERM" | "SIGKILL" = "SIGTERM"): void {
   for (const rt of s.lanes) if (isRunning(s, rt)) stopProcess(s, rt, signal);
+  stopPhaseCheck(s, signal);
 }
