@@ -124,8 +124,9 @@ same way structural graph issues do today.
 
 ## Open decisions
 
-1. **Dangling `ADR-###` citation severity.** Default: error (exit 1), like a dangling story reference.
-   Alternative: warning only.
+1. **Dangling `ADR-###` citation severity.** Resolved (2026-11-25, by 037): the default stays error
+   (exit 1), like a dangling story reference; a project may lower it to a warning with
+   `decisions.danglingCitation: "warning"` in `.amby/config.json` (037).
 2. **Index file name.** Default: `.amby/decisions/README.md`. Alternative: `INDEX.md`.
 3. **Default role for `/amby.decide`.** Default: none, so it is callable from any phase (FR-008).
    Alternative: bind to `architect`.

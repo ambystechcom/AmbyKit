@@ -41,6 +41,11 @@ const configSchema = z.object({
       ignore: z.array(z.string()).optional(),
     })
     .optional(),
+  decisions: z
+    .object({
+      danglingCitation: z.enum(["error", "warning"]).optional(),
+    })
+    .optional(),
 });
 
 /** The fleet settings with every default filled in (feature 025, data-model "Config additions"). */

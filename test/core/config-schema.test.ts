@@ -73,3 +73,35 @@ describe("config schema version (030, US-7)", () => {
     expect(loadConfig(dir).schemaVersion).toBe(2);
   });
 });
+
+describe("decisions.danglingCitation (037, US-2)", () => {
+  const projectWith = (decisions: unknown): string => {
+    const dir = mkdtempSync(join(tmpdir(), "ambykit-037-cfg-"));
+    mkdirSync(join(dir, ".amby"));
+    writeFileSync(join(dir, ".amby", "config.json"), JSON.stringify({ version: "2.0.0", tools: [], decisions }));
+    return dir;
+  };
+
+  it("037:FR-003: a value other than error or warning is refused, naming the key and both allowed values", () => {
+    const dir = projectWith({ danglingCitation: "warn" });
+    let caught: unknown;
+    try {
+      loadConfig(dir);
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(Error);
+    const issues = (caught as { issues?: { path: (string | number)[]; message: string }[] }).issues ?? [];
+    const issue = issues.find((i) => i.path.join(".") === "decisions.danglingCitation");
+    expect(issue, (caught as Error).message).toBeDefined();
+    expect(issue!.message).toMatch(/error/);
+    expect(issue!.message).toMatch(/warning/);
+    expect((caught as Error).message).toMatch(/danglingCitation/);
+  });
+
+  it("037:FR-003: error and warning load, and the key may be absent", () => {
+    expect(loadConfig(projectWith({ danglingCitation: "error" })).decisions?.danglingCitation).toBe("error");
+    expect(loadConfig(projectWith({ danglingCitation: "warning" })).decisions?.danglingCitation).toBe("warning");
+    expect(loadConfig(projectWith({})).decisions?.danglingCitation).toBeUndefined();
+  });
+});

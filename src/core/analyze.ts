@@ -14,7 +14,8 @@ import { buildGraph, nodeKey, parseDependencyRef } from "./graph.js";
 import { blockersOf } from "./graph-paths.js";
 import { declarations, laneConflicts, type Declaration, type LaneConflict } from "./lanes.js";
 import { checkTestDesign, parseTestDesign, type DesignFinding } from "./test-design.js";
-import { analyzeDecisions, loadDecisions, type DecisionIssue } from "./decisions.js";
+import { analyzeDecisions, danglingCitationLevel, loadDecisions, type DecisionIssue } from "./decisions.js";
+import { loadConfig } from "./config.js";
 import type { FeatureSnapshot } from "./overview-types.js";
 import type { FormatIssue } from "./spec-format/model.js";
 
@@ -372,7 +373,8 @@ export function analyzeProject(projectRoot: string): AnalysisReport {
   if (decisions.records.length > 0 || decisions.invalid.length > 0 || decisions.citations.length > 0) {
     report.decisions = {
       records: decisions.records.map((r) => ({ id: r.id, title: r.title, status: r.status })),
-      issues: analyzeDecisions(decisions),
+      // Feature 037 (FR-001, FR-002): the project config sets the level of dangling citations (default error).
+      issues: analyzeDecisions(decisions, { danglingCitation: danglingCitationLevel(loadConfig(projectRoot)) }),
     };
   }
   return report;
