@@ -493,6 +493,20 @@ where at least one is `[P]`, are reported as **Lane conflicts** (by task id and 
 non-zero. Open tasks with no usable path, or a glob, are listed as warnings and do not affect the
 exit code.
 
+Also checks **sibling reads** (a warning; the exit code never changes): an open `[P]` task whose description names a
+path that another open `[P]` task of the same stage owns (the same path, or a path under a folder it owns) would run
+against a file that its lane does not have yet. Tasks are in the same stage when they are in the same phase with no
+non-parallel task between them. Paths in backticks, in plain text or with `./` in front count alike; a task's own
+paths, checked-off tasks and paths no task owns are ignored. Each finding is one line under **Parallel tasks reading
+a sibling's output**, for example:
+
+```text
+039-slug phase 2: T013 names `docs/x.md`, which T012 writes; both are [P] in the same stage — order T013 after T012 (drop its [P], or move it after a non-parallel task or to a later phase)
+```
+
+One line per (reading task, owning task) pair, listing every path of that owner it names. In `--json` the findings
+are `lanes.reads`, entries `{feature, phase, reader, owner, paths}`, present only when there is at least one.
+
 Also reports, as warnings only (the exit code never changes), what the task file says about itself:
 
 - **Blocked tasks** — open tasks with a `BLOCKED: <reason>` marker, and **Deviations** — tasks with
@@ -531,7 +545,7 @@ so a project without test design reports exactly what it did before.
 
 ```bash
 ambykit analyze
-ambykit analyze --json   # includes lanes.conflicts and lanes.declarations
+ambykit analyze --json   # includes lanes.conflicts and lanes.declarations (lanes.reads when present)
                          # plus blockedTasks, deviations, markerIssues, verifyIssues, testDesign when present
 ```
 

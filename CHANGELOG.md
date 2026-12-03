@@ -41,6 +41,10 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
 
 ### Added
 
+- `ambykit analyze` warns about a **sibling read** (feature 039): an open `[P]` task whose description names a file that
+  another open `[P]` task of the same stage owns, so its lane would run without that file. The warning names both tasks,
+  the path and the fix (order the reader after the owner); `--json` carries it as `lanes.reads`, present only when there
+  is a finding. The exit status is unchanged.
 - Official Antigravity plugin (feature 036): `@ambystech/ambykit-emitter-antigravity`, in `plugins/antigravity/`, provides both
   Antigravity targets (`antigravity` and `antigravity-cli`) on the stable plugin API, with output byte-identical to the
   emitters that were built in (proved by a comparison before they were removed, kept as recorded goldens, and checked with the
