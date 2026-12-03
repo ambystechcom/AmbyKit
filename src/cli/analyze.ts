@@ -1,6 +1,7 @@
 import { BaseCommand, flag, type CliOptions } from "./base-command.js";
 import { analyzeProject, hasDecisionErrors, hasFormatErrors } from "../core/analyze.js";
 import { describeConflict } from "../core/lanes.js";
+import { describeSiblingRead } from "../core/sibling-reads.js";
 
 /**
  * Machine-checkable consistency analysis of the story dependency graph — cycles, dangling
@@ -22,7 +23,7 @@ export class AnalyzeCommand extends BaseCommand {
     }
 
     const conflicts = report.lanes.conflicts;
-    if (report.total === 0 && conflicts.length === 0 && !report.decisions && !report.formatIssues) {
+    if (report.total === 0 && conflicts.length === 0 && !report.lanes.reads && !report.decisions && !report.formatIssues) {
       this.info("No user stories found.");
       return 0;
     }
@@ -38,6 +39,14 @@ export class AnalyzeCommand extends BaseCommand {
     if (conflicts.length > 0) {
       this.error("Lane conflicts:");
       for (const c of conflicts) this.info(`  ${describeConflict(c)}`);
+      this.info("");
+    }
+
+    // Feature 039 (FR-003, FR-004): a [P] task naming a file a sibling [P] task of the same stage writes. Warnings
+    // only: `lanes.reads` never joins the exit status.
+    if (report.lanes.reads && report.lanes.reads.length > 0) {
+      this.info("Parallel tasks reading a sibling's output:");
+      for (const r of report.lanes.reads) this.warn(`  ${describeSiblingRead(r)}`);
       this.info("");
     }
 
