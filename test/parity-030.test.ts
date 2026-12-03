@@ -68,8 +68,10 @@ describe("own specs migrate cleanly (030, SC-001, SC-002)", () => {
 
 describe("the migrated copy reads to the 1.x model (030, SC-001, FR-018)", () => {
   it("030:SC-001: stories, tasks (with ownership, markers) and phases (with Verify) are equal for every feature", () => {
-    const before = modelOfSpecs(join(v1, "specs"), v1Readers, undefined, true);
-    const after = modelOfSpecs(join(v2, "specs"), dispatcherReaders, undefined, false);
+    // only features written in 1.x: a spec authored in v2 (039 on) has nothing for the 1.x reader to compare against
+    const authoredV1 = (f: string): boolean => !["spec.md", "tasks.md"].some((file) => /^---\r?\n(?:.*\r?\n)*?format:\s*2\s*\r?\n/.test(read(v1, f, file) ?? ""));
+    const before = modelOfSpecs(join(v1, "specs"), v1Readers, authoredV1, true);
+    const after = modelOfSpecs(join(v2, "specs"), dispatcherReaders, authoredV1, false);
     expect(Object.keys(after)).toEqual(Object.keys(before));
     for (const f of Object.keys(before)) {
       expect(after[f]?.stories, `${f} stories`).toEqual(before[f]?.stories);
