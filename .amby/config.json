@@ -5,5 +5,14 @@
     "codex"
   ],
   "manageRules": false,
-  "worktrees": true
+  "worktrees": true,
+  "fleet": {
+    "allowedCommands": [
+      "npm test",
+      "npx vitest",
+      "npm run typecheck",
+      "node scripts/check-docs-sync.mjs",
+      "node dist/cli/index.js"
+    ]
+  }
 }
