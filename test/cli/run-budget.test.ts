@@ -133,4 +133,16 @@ describe.skipIf(!HAS_GIT)("budgets (feature 028)", () => {
     meter(h.s, 60 * 60_000); // an hour with nothing running and both lanes waiting for a person
     expect(readBudget(p.root, h.run).elapsedMs).toBe(5 * 60_000);
   });
+
+  it("028:FR-013: time waiting for a person on an unfinished lane (its turn ended with tasks open) is not wall-clock budget either", async () => {
+    const p = await preparedProject(F, 4, 2);
+    const h = harness(p);
+    script(h, p, { hang: true, work: false });
+    await h.step();
+    for (const proc of h.port.starts) proc.finish(0);
+    h.s.lanes[0]!.file.status = "unfinished";
+    h.s.lanes[1]!.file.status = "merged";
+    meter(h.s, 18 * 60 * 60_000); // a night with nothing running and the unfinished lane waiting for a person
+    expect(readBudget(p.root, h.run).elapsedMs).toBe(0);
+  });
 });

@@ -53,6 +53,7 @@ export function buildLanePrompt(lane: PromptLane, opts: LanePromptOptions): stri
   lines.push(`Name each test you add \`${featureNumber(lane.feature)}:FR-###: …\` in a plain it/test (not .each), so \`ambykit trace\` counts it.`);
   if (opts.commands && opts.commands.length > 0) {
     lines.push(`Check your work before you tick a task: you may run ${opts.commands.map((c) => `\`${c}\``).join(", ")} (no other shell command besides ambykit).`);
+    lines.push(PLAIN_COMMANDS);
   }
   lines.push(
     `Report: ambykit activity ${lane.feature} --agent=${opts.assistant ?? "<your tool id>"} --phase=implement --task=T### --lane=${name} --state=<working|waiting|blocked|done> --run=${opts.run}; then read your directive with: ambykit fleet directive ${lane.feature} ${name} --run=${opts.run}.`,
@@ -91,6 +92,13 @@ export interface RolePromptInput {
   runDir?: string;
 }
 
+/**
+ * Headless jobs are allowed each command as a prefix rule, so a pipe, chain or redirect adds a piece that is refused (the 2.0
+ * dogfood re-run: T030 failed twice on `npm run typecheck 2>&1 | Select-Object -Last 5`).
+ */
+export const PLAIN_COMMANDS =
+  "Run each shell command on its own: no pipes, `;` or `&&` chains, and no redirects (each extra piece is refused); its whole output comes back to you. Split a check joined with `&&` into separate runs.";
+
 /** QA and architect jobs: the role by `@` reference, the phase's Verify line, and where to write the verdict. */
 export function buildRolePrompt(input: RolePromptInput): string {
   const refs = input.artifacts.map((a) => `@${a}`).join(" ");
@@ -103,6 +111,7 @@ export function buildRolePrompt(input: RolePromptInput): string {
       : input.verify
         ? `Run this check and judge its result: ${input.verify}`
         : "The phase has no Verify line: review the lane's diff against the plan.",
+    PLAIN_COMMANDS,
     ...(input.role === "qa" ? [`A test covers a requirement only if its title starts with \`${featureNumber(input.feature)}:FR-###:\` in a plain it/test (not .each); a lane test without one is a finding.`] : []),
     `Write your verdict to ${input.runDir ?? `.amby/fleet/${input.run}`}/${input.verdictFile} as JSON: {"verdict":"pass"|"fail","findings":[{"id","severity","finding","fix"}]}. A fail needs at least one finding with an id. Edit no other file.`,
   ].join("\n");
@@ -132,6 +141,7 @@ export function buildPhaseCheckPrompt(input: PhaseCheckPromptInput): string {
   return [
     `Act as the qa reviewer: follow @.amby/roles/qa.md. Phase ${input.phase} of ${input.feature} has merged (lanes ${input.lanes.join(", ")}); this checkout holds the merged code. Round ${input.round}. Read: ${refs}.`,
     `Run this check and judge its result: ${input.verify}`,
+    PLAIN_COMMANDS,
     `Write your verdict to ${input.runDir}/${input.verdictFile} as JSON: {"verdict":"pass"|"fail","findings":[{"id","severity","finding","fix"}]}. A fail needs at least one finding with an id. Edit no other file.`,
   ].join("\n");
 }
