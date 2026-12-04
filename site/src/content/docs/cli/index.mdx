@@ -303,9 +303,9 @@ tasks. `--worker-start` is refused when no slot is free; `--restart` is refused 
 restarts, pausing the lane and asking a person. `--round` prints `retry` or `escalate` and, on `escalate`,
 waits for a decision. Pause, resume and stop go through the same writer as `ambykit directive`.
 
-## `ambykit run` (experimental)
+## `ambykit run`
 
-Run a feature's prepared lanes headless, one assistant per lane. Experimental until one fleet has built two dependent features with a verified
+Run a feature's prepared lanes headless, one assistant per lane. Stable from 2.0: one fleet built two dependent features with a verified
 runner. Nothing launches without
 `--yes`, and only a verified runner is ever launched.
 
@@ -318,7 +318,7 @@ ambykit run --runners                   # which headless runners are verified
 ambykit run approve|reject <run>        # a story checkpoint
 ```
 
-Name several features (`ambykit run 030 031 032`) or pass `--all-ready` to run them as **one fleet** (experimental): lanes
+Name several features (`ambykit run 030 031 032`) or pass `--all-ready` to run them as **one fleet**: lanes
 are planned across features by file ownership and feature dependencies, a feature waits for the one it depends on
 (once that feature's lanes are merged into its branch), features that share a file run one after the other, caps and
 budgets apply to the whole fleet, and a failing lane pauses only its feature and what depends on it.

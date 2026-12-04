@@ -387,11 +387,11 @@ tasks. `--worker-start` is refused when no slot is free; `--restart` is refused 
 restarts, pausing the lane and asking a person. `--round` prints `retry` or `escalate` and, on `escalate`,
 waits for a decision. Pause, resume and stop go through the same writer as `ambykit directive`.
 
-## `ambykit run <feature>` (experimental)
+## `ambykit run <feature>`
 
 Run a feature's **prepared lanes** headless: one assistant per lane, in that lane's worktree, supervised,
-merged and reviewed, without a person at the keyboard. **Experimental** until one fleet has built two dependent features of this
-repository with a verified runner (the flags and the runner commands may change until then; what it will promise is listed in [`stability.md`](./stability.md), and
+merged and reviewed, without a person at the keyboard. **Stable from 2.0**: one fleet built two dependent features of this
+repository with a verified runner ([`specs/033-stable-run-and-plugin-api/dogfood.md`](../specs/033-stable-run-and-plugin-api/dogfood.md)); what it promises is listed in [`stability.md`](./stability.md), and
 `ambykit run --runners` shows where and for which versions each runner was verified). Launching processes that edit code is the riskiest thing
 AmbyKit does, so nothing starts without `--yes`, and an assistant without a **verified** runner is refused.
 
@@ -451,7 +451,7 @@ ambykit run approve <run> --reassign=lane-1-1:codex  # a person's approval to mo
 - **State** is `.amby/fleet/<run>/`, the same layout `/amby.run` uses, so either host can inspect, pause or
   continue the other's run. Nothing is written outside the project.
 
-### Fleets: several features at once (experimental)
+### Fleets: several features at once
 
 Name several features, or `--all-ready`, and `run` plans their lanes as **one fleet**: one command schedules the
 lanes of every feature, each feature keeps its own worktree, run, gates and merge, and one supervisor owns what is
