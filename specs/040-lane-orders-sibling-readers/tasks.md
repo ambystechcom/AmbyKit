@@ -38,6 +38,7 @@ files:
   T012: ["test/cli/run-hold-back.test.ts"]
 verify:
   check: "npm run typecheck && npx vitest run test/cli/lane-next-hold-back.test.ts test/cli/run-hold-back.test.ts test/cli/run-stages.test.ts"
+  result: passed
 ```
 
 ## Phase 3 — User story US-2  (priority: P2)
