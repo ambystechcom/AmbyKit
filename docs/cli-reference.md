@@ -169,6 +169,25 @@ automatically (a box is ticked if either side ticked it); any other conflict abo
 and leaves the checkout clean. `list` reports **drift** when a lane task is missing from, or has
 different paths in, the feature's current `tasks.md`.
 
+**Sibling reads.** A `[P]` task that names a file another `[P]` task of the same stage owns (a *sibling read*, the same
+pairs `ambykit analyze` warns about) would run without that file. `--next` **holds it back**: the reader is left out
+of the parallel stage and planned in a later stage of the same phase, once the owner has merged. A chain resolves one
+link per stage; when two tasks name each other's file, the one listed first in `tasks.md` runs first. The plan says
+why, one line per held task, and `--json` adds `held` (`[{ task, waitsFor, paths }]`, absent when nothing is held):
+
+```text
+  T013 waits for T012 (it names `docs/x.md`); it runs in a later stage.
+```
+
+One-shot `ambykit lane <feature>` (without `--next`) still prepares the lanes and keeps its exit status, but prints a
+**warning** per pair naming both tasks, the path and `--next`:
+
+```text
+Phase 2: T013 names `docs/x.md`, which T012 writes; they run in parallel lanes. Use `ambykit lane 015-slug --next` to run T013 after T012.
+```
+
+A phase without such a pair is planned and reported exactly as before.
+
 ## `ambykit dashboard [story-id]`
 
 Progress view over the story/task graph, computed locally from `specs/*/` files and, for the
@@ -391,7 +410,9 @@ ambykit run approve <run> --reassign=lane-1-1:codex  # a person's approval to mo
   of consecutive open tasks of the lowest phase, in `tasks.md` order: consecutive tasks without `[P]` run as one serial
   lane (one worker, in order), consecutive `[P]` tasks run as parallel lanes. The next stage is prepared
   (`ambykit lane <feature> --next`) only after the previous one merged, so it starts from the merged code; story
-  checkpoints still come between phases. With no prepared lanes, `--yes` prepares the first stage; lanes prepared by
+  checkpoints still come between phases. A `[P]` task that names a file another task of its stage owns is **held
+  back** to a later stage of the same phase, after the owner merged (see `ambykit lane`, Sibling reads), so no lane
+  works against a file that does not exist yet; this costs one more stage and review round. With no prepared lanes, `--yes` prepares the first stage; lanes prepared by
   hand (`ambykit lane`) run first. A run is named `<feature>.<n>` and starts only on this explicit request; a second
   `run` on a feature with an unfinished run refuses and points at `--continue-run`.
 - **What a lane may run.** `ambykit` (its status reports) and the check commands in `fleet.allowedCommands` (default
@@ -493,6 +514,20 @@ where at least one is `[P]`, are reported as **Lane conflicts** (by task id and 
 non-zero. Open tasks with no usable path, or a glob, are listed as warnings and do not affect the
 exit code.
 
+Also checks **sibling reads** (a warning; the exit code never changes): an open `[P]` task whose description names a
+path that another open `[P]` task of the same stage owns (the same path, or a path under a folder it owns) would run
+against a file that its lane does not have yet. Tasks are in the same stage when they are in the same phase with no
+non-parallel task between them. Paths in backticks, in plain text or with `./` in front count alike; a task's own
+paths, checked-off tasks and paths no task owns are ignored. Each finding is one line under **Parallel tasks reading
+a sibling's output**, for example:
+
+```text
+039-slug phase 2: T013 names `docs/x.md`, which T012 writes; both are [P] in the same stage — order T013 after T012 (drop its [P], or move it after a non-parallel task or to a later phase)
+```
+
+One line per (reading task, owning task) pair, listing every path of that owner it names. In `--json` the findings
+are `lanes.reads`, entries `{feature, phase, reader, owner, paths}`, present only when there is at least one.
+
 Also reports, as warnings only (the exit code never changes), what the task file says about itself:
 
 - **Blocked tasks** — open tasks with a `BLOCKED: <reason>` marker, and **Deviations** — tasks with
@@ -531,7 +566,7 @@ so a project without test design reports exactly what it did before.
 
 ```bash
 ambykit analyze
-ambykit analyze --json   # includes lanes.conflicts and lanes.declarations
+ambykit analyze --json   # includes lanes.conflicts and lanes.declarations (lanes.reads when present)
                          # plus blockedTasks, deviations, markerIssues, verifyIssues, testDesign when present
 ```
 

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { TaskLine } from "./dashboard.js";
+import { readsAmong, type SiblingRead } from "./sibling-reads.js";
 
 /**
  * Lane analysis (feature 015) — decisions as pure functions over parsed `tasks.md`. No git, no
@@ -194,13 +195,72 @@ export interface StagePlan {
   kind: "serial" | "parallel";
   lanes: PlannedLane[];
   conflicts: LaneConflict[];
+  /** Tasks held back from this parallel stage because they name a sibling's file (040); absent when none. */
+  held?: HeldTask[];
+}
+
+/**
+ * A `[P]` task held back from a parallel stage (feature 040): its description names a path another task of the stage
+ * owns (039's `readsAmong`), so it runs in a later stage of the same phase, after the owner merged.
+ */
+export interface HeldTask {
+  task: string;
+  /** The tasks of the stage it waits for, in `tasks.md` order. */
+  waitsFor: string[];
+  /** The named paths those tasks own, normalized and sorted. */
+  paths: string[];
+}
+
+export interface NextStageTasks {
+  phase: number;
+  kind: StagePlan["kind"];
+  stage: TaskLine[];
+  rest: TaskLine[];
+  /** Present only when a task was held back (040:FR-005 keeps the no-pair object unchanged). */
+  held?: HeldTask[];
+}
+
+/**
+ * The reader → owner edges among a parallel stage that still order two tasks after cycles are broken (040:FR-001,
+ * FR-004). Pairs come only from 039's `readsAmong` (040:FR-007). In each cycle the member listed first in `tasks.md`
+ * loses its edges to the other members of the cycle, so it runs first; repeated until no cycle is left.
+ */
+function holdBackEdges(stage: TaskLine[]): SiblingRead[] {
+  let edges = readsAmong(stage);
+  if (edges.length === 0) return edges;
+  const order = new Map(stage.map((t, i) => [t.id, i]));
+  for (;;) {
+    const out = new Map<string, string[]>();
+    for (const e of edges) out.set(e.reader, [...(out.get(e.reader) ?? []), e.owner]);
+    const reach = (from: string): Set<string> => {
+      const seen = new Set<string>();
+      const stack = [...(out.get(from) ?? [])];
+      while (stack.length > 0) {
+        const id = stack.pop()!;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        stack.push(...(out.get(id) ?? []));
+      }
+      return seen;
+    };
+    const reaches = new Map(stage.map((t) => [t.id, reach(t.id)]));
+    // members of a cycle: tasks that reach themselves; the first-listed member of each cycle (its strongly connected
+    // component) keeps its place
+    const drop = new Set<string>(); // "reader\0owner"
+    for (const t of stage) {
+      if (!reaches.get(t.id)!.has(t.id)) continue;
+      const component = stage.filter((u) => u.id === t.id || (reaches.get(t.id)!.has(u.id) && reaches.get(u.id)!.has(t.id)));
+      const leader = component.reduce((a, b) => (order.get(a.id)! <= order.get(b.id)! ? a : b));
+      if (leader.id !== t.id) continue;
+      for (const u of component) if (u.id !== t.id) drop.add(`${t.id}\0${u.id}`);
+    }
+    if (drop.size === 0) return edges;
+    edges = edges.filter((e) => !drop.has(`${e.reader}\0${e.owner}`));
+  }
 }
 
 /** The tasks of the next stage (see `StagePlan`), before any lane or conflict check; null when no open task is left. */
-export function nextStageTasks(
-  tasks: TaskLine[],
-  done?: ReadonlySet<string>,
-): { phase: number; kind: StagePlan["kind"]; stage: TaskLine[]; rest: TaskLine[] } | null {
+export function nextStageTasks(tasks: TaskLine[], done?: ReadonlySet<string>): NextStageTasks | null {
   const open = tasks.filter((t) => !t.done && !done?.has(t.id));
   if (open.length === 0) return null;
   const phase = Math.min(...open.map((t) => t.phase));
@@ -211,7 +271,30 @@ export function nextStageTasks(
     if (t.parallel !== (kind === "parallel")) break;
     stage.push(t);
   }
-  return { phase, kind, stage, rest: inPhase.slice(stage.length) };
+  const rest = inPhase.slice(stage.length);
+  if (kind === "serial") return { phase, kind, stage, rest };
+  // 040: a reader of a sibling's file waits for a later stage of the phase; a reader of a held task has an edge too
+  const edges = holdBackEdges(stage);
+  if (edges.length === 0) return { phase, kind, stage, rest };
+  const order = new Map(stage.map((t, i) => [t.id, i]));
+  const held: HeldTask[] = stage
+    .filter((t) => edges.some((e) => e.reader === t.id))
+    .map((t) => {
+      const mine = edges.filter((e) => e.reader === t.id);
+      return {
+        task: t.id,
+        waitsFor: [...new Set(mine.map((e) => e.owner))].sort((a, b) => order.get(a)! - order.get(b)!),
+        paths: [...new Set(mine.flatMap((e) => e.paths))].sort(),
+      };
+    });
+  const heldIds = new Set(held.map((h) => h.task));
+  return {
+    phase,
+    kind,
+    stage: stage.filter((t) => !heldIds.has(t.id)),
+    rest: [...stage.filter((t) => heldIds.has(t.id)), ...rest],
+    held,
+  };
 }
 
 /**
@@ -241,18 +324,22 @@ export function planNextStage(
   const none: StagePlan = { feature, status: "done", phase: 0, kind: "serial", lanes: [], conflicts: [] };
   const next = nextStageTasks(tasks, opts.done);
   if (!next) return none;
-  const { phase, kind, stage } = next;
+  const { phase, kind, stage, held } = next;
   const first = Math.max(1, Math.floor(opts.firstIndex ?? 1));
   const base = { feature, phase, kind, lanes: [] as PlannedLane[], conflicts: [] as LaneConflict[] };
   if (kind === "serial") {
     return { ...base, status: "planned", lanes: [{ name: laneName(feature, phase, first), index: first, tasks: stage.map((t) => ({ id: t.id, paths: t.paths })) }] };
   }
-  const conflicts = laneConflicts(feature, stage);
-  if (conflicts.length > 0) return { ...base, status: "conflict", conflicts };
+  const extra = held ? { held } : {};
+  // the conflict report covers the whole parallel run, held tasks included (040 edge case: it is unchanged)
+  const heldIds = new Set(held?.map((h) => h.task));
+  const candidates = held ? [...stage, ...next.rest.filter((t) => heldIds.has(t.id))] : stage;
+  const conflicts = laneConflicts(feature, candidates);
+  if (conflicts.length > 0) return { ...base, status: "conflict", conflicts, ...extra };
   const n = Math.min(Math.max(1, Math.floor(opts.lanes ?? 2)), stage.length);
   const lanes: PlannedLane[] = Array.from({ length: n }, (_, i) => ({ name: laneName(feature, phase, first + i), index: first + i, tasks: [] }));
   stage.forEach((t, i) => lanes[i % n]!.tasks.push({ id: t.id, paths: t.paths }));
-  return { ...base, status: "planned", lanes };
+  return { ...base, status: "planned", lanes, ...extra };
 }
 
 // ── Check-off merge ─────────────────────────────────────────────────────────────────────────────

@@ -16,8 +16,10 @@ import {
   planNextStage,
   readManifest,
   writeManifest,
+  type HeldTask,
   type LaneManifest,
 } from "../core/lanes.js";
+import { readsAmong, type SiblingRead } from "../core/sibling-reads.js";
 import {
   WORKTREES_DIR,
   ensureGitignore,
@@ -116,6 +118,11 @@ export class LaneCommand extends BaseCommand {
       return 0;
     }
 
+    // 040:FR-006 — a lane that reads another lane's output: warn (stderr), still prepare the lanes, same exit status.
+    // 039's rule decides the pairs (040:FR-007), over the phase's planned [P] tasks.
+    const planned = new Set(plan.lanes.flatMap((l) => l.tasks.map((t) => t.id)));
+    for (const r of readsAmong(tasks.filter((t) => planned.has(t.id)), feature)) this.warn(describeOneShotRead(feature, r));
+
     this.ensureIgnore(root);
     const worktrees = worktreeList(root);
     const baseHead = git(root, ["rev-parse", fb.branch]);
@@ -173,7 +180,13 @@ export class LaneCommand extends BaseCommand {
       return 1;
     }
     if (json) {
-      console.log(JSON.stringify(out.status === "done" ? { action: "done", feature, lanes: [] } : { action: "planned", feature, phase: out.phase, kind: out.kind, lanes: out.lanes }));
+      console.log(
+        JSON.stringify(
+          out.status === "done"
+            ? { action: "done", feature, lanes: [] }
+            : { action: "planned", feature, phase: out.phase, kind: out.kind, lanes: out.lanes, ...(out.held ? { held: out.held } : {}) },
+        ),
+      );
       return 0;
     }
     if (out.status === "done") {
@@ -181,6 +194,7 @@ export class LaneCommand extends BaseCommand {
       return 0;
     }
     for (const l of out.lanes) this.success(`${this.dryRun ? "Would create" : "Created"} ${rel(root, l.path)} — ${l.tasks.join(", ")} (phase ${out.phase}, ${out.kind})`);
+    for (const h of out.held ?? []) this.info(`  ${describeHeld(h)}`);
     return 0;
   }
 
@@ -344,8 +358,30 @@ function readFeatureTasks(
 
 export type NextStageResult =
   | { ok: true; status: "done" }
-  | { ok: true; status: "planned"; phase: number; kind: "serial" | "parallel"; lanes: { name: string; path: string; tasks: string[] }[] }
+  | {
+      ok: true;
+      status: "planned";
+      phase: number;
+      kind: "serial" | "parallel";
+      lanes: { name: string; path: string; tasks: string[] }[];
+      /** Tasks held back to a later stage because they name a sibling's file (040:FR-003); absent when none. */
+      held?: HeldTask[];
+    }
   | { ok: false; error: string };
+
+/** One line for a held task (040:FR-003): which task it waits for and the path it names. */
+export function describeHeld(h: HeldTask): string {
+  return `${h.task} waits for ${h.waitsFor.join(", ")} (it names ${h.paths.map((p) => `\`${p}\``).join(", ")}); it runs in a later stage.`;
+}
+
+/** One warning line for a sibling read among one-shot lanes (040:FR-006): both tasks, the path, a `--next` hint. */
+export function describeOneShotRead(feature: string, r: SiblingRead): string {
+  const paths = r.paths.map((p) => `\`${p}\``).join(", ");
+  return (
+    `Phase ${r.phase}: ${r.reader} names ${paths}, which ${r.owner} writes; they run in parallel lanes. ` +
+    `Use \`ambykit lane ${feature} --next\` to run ${r.reader} after ${r.owner}.`
+  );
+}
 
 /**
  * Create the worktrees of a feature's next stage (`planNextStage`): every open task is covered, sequential ones as one
@@ -376,6 +412,7 @@ export function createNextStage(
     .filter((l) => l.feature === feature)
     .map((l) => ({ path: l.worktree.path, manifest: readManifest(l.worktree.path) }))
     .filter((l) => l.manifest !== null && l.manifest.tasks.some((t) => wanted.has(t.id)));
+  const held = probe.held ? { held: probe.held } : {};
   if (existing.length > 0) {
     return {
       ok: true,
@@ -383,6 +420,7 @@ export function createNextStage(
       phase: probe.phase,
       kind: probe.kind,
       lanes: existing.map((l) => ({ name: l.manifest!.lane, path: l.path, tasks: l.manifest!.tasks.map((t) => t.id) })),
+      ...held,
     };
   }
   const prefix = `${feature}.lane-${probe.phase}-`;
@@ -411,7 +449,7 @@ export function createNextStage(
     }
     lanes.push({ name: lane.name, path, tasks: lane.tasks.map((t) => t.id) });
   }
-  return { ok: true, status: "planned", phase: plan.phase, kind: plan.kind, lanes };
+  return { ok: true, status: "planned", phase: plan.phase, kind: plan.kind, lanes, ...(plan.held ? { held: plan.held } : {}) };
 }
 
 function rel(root: string, path: string): string {

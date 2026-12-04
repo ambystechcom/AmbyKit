@@ -11,7 +11,11 @@ An ordered, dependency-aware checklist that turns the plan into executable work.
 
 - **checkbox** `- [ ]` / `- [x]` — completion state; the **source of truth** for `dashboard` progress.
 - **`T###`** — stable task ID.
-- **`[P]`** — optional; the task is parallelizable with its siblings.
+- **`[P]`** — optional; the task is parallelizable with its siblings. Consecutive `[P]` tasks of a phase run at the
+  same time, in separate lanes, so a `[P]` task must not test or read a file that another `[P]` task of the same
+  stage writes: that file does not exist yet in its lane. Order such a task after the one it reads (drop its `[P]`,
+  or move it after a non-parallel task or to a later phase). `ambykit analyze` warns when a `[P]` task's description
+  names a path a sibling `[P]` task owns (a **sibling read**).
 - **`[US#]`** — the user story this task serves (enables story-level progress roll-up).
 - **description** — what to do. The files a task owns are not on its line: they are listed in its phase's
   block (below).

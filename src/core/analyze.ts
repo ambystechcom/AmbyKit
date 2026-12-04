@@ -13,6 +13,7 @@ import type { PhaseVerify } from "./markers.js";
 import { buildGraph, nodeKey, parseDependencyRef } from "./graph.js";
 import { blockersOf } from "./graph-paths.js";
 import { declarations, laneConflicts, type Declaration, type LaneConflict } from "./lanes.js";
+import { siblingReads, type SiblingRead } from "./sibling-reads.js";
 import { checkTestDesign, parseTestDesign, type DesignFinding } from "./test-design.js";
 import { analyzeDecisions, danglingCitationLevel, loadDecisions, type DecisionIssue } from "./decisions.js";
 import { loadConfig } from "./config.js";
@@ -93,7 +94,15 @@ export interface AnalysisReport {
   buildable: string[]; // qualified display ids: not done, all blockers done
   orphans: string[]; // qualified display ids: no tasks
   /** Feature 015: parallel-lane ownership check over every feature's open tasks. */
-  lanes: { conflicts: LaneConflict[]; declarations: Declaration[] };
+  lanes: {
+    conflicts: LaneConflict[];
+    declarations: Declaration[];
+    /**
+     * Feature 039 (FR-001, FR-006): open `[P]` tasks that name a file a sibling `[P]` task of the same stage writes.
+     * Warnings only (never the exit status, FR-004). Present only when there is at least one.
+     */
+    reads?: SiblingRead[];
+  };
   /** Feature 020: BLOCKED-marked tasks. Present only when there is at least one (warnings only). */
   blockedTasks?: BlockedTask[];
   /** Feature 020: DEVIATION notes. Present only when there is at least one. */
@@ -338,6 +347,7 @@ export function analyzeProject(projectRoot: string): AnalysisReport {
   const formatIssues: FormatIssue[] = [];
   const designFindings: TestDesignFinding[] = [];
   const designMissing: string[] = [];
+  const reads: SiblingRead[] = [];
   let designed = 0;
   const features = readFeatures(projectRoot).features;
   for (const f of features) {
@@ -347,6 +357,7 @@ export function analyzeProject(projectRoot: string): AnalysisReport {
     if (f.tasks === null) continue;
     report.lanes.conflicts.push(...laneConflicts(f.dir, f.tasks));
     report.lanes.declarations.push(...declarations(f.dir, f.tasks));
+    reads.push(...siblingReads(f.dir, f.tasks));
     collectMarkers(f.displayRef, f.tasks, blockedTasks, deviations, markerIssues);
     if (f.verify) collectVerifyIssues(f.displayRef, f.tasks, f.verify, verifyIssues);
   }
@@ -363,6 +374,7 @@ export function analyzeProject(projectRoot: string): AnalysisReport {
     }
   }
   // New keys appear only when there is something to say, so output without markers is unchanged.
+  if (reads.length > 0) report.lanes.reads = reads;
   if (blockedTasks.length > 0) report.blockedTasks = blockedTasks;
   if (deviations.length > 0) report.deviations = deviations;
   if (markerIssues.length > 0) report.markerIssues = markerIssues;
