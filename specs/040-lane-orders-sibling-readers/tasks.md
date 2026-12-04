@@ -46,7 +46,7 @@ verify:
 - [x] [T020] [US2] One-shot `ambykit lane <feature>` prints a warning per pair among the phase's `[P]` tasks (both tasks, the path, a `--next` hint), still prepares the lanes and keeps its exit status — 040:FR-006
 - [x] [T021] [P] [US2] CLI tests for the one-shot warning: the pair is named, the lanes exist, exit 0; a phase without a pair prints exactly today's output — 040:FR-006
 - [x] [T022] [P] [US2] Docs: the `ambykit lane` and `ambykit run` sections of the CLI reference describe the hold-back and the one-shot warning; a changelog line under Unreleased — 040:FR-008
-- [ ] [T023] [US2] Docs test: the CLI reference's `lane` and `run` sections mention the hold-back and the warning — 040:FR-008
+- [x] [T023] [US2] Docs test: the CLI reference's `lane` and `run` sections mention the hold-back and the warning — 040:FR-008
 - **Checkpoint:** US-2 is demoable: one-shot `ambykit lane` names the pair and still prepares its lanes.
 ```yaml
 files:
