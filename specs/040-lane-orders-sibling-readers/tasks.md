@@ -61,7 +61,7 @@ verify:
 ## Phase 4 — Polish
 
 - [x] [T030] [P] Repo test: for every `specs/*/tasks.md` of this repository without a sibling-read pair, the stage plans are the same with and without the hold-back — 040:SC-002
-- [ ] [T031] [P] Agreement test: over the hold-back fixtures, every pair 039's `siblingReads` reports is a held edge and every held edge is such a pair — 040:FR-007, SC-003
+- [x] [T031] [P] Agreement test: over the hold-back fixtures, every pair 039's `siblingReads` reports is a held edge and every held edge is such a pair — 040:FR-007, SC-003
 - [ ] [T032] Full gate: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit analyze` (no new error), `ambykit trace 040` covers FR-001 to FR-008
 ```yaml
 files:
