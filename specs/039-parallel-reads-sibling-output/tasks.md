@@ -55,6 +55,7 @@ files:
   T021: ["test/core/sibling-reads-repo.test.ts"]
 verify:
   check: "npx vitest run test/cli/analyze-sibling-reads-quiet.test.ts test/core/sibling-reads-repo.test.ts"
+  result: passed
 ```
 
 ## Phase 4 — Polish
