@@ -109,8 +109,8 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
 - A migrated task's description no longer ends with its `(file/path)` group, so the dashboard's "Up next" lines and the
   `upNext` descriptions in `--json --overview` show the description alone.
 - `ambykit run`: time a run spends waiting for a person (at a story checkpoint, or on a lane that failed, paused,
-  conflicted or escalated) while no lane is running no longer counts against the wall-clock budget, for a single run
-  or a fleet; the meter starts again once work resumes.
+  conflicted, escalated, or ended its turn with tasks open) while no lane is running no longer counts against the
+  wall-clock budget, for a single run or a fleet; the meter starts again once work resumes.
 - `ambykit run --continue-fleet` now applies `--max-minutes`, `--max-tasks` and `--max-tokens` to the saved fleet budgets
   and names the change. Before, a continued fleet ignored them and stopped again at the old limit.
 - `ambykit run`: when a phase's last stage runs several lanes in parallel, each lane's reviewers judge only that lane's
