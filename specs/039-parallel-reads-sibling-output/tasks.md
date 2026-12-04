@@ -47,7 +47,7 @@ verify:
 ## Phase 3 — User story US-2  (priority: P2)
 
 - [ ] [T020] [P] [US2] CLI tests for the quiet cases through `ambykit analyze`: non-`[P]` reader, other phase, a serial task in between, own path, a checked-off owner or reader — no warning, output unchanged — 039:FR-007
-- [ ] [T021] [P] [US2] Repo test: `siblingReads` over every `specs/*/tasks.md` of this repository returns only pairs listed in the test as confirmed by a person (none expected today) — 039:SC-002
+- [x] [T021] [P] [US2] Repo test: `siblingReads` over every `specs/*/tasks.md` of this repository returns only pairs listed in the test as confirmed by a person (none expected today) — 039:SC-002
 - **Checkpoint:** US-2 is demoable: `ambykit analyze` on this repository prints no sibling-read warning.
 ```yaml
 files:
