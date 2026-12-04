@@ -107,6 +107,8 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
 
 ### Changed
 
+- `ambykit run`: the worker, reviewer and phase-check prompts say to run each shell command on its own, with no pipes,
+  chains or redirects, since a headless job is allowed each command only as a plain prefix and refuses any extra piece.
 - **Node 22 or newer** (breaking): `engines` is `>=22`, CI no longer runs Node 20, and the `bin` entry checks the version
   before the CLI loads, so an older Node exits with a message naming the required version.
 - Commands that read 1.x files print one line on stderr (once per run, never in `--json`) with the count and how to migrate;
@@ -118,8 +120,8 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
 - A migrated task's description no longer ends with its `(file/path)` group, so the dashboard's "Up next" lines and the
   `upNext` descriptions in `--json --overview` show the description alone.
 - `ambykit run`: time a run spends waiting for a person (at a story checkpoint, or on a lane that failed, paused,
-  conflicted or escalated) while no lane is running no longer counts against the wall-clock budget, for a single run
-  or a fleet; the meter starts again once work resumes.
+  conflicted, escalated, or ended its turn with tasks open) while no lane is running no longer counts against the
+  wall-clock budget, for a single run or a fleet; the meter starts again once work resumes.
 - `ambykit run --continue-fleet` now applies `--max-minutes`, `--max-tasks` and `--max-tokens` to the saved fleet budgets
   and names the change. Before, a continued fleet ignored them and stopped again at the old limit.
 - `ambykit run`: when a phase's last stage runs several lanes in parallel, each lane's reviewers judge only that lane's
