@@ -15,8 +15,8 @@ created: 2026-12-03
 
 ## Phase 1 — Foundational  (blocks all feature work)
 
-- [ ] [T001] `nextStageTasks` holds back each reader that `readsAmong` (039) finds in a parallel stage, breaking a cycle in favour of the first-listed task; held tasks go to `rest`, and the result and `StagePlan` carry `held` (task, waits for, paths) only when non-empty — plan "Architecture"
-- [ ] [T002] Unit tests: a held reader, a chain of three, two tasks naming each other, a held task planned once its owner is checked, a serial stage unchanged, a phase without a pair returns today's object, `isLastStageOfPhase` agrees with the planner — 040:FR-001, FR-002, FR-004, FR-005, FR-007
+- [x] [T001] `nextStageTasks` holds back each reader that `readsAmong` (039) finds in a parallel stage, breaking a cycle in favour of the first-listed task; held tasks go to `rest`, and the result and `StagePlan` carry `held` (task, waits for, paths) only when non-empty — plan "Architecture"
+- [x] [T002] Unit tests: a held reader, a chain of three, two tasks naming each other, a held task planned once its owner is checked, a serial stage unchanged, a phase without a pair returns today's object, `isLastStageOfPhase` agrees with the planner — 040:FR-001, FR-002, FR-004, FR-005, FR-007
 ```yaml
 files:
   T001: ["src/core/lanes.ts"]
