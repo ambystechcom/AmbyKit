@@ -65,10 +65,11 @@ verify:
 > and no timing wrapper): `analyze` on this repo with main's build (before) and 039's build (after), best of 5,
 > recorded in the dogfood record. It is a note, not a task, so the run does not plan a lane for it.
 
-- [ ] [T030] Full gate: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit analyze` (no new error), `ambykit trace 039` covers FR-001 to FR-009
+- [x] [T030] Full gate: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit analyze` (no new error), `ambykit trace 039` covers FR-001 to FR-009
 ```yaml
 files:
   T030: ["specs/039-parallel-reads-sibling-output/tasks.md"]
 verify:
   check: "every command in T030 passes; `ambykit trace 039` reports full coverage"
+  result: passed
 ```
