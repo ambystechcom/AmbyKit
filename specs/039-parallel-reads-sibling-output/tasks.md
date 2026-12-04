@@ -42,6 +42,7 @@ files:
   T014: ["test/docs-sibling-reads.test.ts"]
 verify:
   check: "npm run typecheck && npx vitest run test/core/sibling-reads.test.ts test/cli/analyze-sibling-reads.test.ts test/docs-sibling-reads.test.ts && node scripts/check-docs-sync.mjs"
+  result: passed
 ```
 
 ## Phase 3 — User story US-2  (priority: P2)
