@@ -45,6 +45,11 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
   another open `[P]` task of the same stage owns, so its lane would run without that file. The warning names both tasks,
   the path and the fix (order the reader after the owner); `--json` carries it as `lanes.reads`, present only when there
   is a finding. The exit status is unchanged.
+- `ambykit lane --next` (and so `ambykit run`) **holds back a sibling reader** (feature 040): a `[P]` task that names a
+  file another `[P]` task of the same stage owns runs in a later stage, after that task merged; two tasks naming each
+  other run in task-list order. The plan prints `T013 waits for T012 (it names \`docs/x.md\`)`, and `--json` carries
+  `held`, present only when a task is held. One-shot `ambykit lane <feature>` warns about each such pair and suggests
+  `--next`; it still prepares the lanes and keeps its exit status. Plans without a pair are unchanged.
 - Official Antigravity plugin (feature 036): `@ambystech/ambykit-emitter-antigravity`, in `plugins/antigravity/`, provides both
   Antigravity targets (`antigravity` and `antigravity-cli`) on the stable plugin API, with output byte-identical to the
   emitters that were built in (proved by a comparison before they were removed, kept as recorded goldens, and checked with the
