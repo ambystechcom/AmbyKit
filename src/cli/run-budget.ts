@@ -47,8 +47,11 @@ export function meter(s: Session, dtMs: number): void {
   writeBudget(s.root, s.run, { ...b, elapsedMs: b.elapsedMs + dt, tasksUsed: b.tasksUsed + added, counted: [...counted] });
 }
 
-/** Lane states that wait for a person (a resume, a merge resolved by hand, a decision after a failed turn). */
-const WAITS_FOR_PERSON = new Set(["paused", "conflict", "escalated", "failed"]);
+/**
+ * Lane states that wait for a person (a resume, a merge resolved by hand, a decision after a failed turn, or a turn that
+ * ended with tasks open: the 2.0 dogfood re-run counted 18 hours overnight on an `unfinished` lane).
+ */
+const WAITS_FOR_PERSON = new Set(["paused", "conflict", "escalated", "failed", "unfinished"]);
 
 /**
  * Time a run spends waiting for a person costs no assistant work, so it is not wall-clock budget: the meter stands
