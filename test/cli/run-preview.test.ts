@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { RunCommand } from "../../src/cli/run.js";
+import { isExperimental, withStability } from "../../src/core/run-stability.js";
 import { listRuns } from "../../src/core/fleet/index.js";
 import { HAS_GIT } from "../helpers/git-repo.js";
 import { FakePort, fakeRegistry, preparedProject, unverifiedRegistry } from "../helpers/run-fakes.js";
@@ -115,7 +116,7 @@ describe.skipIf(!HAS_GIT)("ambykit run preview, --yes and --emit-script (feature
     const plan2 = JSON.parse(r2.out);
     expect(plan2.lanes.map((l: { assistant: string }) => l.assistant)).toEqual(["claude", "codex"]);
     expect(new Set(plan2.lanes.map((l: { cwd: string }) => l.cwd)).size).toBe(2);
-    expect(plan2.experimental).toBe(true);
+    expect(plan2.experimental).toBe(isExperimental());
     expect(plan2.launched).toBe(false);
   });
 

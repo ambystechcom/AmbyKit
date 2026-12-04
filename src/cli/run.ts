@@ -29,7 +29,7 @@ import { readTasks } from "../core/spec-format/dispatch.js";
 import { readBudget } from "./run-files.js";
 
 /**
- * `ambykit run <feature>` — headless lane orchestration (feature 028). **Experimental in 1.6** (FR-019): the
+ * `ambykit run <feature>` — headless lane orchestration (feature 028). Experimental in 1.6 (FR-019), **stable from 2.0** (033 T072): the
  * command, its flags and the runner commands may change before 2.0, when it is promoted to stable.
  *
  * Launching processes that edit code is the riskiest thing AmbyKit does, so nothing launches without

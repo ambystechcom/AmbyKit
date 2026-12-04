@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { readEvents } from "../../src/cli/run-files.js";
+import { isExperimental, withStability } from "../../src/core/run-stability.js";
 import { fleetIds, fleetRoot, listFleets, listRuns, runDir, runDirRel } from "../../src/core/fleet/index.js";
 import { lanePromptText } from "../../src/cli/run-plan.js";
 import { laneRefs } from "../../src/core/query.js";
@@ -40,7 +41,7 @@ describe("a single feature runs as before (feature 031, US-9)", () => {
       expect(listFleets(p.root)).toEqual([]);
       expect(listRuns(p.root).map((x) => [x.run, x.status])).toEqual([[`${F}.1`, "done"]]);
       // its own plan and finish line, no fleet wording
-      expect(r.out).toContain(`Run plan for ${F} — run ${F}.1 (experimental)`);
+      expect(r.out).toContain(withStability(`Run plan for ${F} — run ${F}.1`));
       expect(r.out).toContain("Mode: attended");
       expect(r.out).toContain(`Run ${F}.1 is done: every lane merged.`);
       expect(r.out + r.err).not.toMatch(/fleet plan|fleet-d|--continue-fleet/i);
@@ -82,6 +83,6 @@ describe("a single feature runs as before (feature 031, US-9)", () => {
   it("031:FR-019: existing commands print the same without the fleet capability in use", async () => {
     const p = shared;
     const r = await fleetRun(p.root, ["--runners" as never].slice(0, 0), { runners: true });
-    expect(r.out).toContain("Headless runners (experimental).");
+    expect(r.out).toContain(`${withStability("Headless runners")}.`);
   });
 });

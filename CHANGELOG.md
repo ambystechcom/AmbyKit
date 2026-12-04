@@ -29,9 +29,9 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
 - **Node 22 or newer.** Who is affected: anyone running AmbyKit on Node 20 or older, locally or in CI. What to do: move to Node 22;
   an older Node exits with a message naming the required version.
 - **`ambykit run` and its fleets.** Who is affected: scripts and CI that call `ambykit run` or read `.amby/fleet/`. What to do: rely
-  only on the surface listed in `docs/stability.md`. `run` is still labelled experimental in 2.0: it becomes stable once one fleet
-  has built two dependent features of this repository with a verified runner, and from then on a change follows the same
-  deprecation policy as the plugin API.
+  only on the surface listed in `docs/stability.md`. `run` is **stable from 2.0**: one fleet built two dependent features of this
+  repository with a verified runner (`specs/033-stable-run-and-plugin-api/dogfood.md`), so a change now follows the same
+  deprecation policy as the plugin API. Its help, output and `--json` no longer carry a stability label.
 - **Plugin API stable (2.0.0).** Who is affected: authors of emitter plugins. What to do: stop reading `PLUGIN_API_EXPERIMENTAL`
   (removed) and declare `"ambykit": { "pluginApi": "^2" }`; a `^1` plugin still loads with a one-line note. A stable name is
   deprecated in a minor release with one stderr notice and removed only in the next major (`docs/stability.md`).
@@ -77,7 +77,7 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
   by feature, with collapse and the same lane and whole-run actions. One state vocabulary (word, glyph, color) is shared by
   every tab; narrow terminals, no color, `--icons=ascii`, resize and piped output all degrade (a state is always a word).
   One-shot and `--json` output is unchanged and never loads the tab frame, the metrics, graph or Fleet code.
-- Multi-feature fleets (feature 031, experimental like `run`): `ambykit run 030 031 032` or `--all-ready` plans the lanes of
+- Multi-feature fleets (feature 031, stable with `run`): `ambykit run 030 031 032` or `--all-ready` plans the lanes of
   several features as one fleet and shows the plan first (nothing starts without `--yes`). A feature waits for the one it
   depends on (feature-level `depends-on` or a story edge) until that feature's lanes are merged into its branch, features that
   share a file run one after the other (the plan names the shared files and flags a task with no ownership as `unknown
