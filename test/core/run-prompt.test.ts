@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLanePrompt, buildRolePrompt, type PromptLane } from "../../src/core/run-prompt.js";
+import { buildLanePrompt, buildPhaseCheckPrompt, buildRolePrompt, PLAIN_COMMANDS, type PromptLane } from "../../src/core/run-prompt.js";
 
 const lane: PromptLane = {
   feature: "028-ambykit-run",
@@ -95,6 +95,15 @@ describe("allowed check commands (fleet.allowedCommands, the 2.0 dogfood)", () =
   it("the worker prompt names the commands it may run to check its work before ticking", () => {
     const p = buildLanePrompt(lane, { run: "r.1", artifacts: [], commands: ["npm test", "npx vitest"] });
     expect(p).toContain("Check your work before you tick a task: you may run `npm test`, `npx vitest`");
+  });
+
+  it("028:FR-018: the worker, reviewer and phase-check prompts say to run each command on its own, with no pipes, chains or redirects", () => {
+    const worker = buildLanePrompt(lane, { run: "r.1", artifacts: [], commands: ["npm run typecheck"] });
+    const role = buildRolePrompt({ role: "qa", feature: "037-x", lane: "037-x.lane-1-1", phase: 1, round: 1, run: "r.1", roleFile: "x", artifacts: [], verdictFile: "v.json", verify: "npx vitest run a" });
+    const check = buildPhaseCheckPrompt({ feature: "037-x", phase: 1, lanes: ["lane-1-1"], run: "r.1", round: 1, verify: "npx vitest run a", artifacts: [], verdictFile: "v.json", runDir: ".amby/fleet/r.1" });
+    for (const p of [worker, role, check]) expect(p).toContain(PLAIN_COMMANDS);
+    expect(PLAIN_COMMANDS).toContain("no pipes");
+    expect(PLAIN_COMMANDS).toContain("no redirects");
   });
 
   it("without commands the prompt says nothing about them", () => {
