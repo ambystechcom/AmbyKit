@@ -27,7 +27,7 @@ verify:
 
 ## Phase 2 — User story US-1  (priority: P1)
 
-- [ ] [T010] [US1] `createNextStage` and `ambykit lane --next` report each held task (one line: which task it waits for and the path) and add `held` to `--json` only when non-empty — 040:FR-003
+- [x] [T010] [US1] `createNextStage` and `ambykit lane --next` report each held task (one line: which task it waits for and the path) and add `held` to `--json` only when non-empty — 040:FR-003
 - [ ] [T011] [P] [US1] CLI tests: 038's pre-fix task list through `lane --next --dry-run --json` holds T013 back, and plans it after T012 is checked; the text line names T013, T012 and the path — 040:FR-001, FR-002, FR-003, SC-001
 - [ ] [T012] [P] [US1] Run test with the fake runner: `ambykit run` builds such a pair in two stages, the reader's lane starting only after the owner's lane merged — 040:FR-002
 - **Checkpoint:** US-1 is demoable: `ambykit lane --next` on 038's pre-fix list plans T013 after T012.
