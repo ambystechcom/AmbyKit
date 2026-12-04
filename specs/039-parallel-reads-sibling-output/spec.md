@@ -93,8 +93,10 @@ task lists that are already correct.
 
 ## Success criteria
 
-- SC-001  On 038's task list as it was before the dogfood fix (T013 `[P]` beside T012), `analyze` reports exactly one
-  finding: T013 names T012's file.
+- SC-001  On a task list shaped like 038's before the dogfood fix (T013 `[P]` beside T012), with T013 naming
+  `docs/cli-reference.md` as `/amby.tasks` now writes a test of a file, `analyze` reports exactly one finding: T013 names
+  T012's file. (Revised 2026-12-04, owner decision: 038's real T013 named the document only by its title, which the
+  rule cannot see; see Edge cases.)
 - SC-002  On every spec in this repository today, the check reports no finding it should not (every finding, if any,
   is a real parallel pair a person confirms).
 - SC-003  `analyze` on the repository's specs takes no more than 10% longer with the check than without it.
@@ -106,6 +108,8 @@ task lists that are already correct.
 - A description names several sibling paths: one finding per (reading task, owning task) pair, listing the paths.
 - Two `[P]` tasks each name the other's file: two findings.
 - A task with no paths at all: it owns nothing, and its description can still name a sibling's path.
+- A task that names a sibling's file only by a title ("the CLI reference", as 038's real T013 did) is not detected:
+  only a named path is. The `/amby.tasks` rule against such `[P]` pairs covers that case when the list is written.
 
 ## Assumptions
 

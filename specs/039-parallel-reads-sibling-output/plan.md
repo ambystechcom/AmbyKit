@@ -56,7 +56,7 @@ CLI analyze    ── one warning line per finding; exit status unchanged (FR-00
 ## Phased approach
 
 - **Phase 0 — Research:** none needed. The grouping rule and path normalization already exist in `lanes.ts`; the 038
-  pre-fix task list (git history of `specs/038-check-reports-decisions/tasks.md`) is the SC-001 fixture.
+  pre-fix task list, with T013 naming `docs/cli-reference.md`, is the SC-001 fixture (SC-001 revised 2026-12-04).
 - **Phase 1 — Foundation:** `src/core/sibling-reads.ts` with `namedPaths`, `readsAmong`, `siblingReads` and their unit
   tests (FR-001, FR-002, FR-007, FR-008, the edge cases).
 - **Phase 2 — US-1:** wire into `analyzeProject` and the CLI (warning line, `--json`), the SC-001 fixture test, 1.x and
@@ -79,7 +79,7 @@ CLI analyze    ── one warning line per finding; exit status unchanged (FR-00
 | FR-009 | `docs/cli-reference.md` (`ambykit analyze`), `docs/artifacts/tasks.md` (the `[P]` rule), changelog line |
 | US-1 | Phase 2 |
 | US-2 | Phase 3 |
-| SC-001 | fixture test: 038's pre-fix list gives exactly one finding (T013 → T012) |
+| SC-001 | fixture test: a 038-shaped list, T013 naming `docs/cli-reference.md`, gives exactly one finding (T013 → T012) |
 | SC-002 | `node dist/cli/index.js analyze --json` on the repo: every `lanes.reads` entry checked by a person (Verify of Phase 3) |
 | SC-003 | timed by hand before and after (`analyze` on the repo, best of 5), recorded in the Phase 3 Verify result |
 
