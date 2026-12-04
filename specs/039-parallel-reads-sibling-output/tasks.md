@@ -61,10 +61,14 @@ verify:
 
 ## Phase 4 — Polish
 
-- [ ] [T030] Full gate: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit analyze` (no new error), `ambykit trace 039` covers FR-001 to FR-009; record SC-003 (`analyze` time on this repo, before and after, best of 5) in the Verify result
+> SC-003 is measured by a person after the run (owner decision 2026-12-04: a lane has no build without the check
+> and no timing wrapper): `analyze` on this repo with main's build (before) and 039's build (after), best of 5,
+> recorded in the dogfood record. It is a note, not a task, so the run does not plan a lane for it.
+
+- [ ] [T030] Full gate: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit analyze` (no new error), `ambykit trace 039` covers FR-001 to FR-009
 ```yaml
 files:
   T030: ["specs/039-parallel-reads-sibling-output/tasks.md"]
 verify:
-  check: "every command in T030 passes; `ambykit trace 039` reports full coverage; `analyze` is at most 10% slower (SC-003)"
+  check: "every command in T030 passes; `ambykit trace 039` reports full coverage"
 ```
