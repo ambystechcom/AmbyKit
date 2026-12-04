@@ -20,7 +20,7 @@ created: 2026-12-03
 - [TC-002] [US-1#2] [FR-002] auto — T012 owns the folder `docs/`, T013 names `docs/x.md` → the same warning
 - [TC-003] [US-1#3] [FR-005] auto — the same task list in 1.x and v2 form → identical findings
 - [TC-004] [US-1#4] [FR-006] auto — `analyze --json` → `lanes.reads` holds `{feature, phase, reader, owner, paths}`; the key is absent with no finding
-- [TC-005] [US-1#1] [FR-001] auto — 038's task list before the dogfood fix → exactly one finding, T013 → T012 (SC-001)
+- [TC-005] [US-1#1] [FR-001] auto — a list shaped like 038's before the dogfood fix, T013 naming `docs/cli-reference.md` → exactly one finding, T013 → T012 (SC-001, revised)
 - [TC-006] [US-1] [FR-002] auto — a path in backticks, in plain text and with `./` → all match the declared path
 - [TC-007] [US-1] [FR-003] auto — a reader naming two of one sibling's paths → one finding listing both paths
 - [TC-008] [US-1] [FR-001] auto — two `[P]` tasks each naming the other's file → two findings
