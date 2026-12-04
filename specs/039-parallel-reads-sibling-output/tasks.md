@@ -29,7 +29,7 @@ verify:
 
 - [x] [T010] [US1] `analyzeProject` collects the findings per feature into `lanes.reads`, present only when non-empty — 039:FR-001, FR-006
 - [x] [T011] [US1] `ambykit analyze` prints one warning line per finding (reader, owner, paths, the fix) and leaves the exit status unchanged — 039:FR-003, FR-004
-- [ ] [T012] [P] [US1] CLI tests: 038's pre-fix task list gives exactly one finding (T013 → T012), a folder owner, 1.x and v2 lists give the same finding, `--json` carries `lanes.reads`, exit status 0 — 039:FR-001..FR-006, SC-001
+- [x] [T012] [P] [US1] CLI tests: 038's pre-fix task list gives exactly one finding (T013 → T012), a folder owner, 1.x and v2 lists give the same finding, `--json` carries `lanes.reads`, exit status 0 — 039:FR-001..FR-006, SC-001 ↪ DEVIATION: the 038-pre-fix fixture's T013 names `docs/cli-reference.md` (SC-001 revised 2026-12-04)
 - [x] [T013] [P] [US1] Docs: the `ambykit analyze` section of the CLI reference (the warning, `lanes.reads` in `--json`), the `[P]` rule on the tasks artifact page, and a changelog line under Unreleased — 039:FR-009
 - [ ] [T014] [US1] Docs test: the CLI reference names the sibling-read warning and `lanes.reads`, and the tasks page states the `[P]` rule — 039:FR-009
 - **Checkpoint:** US-1 is demoable: `ambykit analyze` warns on 038's pre-fix task list.
