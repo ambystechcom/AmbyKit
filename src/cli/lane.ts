@@ -19,6 +19,7 @@ import {
   type HeldTask,
   type LaneManifest,
 } from "../core/lanes.js";
+import { readsAmong, type SiblingRead } from "../core/sibling-reads.js";
 import {
   WORKTREES_DIR,
   ensureGitignore,
@@ -116,6 +117,11 @@ export class LaneCommand extends BaseCommand {
       else this.info(why);
       return 0;
     }
+
+    // 040:FR-006 — a lane that reads another lane's output: warn (stderr), still prepare the lanes, same exit status.
+    // 039's rule decides the pairs (040:FR-007), over the phase's planned [P] tasks.
+    const planned = new Set(plan.lanes.flatMap((l) => l.tasks.map((t) => t.id)));
+    for (const r of readsAmong(tasks.filter((t) => planned.has(t.id)), feature)) this.warn(describeOneShotRead(feature, r));
 
     this.ensureIgnore(root);
     const worktrees = worktreeList(root);
@@ -366,6 +372,15 @@ export type NextStageResult =
 /** One line for a held task (040:FR-003): which task it waits for and the path it names. */
 export function describeHeld(h: HeldTask): string {
   return `${h.task} waits for ${h.waitsFor.join(", ")} (it names ${h.paths.map((p) => `\`${p}\``).join(", ")}); it runs in a later stage.`;
+}
+
+/** One warning line for a sibling read among one-shot lanes (040:FR-006): both tasks, the path, a `--next` hint. */
+export function describeOneShotRead(feature: string, r: SiblingRead): string {
+  const paths = r.paths.map((p) => `\`${p}\``).join(", ");
+  return (
+    `Phase ${r.phase}: ${r.reader} names ${paths}, which ${r.owner} writes; they run in parallel lanes. ` +
+    `Use \`ambykit lane ${feature} --next\` to run ${r.reader} after ${r.owner}.`
+  );
 }
 
 /**
