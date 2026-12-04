@@ -98,6 +98,8 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
 
 ### Changed
 
+- `ambykit run`: the worker, reviewer and phase-check prompts say to run each shell command on its own, with no pipes,
+  chains or redirects, since a headless job is allowed each command only as a plain prefix and refuses any extra piece.
 - **Node 22 or newer** (breaking): `engines` is `>=22`, CI no longer runs Node 20, and the `bin` entry checks the version
   before the CLI loads, so an older Node exits with a message naming the required version.
 - Commands that read 1.x files print one line on stderr (once per run, never in `--json`) with the count and how to migrate;
