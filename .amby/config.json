@@ -11,8 +11,11 @@
       "npm test",
       "npx vitest",
       "npm run typecheck",
+      "npm run build",
       "node scripts/check-docs-sync.mjs",
-      "node dist/cli/index.js"
+      "node dist/cli/index.js",
+      "git log",
+      "git show"
     ]
   }
 }
