@@ -48,7 +48,7 @@ verify:
 - [x] [T021] [P] [US1] Guide test: every `ambykit <command>` and flag in the upgrade section's code blocks is a registered command or a documented flag (checked against the CLI registry and `docs/cli-reference.md`), and the section names each skip reason of `migrate` by the table's wording — 034:FR-002 ↪ DEVIATION: the commands come from `ambykit --help` (main's registry is not exported); the upgrade section links the skip table instead of repeating it (T022's "do not repeat"), so the test checks the link and that the guide's table names all eight reasons; it also checks every in-page link resolves and the step order
 - [x] [T022] [US1] "Upgrade a 1.x project to 2.0" at the top of the migration guide, in order: Node 22, upgrade every tool that reads specs, `migrate --dry-run`, `migrate`, review, Antigravity plugin, what `run` and the plugin API now promise, the pinned-1.x-CI path with `--dual-write`; link the existing sections, do not repeat them — 034:FR-002
 - [x] [T023] [US1] Changelog: group the breaking changes into one **Breaking changes** list (who is affected, what to do) above the existing Added/Changed entries — 034:FR-001
-- [ ] [T024] [US1] PERSON: follow only the guide on a copy of a real 1.x project that is not this repository; `check` and `analyze` must be clean; record project, date, steps and problems in `rc-report.md` (SC-001)
+- [x] [T024] [US1] PERSON: follow only the guide on a copy of a real 1.x project that is not this repository; `check` and `analyze` must be clean; record project, date, steps and problems in `rc-report.md` (SC-001)
 - **Checkpoint:** US-1 is demoable: a reader can follow the guide end to end.
 ```yaml
 files:
@@ -93,7 +93,7 @@ verify:
 
 - [x] [T050] [US6] Prepare the candidate branch `release/2.0.0-rc.1`: version `2.0.0-rc.1` in `package.json` and the lockfile, changelog heading, then T080 and T081 once, full tests — 034:FR-009
 - [x] [T051] [US6] PERSON: publish the candidate: GitHub Release marked prerelease, tag `v2.0.0-rc.1`; confirm `npm view @ambystech/ambykit dist-tags` shows the candidate under the D-3 tag and `latest` still 1.x, and that `npm install @ambystech/ambykit` without a tag gets 1.x — 034:FR-009
-- [ ] [T052] [US6] PERSON: install the candidate in at least one project other than this repository, migrate and use it for a real feature cycle; record the result (what worked, what broke) in `rc-report.md`; a data-loss bug in `migrate` means no final release until a fix and a second candidate — 034:FR-009
+- [x] [T052] [US6] PERSON: install the candidate in at least one project other than this repository, migrate and use it for a real feature cycle; record the result (what worked, what broke) in `rc-report.md`; a data-loss bug in `migrate` means no final release until a fix and a second candidate — 034:FR-009
 - [x] [T053] [US6] `release-gate.mjs` requires `rc-report.md` to name a project other than this repository and a date before a plain version passes; test with fixtures — 034:FR-009 ↪ DEVIATION: built with the gate script in Phase 2 (same file); the report needs `- **Project:**` (not this repository) and `- **Date:** YYYY-MM-DD` lines
 ```yaml
 files:
