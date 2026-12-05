@@ -103,7 +103,7 @@ describe("no color and no icons (feature 032, FR-012, FR-013)", () => {
 
   it("032:FR-013: the tab badge and the FLOW glyphs follow the icon mode too", () => {
     const d = data();
-    const asciiBar = stripAnsi(renderOverviewTui(fakeCapabilities({ color: false, columns: 120, icons: "ascii" }), d, open(d, "1"))).split("\n")[0]!;
+    const asciiBar = stripAnsi(renderOverviewTui(fakeCapabilities({ color: false, columns: 120, icons: "ascii" }), d, open(d, "1"))).split("\n")[2]!;
     expect(asciiBar).toContain("fleet *");
     const flow = stripAnsi(renderOverviewTui(fakeCapabilities({ color: false, columns: 120, icons: "ascii" }), d, open(d, "4")));
     expect(flow).toContain("trend down improving");

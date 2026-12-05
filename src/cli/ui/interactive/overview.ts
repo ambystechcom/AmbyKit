@@ -2,7 +2,7 @@ import type { StoryProgress, TaskLine } from "../../../core/dashboard.js";
 import type { FeatureSnapshot, Filters, ParseIssue } from "../../../core/overview-types.js";
 import { applyFilters, computeOverview } from "../../../core/overview.js";
 import type { BurndownState } from "../dashboard/burndown-chart.js";
-import type { HeaderMeta } from "../dashboard/cards.js";
+import { header, type HeaderMeta } from "../dashboard/cards.js";
 import { emptyState, noMatchLine } from "../dashboard/empty-state.js";
 import type { FleetView } from "../../../core/fleet-view/types.js";
 import { currentFleet, featureRunView, filterLanes, groupCounts, groupRows, isGrouped, type GroupFilter } from "../../../core/fleet-view/group.js";
@@ -13,7 +13,7 @@ import type { FleetTabApi } from "../dashboard/fleet-tab.js";
 import { renderMetricsPanel } from "../dashboard/metrics-panel.js";
 import type { TabBadges } from "../dashboard/tab-bar.js";
 import { fitBodyToRows, noMatchBody, renderFilterLine, renderTabFrame, tabEmptyBody } from "../dashboard/tab-frame.js";
-import { tabLayout } from "../dashboard/layout.js";
+import { layoutMode, tabLayout } from "../dashboard/layout.js";
 import { applyListFilter } from "./list-filter.js";
 import type { GraphViewApi, GraphViewModel } from "../dashboard/graph-view.js";
 import { renderQualityView } from "../dashboard/quality-view.js";
@@ -641,9 +641,25 @@ function tabFramed(caps: Capabilities, data: OverviewTuiData, state: OverviewTui
       : `${keyHints(caps, [["1-4", "tab"], ["] [", "next/prev"]])}  ${hints}`;
   // Never draw more rows than the terminal has (flicker fix): the tab bar, the filter line and the footer stay, the body is
   // windowed around the cursor when it is too tall. Without a terminal height (tests, one-shot) nothing is cut.
-  const fixed = 1 + (filterLine ? 1 : 0) + 1 + footer.split("\n").length;
-  const fitted = data.rows === undefined ? body : fitBodyToRows(caps, body.split("\n"), data.rows - fixed).join("\n");
-  return `${renderTabFrame(caps, { active: tab, badges: tabBadges(data), filterLine, body: fitted })}\n\n${footer}`;
+  const { top, rest } = pageHeader(caps, data, state, tab, body);
+  const fixed = top.length + 1 + (filterLine ? 1 : 0) + 1 + footer.split("\n").length;
+  const fitted = data.rows === undefined ? rest : fitBodyToRows(caps, rest.split("\n"), data.rows - fixed).join("\n");
+  const frame = renderTabFrame(caps, { active: tab, badges: tabBadges(data), filterLine, body: fitted });
+  return `${top.length ? `${top.join("\n")}\n` : ""}${frame}\n\n${footer}`;
+}
+
+/**
+ * The page header above the tab bar on every tab (032 ui.md decision 4: the tab bar sits directly under the header). The
+ * overview, feature and story screens draw their own header (title and rule), which is lifted above the tab bar; fleet,
+ * graph and quality get the same header with the tab's name in the crumb. Plain layout keeps its one-line header in the body.
+ */
+function pageHeader(caps: Capabilities, data: OverviewTuiData, state: OverviewTuiState, tab: ReturnType<typeof tabOf>, body: string): { top: string[]; rest: string } {
+  if (layoutMode(caps) === "plain") return { top: [], rest: body };
+  const meta = metaOf(caps, data, state);
+  const lines = body.split("\n");
+  const rule = header(caps, meta, caps.columns)[1];
+  if (lines.length >= 2 && lines[1] === rule) return { top: lines.slice(0, 2), rest: lines.slice(2).join("\n") };
+  return { top: header(caps, { ...meta, crumb: [...meta.crumb, tab] }, caps.columns), rest: body };
 }
 
 function renderScreen(caps: Capabilities, data: OverviewTuiData, state: OverviewTuiState): { frame: string; screen: HelpScreen } {

@@ -70,21 +70,35 @@ describe("tabbed frame (feature 032, FR-001)", () => {
     const d = tabData();
     const out = frame(d, initOverviewTui());
     const lines = out.split("\n");
-    expect(lines[0]).toContain("[1 overview]");
+    expect(lines[2]).toContain("[1 overview]");
     expect(out).toContain("1-4 tab");
   });
 
   it("032:FR-001: each tab shows only its own body and marks itself active", () => {
     const d = tabData();
     const fleet = frame(d, press(d, initOverviewTui(), "2"));
-    expect(fleet.split("\n")[0]).toContain("[2 fleet]");
+    expect(fleet.split("\n")[2]).toContain("[2 fleet]");
     expect(fleet).toContain("lane-1-2");
     const graph = frame(d, press(d, initOverviewTui(), "3"));
-    expect(graph.split("\n")[0]).toContain("[3 graph]");
+    expect(graph.split("\n")[2]).toContain("[3 graph]");
     expect(graph).toContain("Dependency graph");
     const quality = frame(d, press(d, initOverviewTui(), "4"));
-    expect(quality.split("\n")[0]).toContain("[4 quality");
+    expect(quality.split("\n")[2]).toContain("[4 quality");
     expect(quality).toContain("QUALITY");
+  });
+
+  it("032:FR-001: every tab has the page header above the tab bar, its crumb naming the page (ui.md decision 4)", () => {
+    const d = tabData();
+    const overview = frame(d, initOverviewTui()).split("\n");
+    expect(overview[0]).toContain("AmbyKit · dashboard");
+    expect(overview[1]).toMatch(/^━+$/);
+    expect(overview.filter((l) => l.includes("AmbyKit · dashboard"))).toHaveLength(1);
+    for (const [k, name] of [["2", "fleet"], ["3", "graph"], ["4", "quality"]] as const) {
+      const out = frame(d, press(d, initOverviewTui(), k)).split("\n");
+      expect(out[0]).toMatch(new RegExp(`AmbyKit · dashboard › ${name}`));
+      expect(out[1]).toMatch(/^━+$/);
+      expect(out[2]).toContain(`[${k} ${name}`);
+    }
   });
 
   it("032:FR-001: without tab mode the screens render exactly as before (no tab bar)", () => {
