@@ -18,3 +18,15 @@ created: 2026-11-24
 | C3 | Two dependent features were built by one fleet | met | 2026-12-04 | fleet-2 built 039 then 040 (040 depends on 039) with no task work by a person: 039 10/10 and 040 12/12 tasks, typecheck clean, full suite passing, `trace 039` 9/9 and `trace 040` 8/8 (`specs/033-stable-run-and-plugin-api/dogfood.md`, Result passed; 031 T094 ticked; merged in #72) |
 | C4 | The dashboard redesign was designed with the design phase and built with AmbyKit | met | 2026-12-05 | `specs/032-dashboard-redesign-and-metrics/ui.md` signed off 2026-11-19 (T050); built from 032's spec, plan and tasks; keys-only tour by the owner passed (032 T113, recorded in 032 `research.md`) |
 | C5 | CI is green on Node 22 on Linux, macOS and Windows | met | 2026-12-05 | candidate `release/2.0.0-rc.1` (#79): build on ubuntu-latest, macos-latest and windows-latest (Node 22) and specs all passed, https://github.com/ambystechcom/AmbyKit/actions/runs/47484415625; T042 re-checks it on `release/2.0.0` before the final tag |
+
+## Published (T085, T086)
+
+- **C5 re-checked (T042):** `release/2.0.0` (#84): build on ubuntu-latest, macos-latest and windows-latest (Node 22) and specs all passed,
+  https://github.com/ambystechcom/AmbyKit/actions/runs/47490911634.
+- **Published (T085), 2026-12-05:** GitHub Release `v2.0.0` on `main` at ee0e435 (https://github.com/ambystechcom/AmbyKit/releases/tag/v2.0.0);
+  `publish.yml` run https://github.com/ambystechcom/AmbyKit/actions/runs/47491721536 checked the tag, passed the gate
+  (`C1 to C5 met, Antigravity plugin published, candidate report recorded`) and published `@ambystech/ambykit@2.0.0` under `latest`
+  with provenance through trusted publishing (https://search.sigstore.dev/?logIndex=4267336928).
+- **Fresh install (T086, SC-004):** in an empty directory, `npx -y @ambystech/ambykit@2.0.0 --version` prints `2.0.0` and
+  `npx -y @ambystech/ambykit@2.0.0 migrate --help` prints its usage. `npm view @ambystech/ambykit dist-tags` →
+  `{ latest: '2.0.0', next: '2.0.0-rc.1' }`.

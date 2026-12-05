@@ -78,7 +78,7 @@ verify:
 
 - [x] [T040] [US4] Checkpoint, not new work: confirm 036 T034, T035 and T037 are ticked (Antigravity plugin published, install-tested, trusted publisher added) and that `release-gate.mjs` checks them as preconditions (per D-2); tick here only when the script says so — 034:FR-004 (scripts/release-gate.mjs, specs/036-core-and-plugin-targets/tasks.md) ↪ done 2026-11-25: 036 T034, T035 and T037 are ticked (plugin 1.0.1 on npm with provenance) and `npm run release:check -- --version 2.0.0` reports no plugin precondition; it stops at C1 only
 - [x] [T041] [US2] Fill C3 (fleet built two dependent features) from `specs/033-stable-run-and-plugin-api/dogfood.md` and 031 T094, and C4 (dashboard designed with the design phase, built with AmbyKit) from `specs/032-*/ui.md` sign-off and 032 T113; a row with no recorded run stays `pending` and the release waits (spec edge case) — 034:FR-003
-- [ ] [T042] [US2] Fill C5 (CI green on Node 22 on Linux, macOS and Windows) with the run URL of the release branch, after the candidate and again before the final tag — 034:FR-003, FR-007
+- [x] [T042] [US2] Fill C5 (CI green on Node 22 on Linux, macOS and Windows) with the run URL of the release branch, after the candidate and again before the final tag — 034:FR-003, FR-007
 - [x] [T043] [US4] If D-1 says remove the Node 20 step: replace it with a unit test of the bin entry's required-version message and delete the step; otherwise leave it and amend FR-007's wording in `spec.md` — 034:FR-007 ↪ DEVIATION: D-1 kept the Node 20 step, so `ci.yml` is unchanged; FR-007 was reworded with T002, and `test/release/workflows.test.ts` (T013) pins the step as the one Node 20 occurrence
 ```yaml
 files:
@@ -140,8 +140,8 @@ verify:
 - [x] [T082] PERSON: cut `release/2.0.0` from main: `package.json` and lockfile to 2.0.0, retitle `[Unreleased]` to `[2.0.0]` with the date and the Plugins line, fill the last-1.x placeholder in `docs/release.md` — 034:FR-001, FR-010
 - [x] [T083] Full gate on the release branch: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit sync --check`, `ambykit analyze`, `ambykit trace 034` (every FR covered) — 034:FR-003
 - [x] [T084] PERSON: `npm run release:check` passes with C1 to C5 `met`, dated and with evidence; any condition not met stops here and is named — 034:FR-003, FR-004
-- [ ] [T085] PERSON: publish: merge the release branch, tag `v2.0.0`, `gh release create v2.0.0`; the workflow verifies the tag and publishes with provenance and no stored token; if provenance fails, do not retry under another version without a recorded reason — 034:FR-008
-- [ ] [T086] PERSON: fresh install of the published package in an empty directory: `ambykit --version` prints 2.0.0 and `ambykit migrate --help` exists; record in `gate.md` (SC-004) — 034:FR-003
+- [x] [T085] PERSON: publish: merge the release branch, tag `v2.0.0`, `gh release create v2.0.0`; the workflow verifies the tag and publishes with provenance and no stored token; if provenance fails, do not retry under another version without a recorded reason — 034:FR-008
+- [x] [T086] PERSON: fresh install of the published package in an empty directory: `ambykit --version` prints 2.0.0 and `ambykit migrate --help` exists; record in `gate.md` (SC-004) — 034:FR-003
 ```yaml
 files:
   T080: ["test/fixtures/emitters-golden/"]
