@@ -1,18 +1,44 @@
 name: CI
 
+# One workflow, with jobs chosen by what changed (scripts/ci-changes.mjs):
+#   code      anything outside the groups below: the full matrix (type-check, all tests, build, self-host checks)
+#   site      site/ and what it renders from: build the site
+#   docs      docs/, public/, root Markdown: the docs-sync check and the tests that read those files
+#   selfhost  specs/, .amby/, AGENTS.md, CLAUDE.md: build, sync --check, analyze and the tests that read those files
+#   plugins   plugins/<name>/: that plugin's build and tests
+# When code changed, the full matrix already covers docs, selfhost and plugins, so those light jobs are skipped.
+# No check is required on main, so a skipped job never blocks a merge. If one becomes required, require `ci-ok` only.
 on:
-  # A change that touches only specs/ runs the lighter specs.yml instead (one Linux job). A change that also touches
-  # anything else still runs this full matrix: GitHub skips a workflow only when every changed file is ignored.
   push:
     branches: [main]
-    paths-ignore:
-      - "specs/**"
   pull_request:
-    paths-ignore:
-      - "specs/**"
+
+permissions:
+  contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+      site: ${{ steps.classify.outputs.site }}
+      docs: ${{ steps.classify.outputs.docs }}
+      selfhost: ${{ steps.classify.outputs.selfhost }}
+      plugins: ${{ steps.classify.outputs.plugins }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: classify
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          node scripts/ci-changes.mjs classify "$BASE" "$HEAD" | tee -a "$GITHUB_OUTPUT"
+
   build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -32,7 +58,6 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      # Official plugins (plugins/<name>/): a no-op until one exists.
       - name: Build plugins
         run: npm run build:plugins
       - name: Self-host check (generated files in sync)
@@ -54,3 +79,94 @@ jobs:
           echo "$out"
           test "$code" -ne 0
           echo "$out" | grep -q "Node.js 22 or newer"
+
+  site:
+    needs: changes
+    if: needs.changes.outputs.site == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # Root deps provide gray-matter for the docs-sync check.
+      - run: npm ci
+      - name: Docs-sync check
+        run: node scripts/check-docs-sync.mjs
+      - name: Install site deps
+        working-directory: site
+        run: npm ci
+      - name: Build site
+        working-directory: site
+        run: npm run build
+
+  docs:
+    needs: changes
+    if: needs.changes.outputs.docs == 'true' && needs.changes.outputs.code != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Docs-sync check
+        run: node scripts/check-docs-sync.mjs
+      - name: Tests that read the docs
+        run: npx vitest run $(node scripts/ci-changes.mjs tests docs)
+
+  selfhost:
+    needs: changes
+    if: needs.changes.outputs.selfhost == 'true' && needs.changes.outputs.code != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Self-host check (generated files in sync)
+        run: node dist/cli/index.js sync --check
+      - name: Dependency-graph analysis
+        run: node dist/cli/index.js analyze
+      - name: Tests that read specs/ and .amby/
+        run: npx vitest run $(node scripts/ci-changes.mjs tests selfhost)
+
+  plugins:
+    needs: changes
+    if: needs.changes.outputs.plugins != '[]' && needs.changes.outputs.code != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ${{ fromJSON(needs.changes.outputs.plugins) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # A plugin compiles against the core's build output, as in publish-plugins.yml.
+      - name: Build core
+        run: npm run build
+      - name: Build plugins
+        run: npm run build:plugins
+      - name: Test ${{ matrix.plugin }}
+        run: npx vitest run plugins/${{ matrix.plugin }}/
+
+  # One stable check name for branch protection: green when every job that ran passed (skipped jobs count as passed).
+  ci-ok:
+    needs: [changes, build, site, docs, selfhost, plugins]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job that ran passed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+      - run: echo "every job that ran passed"
