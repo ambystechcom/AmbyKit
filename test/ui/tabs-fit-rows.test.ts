@@ -21,10 +21,10 @@ const lines = (d: OverviewTuiData, s: OverviewTuiState) => stripAnsi(renderOverv
 describe("the tabbed frame fits the terminal height (032:FR-014)", () => {
   const data = tabData({ features: many(60), rows: 30 });
 
-  it("032:FR-014: never draws more rows than the terminal has, with the tab bar on the first row", () => {
+  it("032:FR-014: never draws more rows than the terminal has, with the header and the tab bar on top", () => {
     const out = lines(data, initOverviewTui());
     expect(out.length).toBeLessThanOrEqual(30);
-    expect(out[0]).toContain("[1 overview]");
+    expect(out[2]).toContain("[1 overview]");
     expect(out.join("\n")).toContain("1-4 tab");
   });
 
@@ -35,7 +35,7 @@ describe("the tabbed frame fits the terminal height (032:FR-014)", () => {
       s = press(data, s, "down");
       const out = lines(data, s);
       expect(out.length).toBeLessThanOrEqual(30);
-      expect(out[0]).toContain("[1 overview]");
+      expect(out[2]).toContain("[1 overview]");
       seen.add(out.join("\n").includes("more below") ? "below" : "none");
       seen.add(out.join("\n").includes("more above") ? "above" : "none");
     }

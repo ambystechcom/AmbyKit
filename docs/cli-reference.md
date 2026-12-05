@@ -285,7 +285,7 @@ Detection reads the process list only, never sends anything, and stops when you 
   status, and `others[]`); without a run the key is absent, so the output is byte-identical to before
   (`specs/029-fleet-control-room/contracts/dashboard-json-fleet.md`). Bare `--json` is unchanged.
 
-**Tabs, keys and the shared filter.** `--interactive` is organized as four tabs shown in a bar above every screen:
+**Tabs, keys and the shared filter.** `--interactive` is organized as four tabs shown in a bar under the page header (whose crumb names the tab) on every screen:
 `overview`, `fleet`, `graph` and `quality`. `1`-`4` (or `]` and `[`) switch between them from any screen
 (`tab` still moves between panels in the overview); the active tab is bracketed and bold, and `fleet ●`, `graph ⚠` or
 `quality ⚠` mark a tab with something to read first (a stalled or blocked lane, a paused feature, graph problems,

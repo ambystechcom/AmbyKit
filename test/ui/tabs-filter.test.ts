@@ -16,33 +16,33 @@ const key = (k: K) => (typeof k === "string" ? { name: k, sequence: k.length ===
 const press = (d: OverviewTuiData, s: OverviewTuiState, ...keys: K[]) => keys.reduce((st, k) => reduceOverviewTui(d, st, key(k)), s);
 const type = (d: OverviewTuiData, s: OverviewTuiState, text: string) => press(d, s, "/", ...text.split(""), "return");
 const frame = (d: OverviewTuiData, s: OverviewTuiState) => stripAnsi(renderOverviewTui(caps, d, s));
-const bar = (out: string) => out.split("\n").slice(0, 2).join("\n");
+const bar = (out: string) => out.split("\n").slice(2, 4).join("\n");
 
 describe("the shared filter line (feature 032, FR-006)", () => {
   it("032:FR-006: is absent until a search or state filter is set", () => {
     expect(renderFilterLine(caps, { text: "", label: "/", typing: false, shown: 3, total: 3 })).toBe("");
     const d = tabData();
-    expect(frame(d, initOverviewTui()).split("\n")[1]).not.toContain("match");
+    expect(frame(d, initOverviewTui()).split("\n")[3]).not.toContain("match");
   });
 
   it("032:FR-006: while typing it shows the text with a caret and the key row says apply or cancel", () => {
     const d = tabData();
     const typing = press(d, initOverviewTui(), "/", "0", "1");
     const out = frame(d, typing);
-    expect(out.split("\n")[1]).toMatch(/\/ 01▌/);
+    expect(out.split("\n")[3]).toMatch(/\/ 01▌/);
     expect(out.split("\n").at(-1)).toMatch(/⏎ apply\s+esc cancel/);
   });
 
   it("032:FR-006: applied, it shows the text, the state, how many items match and how to clear it", () => {
     const d = tabData();
     const out = frame(d, type(d, initOverviewTui(), "01"));
-    expect(out.split("\n")[1]).toMatch(/\/ 01\s+s state: all\s+\d+ of \d+ match\s+esc clear/);
+    expect(out.split("\n")[3]).toMatch(/\/ 01\s+s state: all\s+\d+ of \d+ match\s+esc clear/);
   });
 
   it("032:FR-006: s cycles the state filter and names it on the line", () => {
     const d = tabData();
     const out = frame(d, press(d, initOverviewTui(), "s"));
-    expect(out.split("\n")[1]).toMatch(/s state: draft/);
+    expect(out.split("\n")[3]).toMatch(/s state: draft/);
   });
 
   it("032:FR-006: a filter that matches nothing says so and how to clear it, then esc restores the list", () => {
@@ -50,8 +50,8 @@ describe("the shared filter line (feature 032, FR-006)", () => {
     const none = type(d, initOverviewTui(), "zzzz");
     const out = frame(d, none);
     expect(out).toContain('Nothing matches "zzzz". Press esc to clear.');
-    expect(out.split("\n")[1]).toContain("0 of");
-    expect(out.split("\n")[1]).toContain("nothing matches");
+    expect(out.split("\n")[3]).toContain("0 of");
+    expect(out.split("\n")[3]).toContain("nothing matches");
     const cleared = press(d, none, "escape");
     expect(cleared.filters).toEqual({});
     expect(frame(d, cleared)).not.toContain("Nothing matches");
@@ -67,7 +67,7 @@ describe("the shared filter line (feature 032, FR-006)", () => {
     expect(out).toContain("031-multi-feature-fleets");
     expect(out).toContain("lane-1-2");
     expect(out).not.toContain("030-spec-v2-and-migrate");
-    expect(out.split("\n")[1]).toMatch(/2 of 6 match/);
+    expect(out.split("\n")[3]).toMatch(/2 of 6 match/);
   });
 
   it("032:FR-006: on the fleet tab, / and s work, and a search with no match shows the no-match body", () => {
@@ -105,14 +105,14 @@ describe("the shared filter line (feature 032, FR-006)", () => {
     const narrowed = type(d, press(d, initOverviewTui(), "3"), "US-1");
     expect(narrowed.view).toBe("graph");
     const out = frame(d, narrowed);
-    expect(out.split("\n")[1]).toMatch(/\/ US-1/);
+    expect(out.split("\n")[3]).toMatch(/\/ US-1/);
     expect(narrowed.graph!.cursor).toBe(0);
   });
 
   it("032:FR-006: on the quality tab, the same filter narrows the features", () => {
     const d = tabData();
     const out = frame(d, type(d, press(d, initOverviewTui(), "4"), "01"));
-    expect(out.split("\n")[1]).toMatch(/\/ 01\s+s state: all\s+\d+ of \d+ match/);
+    expect(out.split("\n")[3]).toMatch(/\/ 01\s+s state: all\s+\d+ of \d+ match/);
   });
 });
 

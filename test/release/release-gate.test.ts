@@ -37,12 +37,14 @@ function files(over: Record<string, string | undefined> = {}) {
 }
 
 describe("the gate record (034, US-2)", () => {
-  it("034:FR-003: the committed gate holds exactly the five US-2 conditions, each pending with the task that fills it", () => {
+  it("034:FR-003: the committed gate holds exactly the five US-2 conditions, each pending with its task or met with a date and evidence", () => {
     const rows = parseGate(readFileSync(resolve(root, GATE_FILE), "utf8"));
     expect(rows.map((r: { id: string }) => r.id)).toEqual(["C1", "C2", "C3", "C4", "C5"]);
+    const problems: string[] = gateProblems(rows);
     for (const r of rows) {
-      expect(r.result).toBe("pending");
-      expect(r.evidence).toMatch(/T0\d\d/);
+      expect(["pending", "met"]).toContain(r.result);
+      if (r.result === "pending") expect(r.evidence).toMatch(/T0\d\d/);
+      else expect(problems.filter((p) => p.startsWith(`${r.id} `))).toEqual([]);
     }
     expect(rows.map((r: { condition: string }) => r.condition).join("\n")).toMatch(/migrated to format v2[\s\S]*1\.x files are still read[\s\S]*fleet[\s\S]*dashboard[\s\S]*Node 22/);
   });
