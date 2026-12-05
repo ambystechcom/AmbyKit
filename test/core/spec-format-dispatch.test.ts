@@ -7,8 +7,8 @@ import { readPhases, readSpec, readTasks } from "../../src/core/spec-format/disp
 import { FormatTally } from "../../src/core/spec-format/model.js";
 import { ROOT } from "../helpers/spec-project.js";
 
-const spec = readFileSync(join(ROOT, "specs", "020-blocked-and-verify", "spec.md"), "utf8");
-const tasks = readFileSync(join(ROOT, "specs", "020-blocked-and-verify", "tasks.md"), "utf8");
+const spec = readFileSync(join(ROOT, "test", "fixtures", "own-specs-1x", "020-blocked-and-verify", "spec.md"), "utf8");
+const tasks = readFileSync(join(ROOT, "test", "fixtures", "own-specs-1x", "020-blocked-and-verify", "tasks.md"), "utf8");
 
 describe("dispatcher, 1.x path (030, T013)", () => {
   it("030:FR-012: a 1.x spec reads exactly what parseStories returns, format 1, no issues", () => {

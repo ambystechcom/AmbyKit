@@ -54,7 +54,8 @@ export function ownSpecsCopy(filter: (feature: string) => boolean = () => true):
   const dir = mkdtempSync(join(tmpdir(), "ambykit-030-own-"));
   mkdirSync(join(dir, ".amby"), { recursive: true });
   writeFileSync(join(dir, ".amby", "config.json"), JSON.stringify({ version: "0.0.0", tools: [] }));
-  const src = join(ROOT, "specs");
+  // the own specs as they were in 1.x, frozen before 030 T095 migrated the real tree (test/fixtures/own-specs-1x)
+  const src = join(ROOT, "test", "fixtures", "own-specs-1x");
   for (const d of readdirSync(src, { withFileTypes: true })) {
     if (d.isDirectory() && filter(d.name) && existsSync(join(src, d.name, "spec.md"))) cpSync(join(src, d.name), join(dir, "specs", d.name), { recursive: true });
   }

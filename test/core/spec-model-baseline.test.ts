@@ -13,7 +13,7 @@ const file = join(root, "test", "fixtures", "spec-model-v1.json");
 
 describe("spec model baseline (030, phase 1)", () => {
   it("030:FR-012: the shipped parsers still produce the committed model of every own spec", () => {
-    const now = modelOfSpecs(join(root, "specs"), undefined, BASELINE_FEATURE);
+    const now = modelOfSpecs(join(root, "test", "fixtures", "own-specs-1x"), undefined, BASELINE_FEATURE);
     if (process.env["UPDATE_BASELINE_030"]) writeFileSync(file, JSON.stringify(now, null, 1) + "\n");
     const recorded = JSON.parse(readFileSync(file, "utf8")) as typeof now;
     expect(Object.keys(now).length).toBeGreaterThan(20);
