@@ -92,7 +92,7 @@ verify:
 ## Phase 6 — User story US-6  (priority: P2)
 
 - [x] [T050] [US6] Prepare the candidate branch `release/2.0.0-rc.1`: version `2.0.0-rc.1` in `package.json` and the lockfile, changelog heading, then T080 and T081 once, full tests — 034:FR-009
-- [ ] [T051] [US6] PERSON: publish the candidate: GitHub Release marked prerelease, tag `v2.0.0-rc.1`; confirm `npm view @ambystech/ambykit dist-tags` shows the candidate under the D-3 tag and `latest` still 1.x, and that `npm install @ambystech/ambykit` without a tag gets 1.x — 034:FR-009
+- [x] [T051] [US6] PERSON: publish the candidate: GitHub Release marked prerelease, tag `v2.0.0-rc.1`; confirm `npm view @ambystech/ambykit dist-tags` shows the candidate under the D-3 tag and `latest` still 1.x, and that `npm install @ambystech/ambykit` without a tag gets 1.x — 034:FR-009
 - [ ] [T052] [US6] PERSON: install the candidate in at least one project other than this repository, migrate and use it for a real feature cycle; record the result (what worked, what broke) in `rc-report.md`; a data-loss bug in `migrate` means no final release until a fix and a second candidate — 034:FR-009
 - [x] [T053] [US6] `release-gate.mjs` requires `rc-report.md` to name a project other than this repository and a date before a plain version passes; test with fixtures — 034:FR-009 ↪ DEVIATION: built with the gate script in Phase 2 (same file); the report needs `- **Project:**` (not this repository) and `- **Date:** YYYY-MM-DD` lines
 ```yaml
