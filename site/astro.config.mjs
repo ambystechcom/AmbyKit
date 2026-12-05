@@ -105,6 +105,7 @@ export default defineConfig({
         { label: "Workflow", items: [{ autogenerate: { directory: "workflow" } }] },
         { label: "Concepts", items: [{ autogenerate: { directory: "concepts" } }] },
         { label: "CLI", items: [{ autogenerate: { directory: "cli" } }] },
+        { label: "Plugins", items: [{ autogenerate: { directory: "plugins" } }] },
       ],
     }),
   ],

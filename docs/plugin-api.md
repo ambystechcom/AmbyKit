@@ -6,7 +6,8 @@
 > machine. Maintainers releasing an official plugin: [`plugins-release.md`](./plugins-release.md).
 
 A plugin adds **emitter targets**: a new assistant that `ambykit sync` writes native command files for.
-Roles, phases and templates are not extensible yet (they ship in a later 1.x release).
+Roles, phases and templates are not extensible by plugins in 2.0. Which plugins exist and how to install one: [`plugins.md`](./plugins.md);
+a step-by-step guide to writing one: [`writing-a-plugin.md`](./writing-a-plugin.md).
 
 ## What a plugin is
 

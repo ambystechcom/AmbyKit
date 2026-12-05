@@ -25,11 +25,14 @@ native format — Claude Code, OpenCode, GitHub Copilot (VS Code + CLI), Cursor 
 ## Read next
 
 - [Getting started](./getting-started.md) — install and run your first feature.
+- [Upgrade a 1.x project to 2.0](./migration.md#upgrade-a-1x-project-to-20) — `ambykit migrate`, safely.
 - [The workflow](./workflow.md) — the twelve phases in order.
 - Concepts: [Spec-Driven Development](./concepts/spec-driven-development.md) ·
   [The constitution](./concepts/constitution.md)
 - Artifacts: [spec](./artifacts/spec.md) · [UI design](./artifacts/ui-design.md) ·
   [plan](./artifacts/plan.md) · [tasks](./artifacts/tasks.md)
 - [Tool compatibility](./tool-compatibility.md) — exact paths & formats per assistant.
+- [Plugins](./plugins.md) — available plugins and how to use one · [write a plugin](./writing-a-plugin.md) ·
+  [API reference](./plugin-api.md) · [plugin trust](./plugin-trust.md)
 - [CLI reference](./cli-reference.md)
 - [Architecture](./architecture.md) · [Contributing](./contributing.md)

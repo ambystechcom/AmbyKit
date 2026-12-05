@@ -17,7 +17,7 @@ npm run typecheck   # type-check only
 npm test            # vitest: emitter snapshot tests + CLI e2e
 ```
 
-Node ≥ 20, ESM only. Use `.js` extensions in relative imports.
+Node ≥ 22, ESM only. Use `.js` extensions in relative imports.
 
 ## Before you open a PR
 
