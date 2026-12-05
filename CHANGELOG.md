@@ -14,6 +14,9 @@ Every release states whether plugins are affected, with such a line or with "Plu
 
 ## [Unreleased]
 
+> **2.0.0-rc.1 — 2026-12-05:** release candidate for 2.0.0, published under the npm `next` tag (`latest` stays 1.6.0). It
+> contains everything below. This block becomes `[2.0.0]` at the final release.
+
 Plugins: affected, see the `[plugin-api]` line below.
 
 ### Breaking changes
