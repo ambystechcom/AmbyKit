@@ -66,10 +66,11 @@ describe.skipIf(!HAS_GIT)("claude result read by the supervisor (033, live check
     expect(readBudget(h.s.root, h.run).tokensUsed).toBeUndefined();
   }, 60_000);
 
-  it("033:FR-004: codex is unchanged: its output is not read and it reports no usage", () => {
+  it("033:FR-004: codex's JSON events are read too (033 T064): it reports usage and a failed turn", () => {
     const codex = RUNNERS.find((r) => r.id === "codex")!;
-    expect(codex.readResult).toBeUndefined();
-    expect(codex.reportsUsage).toBe(false);
+    expect(codex.readResult).toBeDefined();
+    expect(codex.reportsUsage).toBe(true);
+    expect(codex.readResult!('{"type":"turn.failed","error":{"message":"x"}}')?.failed).toContain("the turn failed");
     expect(RUNNERS.find((r) => r.id === "claude")!.reportsUsage).toBe(true);
   });
 });

@@ -117,6 +117,46 @@ export function parseClaudeResult(stdout: string): RunnerResult | undefined {
 
 const DETAIL_MAX = 120;
 
+/**
+ * The `codex` runner's result (033 T064, live check on Windows). `codex exec --json` prints one JSON event per line: a
+ * finished turn ends with `turn.completed` carrying `usage` (`input_tokens` includes `cached_input_tokens`), a failed one
+ * with `turn.failed` (an `error` event may precede it, and the process exits 1). Codex has no per-command refusals to
+ * report: its sandbox bounds what a command may write, so `deniedTools` and `denials` stay empty. `undefined` when no
+ * event parses (an older CLI, or a crash before the first event): the caller falls back to the exit code and task list.
+ */
+export function parseCodexResult(stdout: string): RunnerResult | undefined {
+  const events: Json[] = [];
+  for (const line of stdout.split(/\r?\n/)) {
+    const s = line.trim();
+    if (!s.startsWith("{")) continue;
+    try {
+      const v: unknown = JSON.parse(s);
+      if (isObj(v) && typeof v["type"] === "string") events.push(v);
+    } catch {
+      // a banner or a partial line: not an event
+    }
+  }
+  if (events.length === 0) return undefined;
+  let inputTokens = 0;
+  let outputTokens = 0;
+  let turns = 0;
+  for (const e of events) {
+    if (e["type"] !== "turn.completed" || !isObj(e["usage"])) continue;
+    turns += 1;
+    inputTokens += Math.max(0, num(e["usage"]["input_tokens"]) - num(e["usage"]["cached_input_tokens"]));
+    outputTokens += num(e["usage"]["output_tokens"]);
+  }
+  let failed: string | undefined;
+  // `turn.failed` decides; an `error` event (a retry notice can be one) counts only when no turn completed
+  const failure = [...events].reverse().find((e) => e["type"] === "turn.failed") ?? (turns === 0 ? [...events].reverse().find((e) => e["type"] === "error") : undefined);
+  if (failure) {
+    const message = isObj(failure["error"]) && typeof failure["error"]["message"] === "string" ? failure["error"]["message"] : typeof failure["message"] === "string" ? failure["message"] : undefined;
+    failed = `the turn failed${message ? `: ${message.slice(0, DETAIL_MAX)}` : ""}`;
+  }
+  const usage = turns > 0 ? { tokens: inputTokens + outputTokens, inputTokens, outputTokens } : undefined;
+  return { ...(failed ? { failed } : {}), deniedTools: [], denials: [], ...(usage ? { usage } : {}) };
+}
+
 /** What a refused tool was asked to do: a shell command, a file path, or a search pattern (with its folder). */
 function denialDetail(input: unknown): string | undefined {
   if (!isObj(input)) return undefined;

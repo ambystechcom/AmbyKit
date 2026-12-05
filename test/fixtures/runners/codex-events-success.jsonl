@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"01a2435a-18ae-7693-86e8-9e56ac12a425"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"Completed T001 and checked it off in tasks.md."}}
+{"type":"turn.completed","usage":{"input_tokens":375531,"cached_input_tokens":359808,"cache_write_input_tokens":0,"output_tokens":1027,"reasoning_output_tokens":53}}

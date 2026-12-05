@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { deniedSummary, parseClaudeResult } from "../../src/core/run-result.js";
+import { deniedSummary, parseClaudeResult, parseCodexResult } from "../../src/core/run-result.js";
 
 /**
  * Reading the claude runner's JSON result (033 FR-004, FR-005). The fixture is the result of a real lane run on Windows
@@ -70,5 +70,41 @@ describe("claude result (033, live check)", () => {
   it("033:FR-004: usage falls back to the top-level usage object when modelUsage is absent", () => {
     const r = parseClaudeResult(JSON.stringify({ type: "result", subtype: "success", is_error: false, usage: { input_tokens: 5, output_tokens: 7 }, total_cost_usd: 0.01 }))!;
     expect(r.usage).toEqual({ tokens: 12, inputTokens: 5, outputTokens: 7, costUSD: 0.01 });
+  });
+});
+
+/**
+ * Reading the codex runner's JSON events (033 T064). The fixtures are real `codex exec --json` output from the live check on
+ * Windows (codex-cli 0.174.0): a lane that built and ticked its task, and a turn refused for an unknown model (exit 1).
+ */
+const codexOk = readFileSync(join(__dirname, "..", "fixtures", "runners", "codex-events-success.jsonl"), "utf8");
+const codexFailed = readFileSync(join(__dirname, "..", "fixtures", "runners", "codex-events-failed.jsonl"), "utf8");
+
+describe("codex result (033, live check)", () => {
+  it("033:FR-004: the recorded finished turn: not failed, usage without cached input, no refusals", () => {
+    const r = parseCodexResult(codexOk)!;
+    expect(r.failed).toBeUndefined();
+    expect(r.usage).toEqual({ tokens: 375531 - 359808 + 1027, inputTokens: 375531 - 359808, outputTokens: 1027 });
+    expect(r.deniedTools).toEqual([]);
+    expect(r.denials).toEqual([]);
+  });
+
+  it("033:FR-004: the recorded failed turn says why and reports no usage", () => {
+    const r = parseCodexResult(codexFailed)!;
+    expect(r.failed).toContain("the turn failed");
+    expect(r.failed).toContain("no-such-model-xyz");
+    expect(r.usage).toBeUndefined();
+  });
+
+  it("033:FR-004: an error event in a turn that still completed is not a failure", () => {
+    const retried = `{"type":"turn.started"}\n{"type":"error","message":"Reconnecting... 1/5"}\n{"type":"turn.completed","usage":{"input_tokens":10,"cached_input_tokens":4,"output_tokens":2}}\n`;
+    const r = parseCodexResult(retried)!;
+    expect(r.failed).toBeUndefined();
+    expect(r.usage).toEqual({ tokens: 8, inputTokens: 6, outputTokens: 2 });
+  });
+
+  it("033:FR-004: output with no event gives nothing, so the exit code decides as before", () => {
+    expect(parseCodexResult("")).toBeUndefined();
+    expect(parseCodexResult("WARNING: a banner\nnot json\n")).toBeUndefined();
   });
 });
