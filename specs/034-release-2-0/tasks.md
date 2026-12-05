@@ -137,9 +137,9 @@ verify:
 
 - [x] [T080] INTEGRATION STEP (once per batch, after merges, not in a lane branch): re-record the emitter goldens with `UPDATE_GOLDEN=1 npx vitest run test/emitters-golden.test.ts` and review that only the intended 2.0 prompt and template changes appear
 - [x] [T081] INTEGRATION STEP (once per batch, after merges): `ambykit sync` twice, the second a no-op
-- [ ] [T082] PERSON: cut `release/2.0.0` from main: `package.json` and lockfile to 2.0.0, retitle `[Unreleased]` to `[2.0.0]` with the date and the Plugins line, fill the last-1.x placeholder in `docs/release.md` — 034:FR-001, FR-010
-- [ ] [T083] Full gate on the release branch: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit sync --check`, `ambykit analyze`, `ambykit trace 034` (every FR covered) — 034:FR-003
-- [ ] [T084] PERSON: `npm run release:check` passes with C1 to C5 `met`, dated and with evidence; any condition not met stops here and is named — 034:FR-003, FR-004
+- [x] [T082] PERSON: cut `release/2.0.0` from main: `package.json` and lockfile to 2.0.0, retitle `[Unreleased]` to `[2.0.0]` with the date and the Plugins line, fill the last-1.x placeholder in `docs/release.md` — 034:FR-001, FR-010
+- [x] [T083] Full gate on the release branch: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit sync --check`, `ambykit analyze`, `ambykit trace 034` (every FR covered) — 034:FR-003
+- [x] [T084] PERSON: `npm run release:check` passes with C1 to C5 `met`, dated and with evidence; any condition not met stops here and is named — 034:FR-003, FR-004
 - [ ] [T085] PERSON: publish: merge the release branch, tag `v2.0.0`, `gh release create v2.0.0`; the workflow verifies the tag and publishes with provenance and no stored token; if provenance fails, do not retry under another version without a recorded reason — 034:FR-008
 - [ ] [T086] PERSON: fresh install of the published package in an empty directory: `ambykit --version` prints 2.0.0 and `ambykit migrate --help` exists; record in `gate.md` (SC-004) — 034:FR-003
 ```yaml

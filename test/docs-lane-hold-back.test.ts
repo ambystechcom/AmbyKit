@@ -59,7 +59,7 @@ describe("lane hold-back docs (feature 040)", () => {
 
   it("040:FR-008: the changelog names the hold-back under Unreleased", () => {
     const changelog = read("CHANGELOG.md");
-    const from = changelog.indexOf("## [Unreleased]");
+    const from = changelog.search(/^## \[(Unreleased|2\.0\.0)\]/m); // [2.0.0] once released
     expect(from).toBeGreaterThanOrEqual(0);
     const to = changelog.indexOf("\n## [", from + 1);
     const unreleased = changelog.slice(from, to === -1 ? undefined : to);
