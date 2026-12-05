@@ -1,0 +1,22 @@
+---
+// Starlight PageTitle override (spec 041, US-2): on workflow phase pages (frontmatter `order`),
+// a "Phase NN" pill sits above the stock title. Replaces the old in-page <PhaseBadge>.
+const { data } = Astro.locals.starlightRoute.entry;
+const order = (data as { order?: number }).order;
+const phase = typeof order === "number" ? String(order).padStart(2, "0") : null;
+---
+
+{phase && <p class="ak-phase-pill">Phase {phase}</p>}
+<h1 id="_top">{data.title}</h1>
+
+<style>
+  h1 {
+    margin-top: 1rem;
+    font-size: var(--sl-text-h1);
+    line-height: var(--sl-line-height-headings);
+    color: var(--sl-color-white);
+  }
+  .ak-phase-pill + h1 {
+    margin-top: 0.75rem;
+  }
+</style>

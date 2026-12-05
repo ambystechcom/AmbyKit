@@ -2,6 +2,9 @@
 title: Implement
 description: Execute the task list, checking off tasks and updating story status as you go.
 sidebar:
+  badge:
+    text: "9"
+    variant: default
   order: 9
 phase: implement
 order: 9
@@ -10,10 +13,7 @@ reads: [specs/NNN-slug/tasks.md, specs/NNN-slug/plan.md, specs/NNN-slug/tests.md
 writes: [specs/NNN-slug/tasks.md, specs/NNN-slug/spec.md]
 ---
 
-import PhaseBadge from "../../../components/PhaseBadge.astro";
 import Artifacts from "../../../components/Artifacts.astro";
-
-<PhaseBadge n={9} name="Implement" />
 
 **Implement** executes the task list. It respects the Foundational-before-features gate and the
 dependency graph, loads only the slice each task needs (token frugality), and satisfies the mapped

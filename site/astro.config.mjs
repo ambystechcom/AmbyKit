@@ -2,6 +2,8 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import tailwindcss from "@tailwindcss/vite";
+import { satteri } from "@astrojs/markdown-satteri";
+import { tableWrap } from "./src/plugins/table-wrap.mjs";
 
 // GitHub Pages project site → served under /AmbyKit/. Override AMBYKIT_BASE for a custom domain ('/').
 //const base = process.env.AMBYKIT_BASE ?? "/AmbyKit";
@@ -16,6 +18,9 @@ export default defineConfig({
   site,
   base,
   vite: { plugins: [tailwindcss()] },
+  // Astro 7 default Markdown processor, plus a wrapper around tables so they span the column (spec 041).
+  // Starlight adds its own Sätteri plugins to this processor.
+  markdown: { processor: satteri({ hastPlugins: [tableWrap] }) },
   integrations: [
     starlight({
       title: "AmbyKit",
@@ -34,13 +39,57 @@ export default defineConfig({
         { tag: "meta", attrs: { name: "twitter:card", content: "summary_large_image" } },
         { tag: "meta", attrs: { name: "twitter:image", content: `${site}/og.png` } },
       ],
-      logo: {
-        src: "./src/assets/ambykit_logo.png",
-        alt: "AmbyKit",
-        replacesTitle: true,
-      },
+      // Header mark + wordmark come from the SiteTitle override (spec 041), not the logo option.
       components: {
         Footer: "./src/components/Footer.astro",
+        PageTitle: "./src/components/PageTitle.astro",
+        SiteTitle: "./src/components/SiteTitle.astro",
+        SocialIcons: "./src/components/SocialIcons.astro",
+        ThemeProvider: "./src/components/ThemeProvider.astro",
+        ThemeSelect: "./src/components/ThemeSelect.astro",
+      },
+      // Code frames themed from the Ambystech tokens (spec 041; canvas KitComponents "Expressive Code").
+      expressiveCode: {
+        themes: ["github-dark-default", "github-light-default"],
+        useStarlightUiThemeColors: false,
+        styleOverrides: {
+          borderRadius: "12px",
+          borderColor: "var(--ak-code-border)",
+          codeBackground: "var(--ak-code-bg)",
+          codeForeground: "var(--ak-code-fg)",
+          codeFontFamily: "var(--ak-font-mono)",
+          codeFontSize: "0.84375rem",
+          codeLineHeight: "1.7",
+          uiFontFamily: "var(--ak-font-sans)",
+          focusBorder: "var(--ak-focus-ring)",
+          scrollbarThumbColor: "var(--ak-gray-5)",
+          frames: {
+            shadowColor: "transparent",
+            frameBoxShadowCssValue: "none",
+            editorBackground: "var(--ak-code-bg)",
+            editorTabBarBackground: "var(--ak-code-head)",
+            editorTabBarBorderBottomColor: "var(--ak-code-border)",
+            editorActiveTabBackground: "var(--ak-code-bg)",
+            editorActiveTabForeground: "var(--ak-gray-2)",
+            editorActiveTabIndicatorTopColor: "var(--ak-accent)",
+            editorActiveTabIndicatorBottomColor: "transparent",
+            editorActiveTabBorderColor: "var(--ak-code-border)",
+            terminalBackground: "var(--ak-code-bg)",
+            terminalTitlebarBackground: "var(--ak-code-head)",
+            terminalTitlebarForeground: "var(--ak-gray-3)",
+            terminalTitlebarBorderBottomColor: "var(--ak-code-border)",
+            terminalTitlebarDotsForeground: "var(--ak-gray-5)",
+            terminalTitlebarDotsOpacity: "1",
+            inlineButtonForeground: "var(--ak-gray-3)",
+            inlineButtonBorder: "var(--ak-code-border)",
+            tooltipSuccessBackground: "var(--ak-accent)",
+          },
+          textMarkers: {
+            insBackground: "var(--ak-ins)",
+            delBackground: "var(--ak-del)",
+            markBackground: "var(--ak-accent-low)",
+          },
+        },
       },
       customCss: [
         "./src/styles/global.css",

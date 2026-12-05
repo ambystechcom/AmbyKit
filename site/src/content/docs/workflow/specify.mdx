@@ -2,6 +2,9 @@
 title: Specify
 description: Turn a feature idea into a spec — user stories, EARS requirements, acceptance criteria.
 sidebar:
+  badge:
+    text: "2"
+    variant: default
   order: 2
 phase: specify
 order: 2
@@ -10,10 +13,7 @@ reads: [.amby/constitution.md, .amby/config.json]
 writes: [specs/NNN-slug/spec.md]
 ---
 
-import PhaseBadge from "../../../components/PhaseBadge.astro";
 import Artifacts from "../../../components/Artifacts.astro";
-
-<PhaseBadge n={2} name="Specify" />
 
 **Specify** turns a feature idea into a spec that captures **WHAT** and **WHY** — never technology.
 It produces prioritized user stories (`US-#`), testable requirements in EARS notation (`FR-###`),

@@ -2,6 +2,9 @@
 title: Constitution
 description: Create or amend the project constitution — durable, cross-feature principles.
 sidebar:
+  badge:
+    text: "1"
+    variant: default
   order: 1
 phase: constitution
 order: 1
@@ -10,10 +13,7 @@ reads: []
 writes: [.amby/constitution.md]
 ---
 
-import PhaseBadge from "../../../components/PhaseBadge.astro";
 import Artifacts from "../../../components/Artifacts.astro";
-
-<PhaseBadge n={1} name="Constitution" />
 
 The **constitution** captures durable, cross-feature principles every later phase must honor — the
 project's non-negotiables. It is written once and amended rarely; phases cite it by principle number

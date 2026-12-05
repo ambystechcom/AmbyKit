@@ -1,60 +1,500 @@
-/* ambystech brand applied across the site (US-4). Cites design-tokens by their CSS-var names. */
+/* Ambystech Design System restyle of Starlight's built-ins (spec 041, ui.md; canvas "KitComponents").
+   Unlayered on purpose: Starlight's own styles live in @layer starlight.*, so these win without
+   specificity tricks. Every value cites a token from tokens.css. */
 
-/* --- Splash hero: signature gradient panel (FR-006) ---
-   A diagonal Deep scrim (45% → 75%) sits over the gradient so white text clears WCAG AA (≥4.5:1)
-   across the bright sky-blue end while the brand hues still glow through (SC-004 / FR-010). */
-.hero {
-  padding: clamp(1.5rem, 5vw, 3rem);
-  border-radius: 16px;
-  background:
-    linear-gradient(135deg, rgba(4, 13, 20, 0.45), rgba(4, 13, 20, 0.75)),
-    var(--ak-gradient-signature-diagonal);
-  color: #fff;
+/* ---------- Headings & prose ---------- */
+.sl-markdown-content :is(h1, h2, h3, h4) {
+  color: var(--ak-white);
 }
-.hero h1,
-.hero .tagline {
-  color: #fff;
+.sl-markdown-content h2 {
+  font-weight: 750;
+  letter-spacing: -0.035em;
 }
-.hero .tagline {
-  color: rgba(255, 255, 255, 0.92);
+.sl-markdown-content h3 {
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
-/* Minimal action ("View on GitHub") reads as light on the dark hero. */
-.hero .actions a[class*="minimal"] {
-  color: #fff;
+.sl-markdown-content strong {
+  color: var(--ak-white);
 }
-/* Solid fallback if gradients are unsupported. */
-@supports not (background: linear-gradient(135deg, #000, #000)) {
-  .hero {
-    background: var(--ak-brand);
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--ak-accent);
+  text-underline-offset: 3px;
+}
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  color: var(--ak-accent-high);
+}
+.sl-markdown-content :not(pre) > code {
+  border: 1px solid var(--ak-gray-6);
+  border-radius: var(--ak-radius-sm);
+  background: var(--ak-gray-7);
+  padding: 0.1em 0.35em;
+  color: var(--ak-gray-1);
+  font-size: 0.85em;
+}
+
+/* ---------- Header ---------- */
+header.header {
+  border-bottom-color: var(--ak-gray-6);
+}
+/* Mark + wordmark (SiteTitle override renders both). */
+.site-title {
+  gap: 0.625rem;
+  font-size: 1.25rem;
+  font-weight: 780;
+  letter-spacing: -0.035em;
+  color: var(--ak-white);
+}
+.site-title img {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+/* Search: pill field with the keyboard hint. */
+site-search button[data-open-modal] {
+  color: var(--ak-gray-3);
+}
+@media (min-width: 50rem) {
+  site-search button[data-open-modal] {
+    height: 2.5rem;
+    max-width: 22.5rem;
+    border: 1px solid var(--ak-gray-5);
+    border-radius: var(--ak-radius-pill);
+    background: var(--ak-gray-7);
+    padding-inline: 0.875rem 0.5rem;
+    font-size: 0.875rem;
+    color: var(--ak-gray-3);
+  }
+  site-search button[data-open-modal]:hover {
+    border-color: var(--ak-gray-4);
+    color: var(--ak-gray-2);
+  }
+  site-search button[data-open-modal] > kbd {
+    border: 1px solid var(--ak-gray-5);
+    border-radius: var(--ak-radius-sm);
+    background: var(--ak-bg);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.25rem;
+    color: var(--ak-gray-3);
   }
 }
-
-/* --- Header logo --- */
-/* Source PNG is cropped of its dark padding, so the artwork fills the frame and reads large at a
-   height that still fits the default nav bar (no header growth). */
-.site-title img {
+/* The stock divider after the social icons reads as clutter next to the pills. */
+.social-icons::after {
+  display: none;
+}
+/* Mobile menu toggle: round 44 px button. */
+starlight-menu-button button {
+  width: 2.75rem;
   height: 2.75rem;
-  width: auto;
-  border-radius: 6px;
+  border: 1px solid var(--ak-gray-5);
+  border-radius: var(--ak-radius-pill);
+  background: var(--ak-bg);
+  color: var(--ak-white);
+  box-shadow: none;
+}
+starlight-menu-button[aria-expanded="true"] button {
+  background: var(--ak-gray-7);
 }
 
-/* --- Active nav link --- */
-/* Starlight's default active link is white-on-accent; our accent maps to a light pink, so the text
-   looked pink. Use a deeper brand pink (magenta-700) so white text is legible at WCAG AA. */
-a[aria-current="page"],
-a[aria-current="page"]:hover,
-a[aria-current="page"]:focus {
-  background-color: var(--ak-magenta-700);
-  color: #fff;
+/* ---------- Sidebar ---------- */
+#starlight__sidebar a,
+.sidebar-content a {
+  border-radius: var(--ak-radius-md);
+  color: var(--ak-gray-2);
+}
+#starlight__sidebar a:hover,
+.sidebar-content a:hover {
+  background: var(--ak-gray-7);
+  color: var(--ak-white);
+}
+.sidebar-content a[aria-current="page"],
+.sidebar-content a[aria-current="page"]:hover,
+.sidebar-content a[aria-current="page"]:focus {
+  background: var(--ak-accent-low);
+  color: var(--ak-accent);
+  font-weight: 650;
+}
+.sidebar-content .group-label .large {
+  color: var(--ak-white);
+  font-weight: 700;
+}
+/* Phase-number badges (sidebar `badge` frontmatter). */
+.sidebar-content a .sl-badge {
+  margin-inline-start: auto;
+  border: 1px solid var(--ak-gray-5);
+  border-radius: var(--ak-radius-pill);
+  background: transparent;
+  padding: 0 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.125rem;
+  color: var(--ak-gray-3);
+}
+.sidebar-content a[aria-current="page"] .sl-badge {
+  border-color: var(--ak-accent-border);
+  color: var(--ak-accent);
+}
+.sidebar-content a:has(.sl-badge) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
-/* --- Palette accents --- */
-/* Footer hairline in the signature gradient. */
+/* ---------- Table of contents ---------- */
+starlight-toc h2,
+mobile-starlight-toc .toggle {
+  color: var(--ak-white);
+}
+starlight-toc nav a {
+  border-inline-start: 2px solid transparent;
+  color: var(--ak-gray-3);
+}
+starlight-toc nav a[aria-current="true"],
+mobile-starlight-toc nav a[aria-current="true"] {
+  border-inline-start-color: var(--ak-accent);
+  color: var(--ak-accent);
+}
+
+/* ---------- Page title: phase pill (PageTitle override) ---------- */
+.ak-phase-pill {
+  display: inline-flex;
+  margin-top: 1rem;
+  margin-bottom: -0.25rem;
+  border: 1px solid var(--ak-accent-border);
+  border-radius: var(--ak-radius-pill);
+  background: var(--ak-accent-low);
+  padding: 0.125rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ak-accent);
+}
+h1#_top {
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+}
+
+/* ---------- Asides ---------- */
+.starlight-aside {
+  border-radius: 0 var(--ak-radius-lg) var(--ak-radius-lg) 0;
+  padding: 0.875rem 1.125rem;
+  color: var(--ak-gray-2);
+}
+.starlight-aside__title {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+/* ---------- Badges ---------- */
+.sl-badge {
+  border-radius: var(--ak-radius-sm);
+  font-weight: 700;
+}
+
+/* ---------- Buttons (hero actions, <LinkButton>) ---------- */
+.sl-link-button {
+  min-height: 3rem;
+  border-radius: var(--ak-radius-pill);
+  padding-inline: 1.5rem;
+  font-size: 0.9375rem;
+  font-weight: 750;
+  transition: box-shadow 150ms, border-color 150ms;
+}
+.sl-link-button svg {
+  width: 1rem;
+  height: 1rem;
+}
+.sl-link-button.primary {
+  border: 0;
+  background: var(--ak-btn-fill);
+  color: var(--ak-btn-text);
+  box-shadow: var(--ak-shadow-cta);
+}
+.sl-link-button.primary:hover {
+  color: var(--ak-btn-text);
+  box-shadow: var(--ak-shadow-cta-hover);
+}
+.sl-link-button.secondary {
+  border: 1px solid var(--ak-gray-5);
+  background: var(--ak-bg);
+  color: var(--ak-white);
+  font-weight: 650;
+}
+.sl-link-button.secondary:hover {
+  border-color: var(--ak-gray-4);
+  color: var(--ak-white);
+}
+.sl-link-button.minimal {
+  color: var(--ak-accent);
+}
+
+/* ---------- Card / CardGrid ---------- */
+.card {
+  border: 1px solid var(--ak-gray-5);
+  border-radius: var(--ak-radius-2xl);
+  background: var(--ak-gray-7);
+  padding: 1.25rem;
+}
+.card .title {
+  align-items: center;
+  gap: 0.875rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ak-white);
+}
+/* Gradient icon discs. Card colors cycle like Starlight's CardGrid, so the tile follows position. */
+.card .icon {
+  box-sizing: content-box;
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 0;
+  border-radius: var(--ak-radius-pill);
+  background: var(--ak-tile-fuchsia);
+  padding: 0.8125rem;
+  color: #ffffff;
+  box-shadow: var(--ak-shadow-tile);
+}
+.card:nth-child(3n + 2) .icon {
+  background: var(--ak-tile-purple);
+}
+.card:nth-child(3n + 3) .icon {
+  background: var(--ak-tile-blue);
+}
+.card .body {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  color: var(--ak-gray-2);
+}
+
+/* ---------- LinkCard ---------- */
+.sl-link-card {
+  align-items: center;
+  border: 1px solid var(--ak-gray-5);
+  border-radius: var(--ak-radius-xl);
+  background: var(--ak-bg);
+  box-shadow: none;
+  padding: 1rem 1.125rem;
+  transition: border-color 150ms, background 150ms;
+}
+.sl-link-card:hover {
+  border-color: var(--ak-accent);
+  background: var(--ak-accent-low);
+}
+.sl-link-card .title {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ak-white);
+}
+.sl-link-card .description {
+  font-size: 0.875rem;
+  color: var(--ak-gray-3);
+}
+/* Arrow bubble. */
+.sl-link-card .icon {
+  box-sizing: content-box;
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: var(--ak-radius-pill);
+  background: var(--ak-bubble-bg);
+  padding: 0.5625rem;
+  color: var(--ak-bubble-fg);
+}
+.sl-link-card:hover .icon {
+  color: var(--ak-bubble-fg);
+}
+
+/* ---------- Steps ---------- */
+.sl-steps > li::before {
+  border: 1px solid var(--ak-accent-border);
+  background: var(--ak-accent-low);
+  font-weight: 800;
+  color: var(--ak-accent);
+  box-shadow: 0 0 0 4px var(--ak-bg);
+}
+.sl-steps > li::after {
+  background: var(--ak-gray-5);
+}
+
+/* ---------- Tabs: pill track ---------- */
+starlight-tabs [role="tablist"] {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border: 1px solid var(--ak-gray-5);
+  border-radius: var(--ak-radius-pill);
+  background: var(--ak-gray-7);
+  padding: 3px;
+}
+starlight-tabs [role="tab"] {
+  border: 0;
+  border-radius: var(--ak-radius-pill);
+  padding: 0.25rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ak-gray-3);
+}
+starlight-tabs [role="tab"][aria-selected="true"] {
+  background: var(--ak-thumb-bg);
+  color: var(--ak-thumb-fg);
+  box-shadow: var(--ak-shadow-thumb);
+}
+starlight-tabs .tab {
+  margin-bottom: 0;
+  border: 0;
+}
+
+/* ---------- Tables ---------- */
+/* Every table spans the full column, as in the canvas. The wrapper (src/plugins/table-wrap.mjs) carries
+   the frame and the horizontal scroll, so the table itself can be a real `display: table` at 100%:
+   narrow tables fill the column, and wide ones scroll inside the rounded border. (Framing the table
+   directly fails: Starlight's `display: block` shrinks a narrow table's rows to their content.) */
+.sl-markdown-content .ak-table {
+  overflow-x: auto;
+  border: 1px solid var(--ak-gray-5);
+  border-radius: var(--ak-radius-lg);
+}
+.sl-markdown-content .ak-table > table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.sl-markdown-content :is(th, td) {
+  border: 0;
+  border-bottom: 1px solid var(--ak-gray-6);
+  padding: 0.625rem 0.875rem;
+}
+.sl-markdown-content tr:last-child td {
+  border-bottom: 0;
+}
+.sl-markdown-content th {
+  background: var(--ak-gray-7);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ak-white);
+}
+.sl-markdown-content td {
+  font-size: 0.875rem;
+}
+
+/* ---------- details / kbd ---------- */
+.sl-markdown-content details {
+  border: 1px solid var(--ak-gray-5);
+  border-radius: var(--ak-radius-lg);
+  padding: 0.75rem 1rem;
+}
+.sl-markdown-content details summary {
+  font-weight: 650;
+  color: var(--ak-white);
+}
+.sl-markdown-content kbd {
+  border: 1px solid var(--ak-gray-5);
+  border-bottom-width: 2px;
+  border-radius: var(--ak-radius-sm);
+  background: var(--ak-gray-7);
+  padding: 0 0.375rem;
+  font-family: var(--ak-font-sans);
+  font-size: 0.8em;
+  color: var(--ak-gray-1);
+}
+
+/* ---------- Pagination: cards with arrow bubbles ---------- */
+.pagination-links a {
+  border: 1px solid var(--ak-gray-5);
+  border-radius: var(--ak-radius-lg);
+  box-shadow: none;
+  padding: 0.875rem 1.125rem;
+  color: var(--ak-gray-3);
+  font-size: 0.8125rem;
+}
+.pagination-links a:hover {
+  border-color: var(--ak-accent);
+}
+.pagination-links .link-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--ak-white);
+}
+.pagination-links svg {
+  box-sizing: content-box;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: var(--ak-radius-pill);
+  background: var(--ak-bubble-bg);
+  padding: 0.625rem;
+  color: var(--ak-bubble-fg);
+}
+
+/* ---------- Splash hero (index.mdx `template: splash`) ---------- */
+/* The wash belongs to the hero, so its bottom edge always sits under the hero, however tall the
+   stacked mobile layout grows (a fixed-height band crossed the intro on phones). It bleeds to the pane
+   edges and up to the header; the pane clips any scrollbar-width overflow. */
+[data-has-hero] .main-pane {
+  overflow: clip;
+}
+.hero {
+  position: relative;
+  padding-bottom: 2.5rem;
+}
+.hero::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+  /* Up through the content panel padding (1.5rem) to the header; out to both viewport edges (the
+     splash container is centred). */
+  inset: -1.5rem calc(50% - 50vw) 0;
+  background: var(--ak-hero-wash);
+  border-bottom: 1px solid var(--ak-gray-6);
+}
+.hero + * {
+  margin-top: 2.5rem;
+}
+.hero h1 {
+  font-size: clamp(3.25rem, 2rem + 4vw, 4.875rem);
+  font-weight: 780;
+  line-height: 0.97;
+  letter-spacing: -0.056em;
+  background: var(--ak-gradient-title);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.06em;
+}
+.hero .tagline {
+  max-width: 34ch;
+  font-size: clamp(1.125rem, 1rem + 0.5vw, 1.3125rem);
+  line-height: 1.5;
+  color: var(--ak-gray-2);
+}
+.hero .actions {
+  gap: 0.75rem;
+}
+.hero > img {
+  width: min(55%, 11rem);
+  filter: drop-shadow(0 24px 34px rgba(194, 20, 137, 0.22));
+}
+@media (min-width: 50rem) {
+  .hero > img {
+    width: min(100%, 18.75rem);
+  }
+}
+/* Intro paragraph under the hero. */
+.ak-intro {
+  max-width: 62ch;
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+
+/* ---------- Footer: hairline above the credit row ---------- */
 footer.sl-flex {
-  border-top: 2px solid transparent;
-  border-image: var(--ak-gradient-signature) 1;
-}
-/* Markdown link hover picks up the brand hover token. */
-.sl-markdown-content a:hover {
-  color: var(--ak-link-hover);
+  border-top: 0;
 }

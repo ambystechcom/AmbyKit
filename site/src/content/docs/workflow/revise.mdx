@@ -2,6 +2,9 @@
 title: Revise
 description: Continue an existing feature's spec (or design) — add and refine in place, with a done-guard.
 sidebar:
+  badge:
+    text: "4"
+    variant: default
   order: 4
 phase: revise
 order: 4
@@ -10,10 +13,7 @@ reads: [specs/NNN-slug/spec.md, specs/NNN-slug/ui.md, specs/NNN-slug/tests.md]
 writes: [specs/NNN-slug/spec.md, specs/NNN-slug/ui.md, specs/NNN-slug/tests.md]
 ---
 
-import PhaseBadge from "../../../components/PhaseBadge.astro";
 import Artifacts from "../../../components/Artifacts.astro";
-
-<PhaseBadge n={4} name="Revise" />
 
 **Revise** continues an existing feature: it adds new user stories, requirements, and success criteria
 and refines existing ones **in place** — preserving every stable id — rather than starting over. It is

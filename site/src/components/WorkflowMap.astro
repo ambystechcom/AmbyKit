@@ -1,0 +1,164 @@
+---
+// Workflow overview diagram (spec 041 US-4; canvas KitDocWorkflow): every phase as a linked card on the
+// navy canvas, in order, coloured by how often it runs. The phase list lives in the page's MDX, where
+// scripts/check-docs-sync.mjs (A8) checks it names every phase in src/prompts.
+import CanvasFrame from "./CanvasFrame.astro";
+
+type Kind = "core" | "once" | "opt";
+interface Phase {
+  id: string;
+  label: string;
+  desc: string;
+  kind: Kind;
+}
+interface Props {
+  phases: Phase[];
+  caption: string;
+  summary: string;
+}
+const { phases, caption, summary } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const kindLabel: Record<Kind, string> = {
+  core: "runs for every feature",
+  once: "once per project",
+  opt: "runs only when needed",
+};
+---
+
+<CanvasFrame caption={caption} summary={summary}>
+  <ol class="ak-wf">
+    {
+      phases.map((p, i) => (
+        <li>
+          <a class={`ak-wf-node ak-wf-${p.kind}`} href={`${base}/workflow/${p.id}/`}>
+            <span class="ak-wf-num" aria-hidden="true">{i + 1}</span>
+            <span class="ak-wf-label">{p.label}</span>
+            <span class="ak-wf-desc">{p.desc}</span>
+            <span class="sr-only">({kindLabel[p.kind]})</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+  <ul class="ak-wf-legend" aria-label="Legend">
+    <li><span class="ak-sw ak-sw-core" aria-hidden="true"></span>Always runs</li>
+    <li><span class="ak-sw ak-sw-opt" aria-hidden="true"></span>Runs only when needed</li>
+    <li><span class="ak-sw ak-sw-once" aria-hidden="true"></span>Once per project</li>
+  </ul>
+</CanvasFrame>
+
+<style>
+  .ak-wf {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @container (min-width: 37.5rem) {
+    .ak-wf {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .ak-wf li {
+    position: relative;
+    min-width: 0;
+    margin: 0;
+  }
+  .ak-wf-node {
+    display: block;
+    height: 100%;
+    box-sizing: border-box;
+    border-radius: 18px;
+    padding: 0.875rem;
+    color: #ffffff;
+    text-decoration: none;
+    transition: transform 150ms, box-shadow 150ms, border-color 150ms;
+  }
+  .ak-wf-core {
+    background: var(--ak-node-core);
+    box-shadow: 0 14px 30px rgb(0 0 0 / 0.25);
+  }
+  .ak-wf-once {
+    background: var(--ak-node-once);
+  }
+  .ak-wf-opt {
+    border: 2px dashed rgb(173 184 224 / 0.45);
+    background: rgb(255 255 255 / 0.04);
+  }
+  .ak-wf-node:hover {
+    transform: translateY(-2px);
+    color: #ffffff;
+  }
+  .ak-wf-opt:hover {
+    border-color: rgb(173 184 224 / 0.8);
+  }
+  .ak-wf-node:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+  .ak-wf-num {
+    display: inline-grid;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    place-items: center;
+    border-radius: var(--ak-radius-pill);
+    background: rgb(255 255 255 / 0.2);
+    padding: 0 0.25rem;
+    font-size: 0.6875rem;
+    font-weight: 800;
+  }
+  .ak-wf-label {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 750;
+    line-height: 1.3;
+  }
+  .ak-wf-desc {
+    display: block;
+    margin-top: 0.1875rem;
+    font-size: 0.71875rem;
+    line-height: 1.45;
+    color: rgb(255 255 255 / 0.85);
+  }
+  .ak-wf-legend {
+    margin: 1.125rem 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    font-size: 0.71875rem;
+    color: rgb(255 255 255 / 0.8);
+  }
+  .ak-wf-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+  }
+  .ak-sw {
+    width: 0.875rem;
+    height: 0.875rem;
+    border-radius: 4px;
+  }
+  .ak-sw-core {
+    background: var(--ak-node-core);
+  }
+  .ak-sw-once {
+    background: var(--ak-node-once);
+  }
+  .ak-sw-opt {
+    border: 2px dashed rgb(173 184 224 / 0.6);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ak-wf-node {
+      transition: none;
+    }
+    .ak-wf-node:hover {
+      transform: none;
+    }
+  }
+</style>

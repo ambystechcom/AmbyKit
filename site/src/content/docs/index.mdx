@@ -9,36 +9,61 @@ hero:
     file: ../../assets/ambystech-axolotl.png
   actions:
     - text: Get started
-      link: start/getting-started/
+      link: /start/getting-started/
       icon: right-arrow
       variant: primary
     - text: View on GitHub
       link: https://github.com/ambystechcom/AmbyKit
-      icon: external
-      variant: minimal
+      icon: github
+      variant: secondary
 ---
 
+import { Steps } from "@astrojs/starlight/components";
+import FeatureCards from "../../components/FeatureCards.astro";
 import ToolCards from "../../components/ToolCards.astro";
 
-AmbyKit is a **Spec-Driven Development** framework: it helps AI coding assistants build better
-software by producing structured artifacts — a project constitution, user stories, testable
-requirements, UI design, an implementation plan, and an ordered task list — before code is written.
+<div class="ak-intro">
+
+AmbyKit is a **Spec-Driven Development** framework. Before any code is written, your assistant
+produces a constitution, user stories, testable requirements, a UI design, a plan and an ordered
+task list. One neutral source becomes each assistant’s native commands.
+
+</div>
+
+<FeatureCards
+  items={[
+    { icon: "compass", title: "WHAT before HOW", body: "Specs say what and why. Technology first appears in the plan, after the spec and UI are approved." },
+    { icon: "laptop", title: "UI as a first-class artifact", body: "The Design phase writes the UI spec and design tokens, with a sign-off gate, before any component exists." },
+    { icon: "network", title: "Author once, emit per tool", body: "One neutral source becomes each assistant’s native commands and rules. Edit it once, run <code>ambykit sync</code>." },
+  ]}
+/>
 
 ## Getting started
 
-Install the CLI and scaffold your project:
+Install the CLI and scaffold your project, then run `/amby.constitution` in your assistant to write
+your first artifact.
 
-```bash
-npm install -g @ambystech/ambykit
-ambykit init
-```
+<Steps>
 
-Then run `/amby.constitution` in your assistant to write your first artifact.
+1. Install the CLI
+
+   ```bash
+   npm install -g @ambystech/ambykit
+   ```
+
+2. Scaffold your project
+
+   ```bash
+   ambykit init
+   ```
+
+</Steps>
+
 [Read the full walkthrough →](/start/getting-started/)
 
 ## Works with your assistant
 
-One neutral source of truth is translated by per-tool emitters into each assistant's native commands
-and rules — the same workflow runs everywhere.
+One neutral source is translated by per-tool emitters into each assistant’s native commands and
+rules, so the same workflow runs everywhere.
 
 <ToolCards />

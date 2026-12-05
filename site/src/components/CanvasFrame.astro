@@ -1,0 +1,143 @@
+---
+// The navy "diagram canvas" of the Ambystech design (spec 041 US-4; canvas AmbyKitDocs diagram block):
+// a faint grid, a zoom bar (− / % / + / Fit) and a caption. Content goes in the slot and is laid out
+// with plain HTML, so it stays crisp, links work, and it reads in order without JavaScript. Zoom uses
+// the CSS `zoom` property, which re-flows the content and lets the frame scroll when it grows.
+interface Props {
+  caption: string;
+  /** Text alternative read with the figure (what the drawing shows). */
+  summary?: string;
+}
+const { caption, summary } = Astro.props;
+const id = `ak-canvas-${Math.random().toString(36).slice(2, 9)}`;
+---
+
+<figure class="ak-canvas not-content" aria-describedby={summary ? `${id}-sum` : undefined}>
+  <div class="ak-canvas-frame">
+    <div class="ak-canvas-bar" role="toolbar" aria-label="Diagram zoom" data-canvas-bar hidden>
+      <button type="button" data-z="out" aria-label="Zoom out">&minus;</button>
+      <output data-z-level>100%</output>
+      <button type="button" data-z="in" aria-label="Zoom in">+</button>
+      <button type="button" data-z="fit" class="ak-canvas-fit">Fit</button>
+    </div>
+    <div class="ak-canvas-inner" data-canvas-inner>
+      <slot />
+    </div>
+  </div>
+  <figcaption>{caption}</figcaption>
+  {summary && <p id={`${id}-sum`} class="sr-only">{summary}</p>}
+</figure>
+
+<style>
+  .ak-canvas {
+    margin-block: 1.5rem 0;
+    container-type: inline-size;
+  }
+  .ak-canvas-frame {
+    position: relative;
+    overflow: auto;
+    border: 1px solid transparent;
+    border-radius: var(--ak-radius-frame);
+    background-color: var(--ak-diagram-canvas);
+    background-image:
+      linear-gradient(rgb(173 184 224 / 0.07) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(173 184 224 / 0.07) 1px, transparent 1px);
+    background-size: 68px 62px;
+    padding: 3.75rem 1.5rem 1.375rem;
+    box-shadow: var(--ak-shadow-frame);
+    color: #ffffff;
+  }
+  :global(:root[data-theme="dark"]) .ak-canvas-frame {
+    border-color: var(--ak-gray-5);
+    box-shadow: none;
+  }
+  @container (max-width: 37.5rem) {
+    .ak-canvas-frame {
+      padding: 3.5rem 0.875rem 1.125rem;
+    }
+  }
+  .ak-canvas-bar {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border: 1px solid rgb(173 184 224 / 0.2);
+    border-radius: 10px;
+    background: rgb(17 24 49 / 0.9);
+    padding: 2px;
+  }
+  .ak-canvas-bar[hidden] {
+    display: none;
+  }
+  .ak-canvas-bar button {
+    display: grid;
+    min-width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border: 0;
+    border-radius: var(--ak-radius-md);
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .ak-canvas-bar .ak-canvas-fit {
+    padding: 0 0.625rem;
+    font-size: 0.75rem;
+  }
+  .ak-canvas-bar button:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .ak-canvas-bar button:focus-visible {
+    outline: 2px solid var(--ak-focus-ring);
+    outline-offset: 1px;
+  }
+  .ak-canvas-bar output {
+    min-width: 2.75rem;
+    text-align: center;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    color: rgb(255 255 255 / 0.8);
+    font-variant-numeric: tabular-nums;
+  }
+  figcaption {
+    margin-top: 0.625rem;
+    font-size: 0.8125rem;
+    color: var(--ak-gray-3);
+  }
+</style>
+
+<script>
+  const MIN = 0.5;
+  const MAX = 2;
+  for (const figure of document.querySelectorAll<HTMLElement>(".ak-canvas")) {
+    const bar = figure.querySelector<HTMLElement>("[data-canvas-bar]");
+    const inner = figure.querySelector<HTMLElement>("[data-canvas-inner]");
+    const level = figure.querySelector<HTMLElement>("[data-z-level]");
+    if (!bar || !inner || bar.dataset.wired) continue;
+    bar.dataset.wired = "true";
+    bar.hidden = false; // zoom needs JS; without it the bar stays hidden
+    let zoom = 1;
+    const apply = (): void => {
+      inner.style.zoom = zoom === 1 ? "" : String(zoom);
+      if (level) level.textContent = `${Math.round(zoom * 100)}%`;
+    };
+    for (const btn of bar.querySelectorAll<HTMLButtonElement>("[data-z]")) {
+      btn.addEventListener("click", () => {
+        const z = btn.dataset.z;
+        if (z === "fit") zoom = 1;
+        else {
+          const next = z === "in" ? zoom * 1.25 : zoom * 0.8;
+          zoom = Math.abs(next - 1) < 0.01 ? 1 : Math.min(MAX, Math.max(MIN, next));
+        }
+        apply();
+      });
+    }
+  }
+</script>

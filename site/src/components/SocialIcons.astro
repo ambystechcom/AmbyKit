@@ -1,0 +1,39 @@
+---
+// Starlight SocialIcons override (spec 041, US-2): each social link is a labelled pill
+// (icon + label), as in the canvas header.
+import config from "virtual:starlight/user-config";
+import { Icon } from "@astrojs/starlight/components";
+
+const links = config.social || [];
+---
+
+{
+  links.map(({ label, href, icon }) => (
+    <a href={href} rel="me" class="ak-social">
+      <Icon name={icon} size="1rem" />
+      <span>{label}</span>
+    </a>
+  ))
+}
+
+<style>
+  .ak-social {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px solid var(--ak-gray-5);
+    border-radius: var(--ak-radius-pill);
+    background: var(--ak-bg);
+    padding: 0 1rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--ak-white);
+    text-decoration: none;
+    transition: border-color 150ms;
+  }
+  .ak-social:hover {
+    border-color: var(--ak-gray-4);
+    color: var(--ak-white);
+  }
+</style>

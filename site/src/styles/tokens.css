@@ -1,63 +1,140 @@
-/* ambystech design tokens → CSS custom properties.
-   Transcribed from specs/007-documentation-site/design-tokens.json (the binding source).
+/* Ambystech Design System tokens → CSS custom properties.
+   Transcribed from specs/041-site-redesign/design-tokens.json (the binding source; supersedes 007's).
    Primitives are mode-independent; semantic tokens swap by [data-theme]. */
 
 :root {
-  /* -- primitive palette -- */
-  --ak-magenta-400: #f65fbb;
-  --ak-magenta-500: #ee1199;
-  --ak-magenta-700: #b10c72;
-  --ak-blue-500: #3c69e7;
-  --ak-orchid-400: #b45fdd;
-  --ak-orchid-500: #9932cc;
-  --ak-sky-500: #00ccff;
-  --ak-sky-700: #0785a6;
-  --ak-deep-900: #040d14;
-  --ak-deep-800: #0b1620;
-  --ak-deep-700: #16232f;
-  --ak-white: #ffffff;
-  --ak-slate-50: #f7f9fb;
-  --ak-slate-100: #e9eef2;
-  --ak-slate-300: #c3cdd6;
-  --ak-slate-500: #6b7b88;
-  --ak-slate-700: #33414d;
-  --ak-slate-900: #101820;
+  /* -- gradients (mode-independent) -- */
+  --ak-gradient-cta: linear-gradient(90deg, #e0078a, #d4129a); /* DS cta #f00a92→#ee14a3, darkened so white text passes AA (≥4.6:1) */
+  --ak-gradient-title: linear-gradient(90deg, #ee168f, #b42bf0 55%, #4a69ff);
+  --ak-tile-fuchsia: linear-gradient(135deg, #f20c95, #c23cf0, #675fff);
+  --ak-tile-purple: linear-gradient(135deg, #6f5bff, #914cf4, #c139e9);
+  --ak-tile-blue: linear-gradient(135deg, #27b7ff, #4f72ff, #7459ff);
+  --ak-node-core: linear-gradient(135deg, #4361e8, #7257e9);
+  --ak-node-once: linear-gradient(135deg, #b83bc4, #8c55ef);
+  --ak-node-source: linear-gradient(135deg, #d4087f, #7b55ff);
+  --ak-node-outcome: linear-gradient(135deg, #1a7ab0, #4062e0);
+  /* Node gradients: DS start/end stops darkened so white text passes AA (every stop ≥ 4.5:1). */
+  /* Solid stand-ins for the node gradients where a gradient can't be used (Mermaid fills). */
+  --ak-node-core-solid: #5f63f0;
+  --ak-node-once-solid: #9a3fd0;
 
-  /* -- signature gradient -- */
-  --ak-gradient-signature: linear-gradient(90deg, #ee1199 0%, #9932cc 50%, #00ccff 100%);
-  --ak-gradient-signature-diagonal: linear-gradient(135deg, #ee1199 0%, #9932cc 50%, #00ccff 100%);
+  /* -- shadows -- */
+  --ak-shadow-cta: 0 10px 24px rgba(242, 12, 149, 0.22);
+  --ak-shadow-cta-hover: 0 14px 30px rgba(242, 12, 149, 0.28);
+  --ak-shadow-frame: 0 28px 75px rgba(28, 38, 77, 0.16);
+  --ak-shadow-tile: 0 8px 18px rgba(79, 104, 211, 0.22);
+  --ak-shadow-thumb: 0 4px 12px rgba(17, 24, 49, 0.18);
 
-  /* -- semantic brand constants (mode-independent) -- */
-  --ak-brand: var(--ak-magenta-500);
-  --ak-accent-blue: var(--ak-blue-500);
-  --ak-accent-orchid: var(--ak-orchid-500);
-  --ak-accent-sky: var(--ak-sky-500);
-  --ak-focus-ring: var(--ak-sky-500);
+  /* -- radii -- */
+  --ak-radius-sm: 6px;
+  --ak-radius-md: 8px;
+  --ak-radius-lg: 12px;
+  --ak-radius-xl: 14px;
+  --ak-radius-2xl: 16px;
+  --ak-radius-frame: 24px;
+  --ak-radius-pill: 999px;
+
+  /* -- type -- */
+  --ak-font-sans: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ak-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* -- diagram canvas (navy in both themes) -- */
+  --ak-diagram-canvas: #0e152d;
+  --ak-diagram-edge: rgba(173, 184, 224, 0.6);
+  --ak-focus-ring: #3675f5;
 }
 
-/* -- semantic: dark (default; brand lives on Deep) -- */
+/* -- semantic: light (also the no-JS default) -- */
 :root,
-:root[data-theme="dark"] {
-  --ak-surface: var(--ak-deep-900);
-  --ak-surface-elevated: var(--ak-deep-800);
-  --ak-border: var(--ak-deep-700);
-  --ak-text: var(--ak-slate-100);
-  --ak-text-muted: var(--ak-slate-300);
-  --ak-link: var(--ak-magenta-400);
-  --ak-link-hover: var(--ak-sky-500);
-  --ak-code-bg: var(--ak-deep-800);
-  --ak-mermaid-cluster-bg: var(--ak-deep-800);
+:root[data-theme="light"] {
+  --ak-bg: #ffffff;
+  --ak-gray-7: #f7f8fc;
+  --ak-gray-6: #edf0f5;
+  --ak-gray-5: #d6dce8;
+  --ak-gray-4: #8a93a9;
+  --ak-gray-3: #67728e;
+  --ak-gray-2: #29334e;
+  --ak-gray-1: #17213f;
+  --ak-white: #111831;
+  --ak-accent: #c21489;
+  --ak-accent-high: #8f0f65;
+  --ak-accent-low: #fff5fb;
+  --ak-accent-border: #f6c9e3;
+  --ak-code-bg: #f7f8fc;
+  --ak-code-head: #edf0f5;
+  --ak-code-fg: #17213f;
+  --ak-code-comment: #5f6a85;
+  --ak-code-border: #e2e7f0;
+  --ak-btn-fill: var(--ak-gradient-cta);
+  --ak-btn-text: #ffffff;
+  --ak-thumb-bg: #17213f;
+  --ak-thumb-fg: #ffffff;
+  --ak-bubble-bg: #f3f0ff;
+  --ak-bubble-fg: #6c52ff;
+  --ak-hero-wash:
+    radial-gradient(ellipse 45% 60% at 10% 20%, rgba(242, 12, 149, 0.09), transparent 70%),
+    radial-gradient(ellipse 50% 60% at 92% 40%, rgba(75, 114, 255, 0.1), transparent 70%),
+    linear-gradient(135deg, #fbfbff, #f5f7ff 55%, #fff7fc);
+  /* asides: fill / border / title */
+  --ak-note-bg: #f3f6ff; --ak-note-bd: #3675f5; --ak-note-fg: #2f5fd4;
+  --ak-tip-bg: #f6f3ff; --ak-tip-bd: #7756ee; --ak-tip-fg: #6a3fcf;
+  --ak-caution-bg: #fff8ec; --ak-caution-bd: #d98a00; --ak-caution-fg: #8a5200;
+  --ak-danger-bg: #fff3f4; --ak-danger-bd: #e0364b; --ak-danger-fg: #b4223a;
+  --ak-success-bg: #effaf3; --ak-success-bd: #1f9d55; --ak-success-fg: #16743f;
+  --ak-ins: #e8f7ee;
+  --ak-del: #fdecee;
 }
 
-/* -- semantic: light -- */
-:root[data-theme="light"] {
-  --ak-surface: var(--ak-white);
-  --ak-surface-elevated: var(--ak-slate-50);
-  --ak-border: var(--ak-slate-100);
-  --ak-text: var(--ak-slate-900);
-  --ak-text-muted: var(--ak-slate-500);
-  --ak-link: var(--ak-magenta-700);
-  --ak-link-hover: var(--ak-orchid-500);
-  --ak-code-bg: var(--ak-slate-50);
-  --ak-mermaid-cluster-bg: var(--ak-slate-50);
+/* -- semantic: dark -- */
+:root[data-theme="dark"] {
+  --ak-bg: #0e152d;
+  --ak-gray-7: #141c38;
+  --ak-gray-6: #1b2546;
+  --ak-gray-5: #2b3659;
+  --ak-gray-4: #6d7790;
+  --ak-gray-3: #a3abc0;
+  --ak-gray-2: #c9cfdd;
+  --ak-gray-1: #e6e9f1;
+  --ak-white: #ffffff;
+  --ak-accent: #ff4db7;
+  --ak-accent-high: #ffc2e4;
+  --ak-accent-low: #3a1131;
+  --ak-accent-border: #6e1d55;
+  --ak-code-bg: #0a1024;
+  --ak-code-head: #141c38;
+  --ak-code-fg: #e6e9f1;
+  --ak-code-comment: #8c95ad;
+  --ak-code-border: #2b3659;
+  --ak-btn-fill: #ff4db7;
+  --ak-btn-text: #111831;
+  --ak-thumb-bg: #ffffff;
+  --ak-thumb-fg: #111831;
+  --ak-bubble-bg: rgba(154, 125, 255, 0.16);
+  --ak-bubble-fg: #c9b8ff;
+  --ak-hero-wash:
+    radial-gradient(ellipse 45% 60% at 10% 20%, rgba(255, 77, 183, 0.14), transparent 70%),
+    radial-gradient(ellipse 50% 60% at 92% 40%, rgba(91, 140, 255, 0.16), transparent 70%);
+  --ak-note-bg: #131f47; --ak-note-bd: #5b8cff; --ak-note-fg: #a9c1ff;
+  --ak-tip-bg: #1d1745; --ak-tip-bd: #9a7dff; --ak-tip-fg: #c9b8ff;
+  --ak-caution-bg: #2a2010; --ak-caution-bd: #e2a33a; --ak-caution-fg: #f2c97a;
+  --ak-danger-bg: #2c121b; --ak-danger-bd: #ff5b70; --ak-danger-fg: #ffa6b2;
+  --ak-success-bg: #10261b; --ak-success-bd: #3ecf7e; --ak-success-fg: #8fe5b4;
+  --ak-ins: #10301f;
+  --ak-del: #3a1520;
+}
+
+/* -- legacy aliases: names the existing components cite (Artifacts, Diagram, ToolCards, MadeWithLove) -- */
+:root,
+:root[data-theme="light"],
+:root[data-theme="dark"] {
+  --ak-surface: var(--ak-bg);
+  --ak-surface-elevated: var(--ak-gray-7);
+  --ak-border: var(--ak-gray-5);
+  --ak-text: var(--ak-gray-2);
+  --ak-text-muted: var(--ak-gray-3);
+  --ak-link: var(--ak-accent);
+  --ak-link-hover: var(--ak-accent-high);
+  --ak-brand: var(--ak-accent);
+  --ak-magenta-500: #f20c95;
+  --ak-mermaid-cluster-bg: rgba(255, 255, 255, 0.04);
 }

@@ -1,26 +1,29 @@
 ---
-// Supported-assistant cards for the home page, using the official brand logos in src/assets/tools/.
-// The marks are white / near-white / color, so each sits on a consistent dark tile (works in both
-// themes). Logos loaded as hashed URLs via a glob import.
+// Supported-assistant cards for the home page (spec 041, US-5; canvas AmbyKitHome "Works with your
+// assistant"). LinkCard look plus a logo tile, which Starlight's <LinkCard> has no slot for.
+// Marks are monochrome and take currentColor:
+//   - Simple Icons glyphs (CC0) from the subset icon font built by scripts/build-tool-icons.mjs;
+//   - Antigravity and Codex are not in Simple Icons, so they are inline SVG from Lobe Icons (MIT).
+import "../styles/tool-icons.css";
+
 const href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/cli/compatibility/`;
 
-const files = import.meta.glob("../assets/tools/*.{svg,png}", {
-  eager: true,
-  query: "?url",
-  import: "default",
-});
-const logo = (name: string): string => {
-  const hit = Object.entries(files).find(([path]) => path.endsWith(`/${name}`));
-  return (hit?.[1] as string) ?? "";
-};
-
-const tools = [
-  { name: "Claude Code", file: "claudecode-color.svg" },
-  { name: "GitHub Copilot", file: "github-copilot-light.svg" },
-  { name: "Cursor", file: "cursor-dark.png" },
-  { name: "OpenCode", file: "opencode-dark.svg" },
-  { name: "Antigravity", file: "antigravity-color.svg" },
-  { name: "Codex", file: "codex-color.svg" },
+type Tool = { name: string; desc: string; glyph?: string; path?: string };
+const tools: Tool[] = [
+  { name: "Claude Code", desc: "CLI and VS Code · commands", glyph: "claudecode" },
+  { name: "GitHub Copilot", desc: "VS Code commands · CLI skills", glyph: "githubcopilot" },
+  { name: "Cursor", desc: "Commands · CLI rules-only", glyph: "cursor" },
+  { name: "OpenCode", desc: "Commands", glyph: "opencode" },
+  {
+    name: "Antigravity",
+    desc: "IDE and CLI · skills",
+    path: "M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z",
+  },
+  {
+    name: "Codex",
+    desc: "CLI · skills",
+    path: "M8.086.457a6.105 6.105 0 013.046-.415c1.333.153 2.521.72 3.564 1.7a.117.117 0 00.107.029c1.408-.346 2.762-.224 4.061.366l.063.03.154.076c1.357.703 2.33 1.77 2.918 3.198.278.679.418 1.388.421 2.126a5.655 5.655 0 01-.18 1.631.167.167 0 00.04.155 5.982 5.982 0 011.578 2.891c.385 1.901-.01 3.615-1.183 5.14l-.182.22a6.063 6.063 0 01-2.934 1.851.162.162 0 00-.108.102c-.255.736-.511 1.364-.987 1.992-1.199 1.582-2.962 2.462-4.948 2.451-1.583-.008-2.986-.587-4.21-1.736a.145.145 0 00-.14-.032c-.518.167-1.04.191-1.604.185a5.924 5.924 0 01-2.595-.622 6.058 6.058 0 01-2.146-1.781c-.203-.269-.404-.522-.551-.821a7.74 7.74 0 01-.495-1.283 6.11 6.11 0 01-.017-3.064.166.166 0 00.008-.074.115.115 0 00-.037-.064 5.958 5.958 0 01-1.38-2.202 5.196 5.196 0 01-.333-1.589 6.915 6.915 0 01.188-2.132c.45-1.484 1.309-2.648 2.577-3.493.282-.188.55-.334.802-.438.286-.12.573-.22.861-.304a.129.129 0 00.087-.087A6.016 6.016 0 015.635 2.31C6.315 1.464 7.132.846 8.086.457zm-.804 7.85a.848.848 0 00-1.473.842l1.694 2.965-1.688 2.848a.849.849 0 001.46.864l1.94-3.272a.849.849 0 00.007-.854l-1.94-3.393zm5.446 6.24a.849.849 0 000 1.695h4.848a.849.849 0 000-1.696h-4.848z",
+  },
 ];
 ---
 
@@ -29,10 +32,24 @@ const tools = [
     tools.map((t) => (
       <li>
         <a class="ak-toolcard" href={href}>
-          <span class="ak-toolmark">
-            <img src={logo(t.file)} alt="" loading="lazy" width="40" height="40" />
+          <span class="ak-toolmark" aria-hidden="true">
+            {t.glyph ? (
+              <i class={`ti ti-${t.glyph}`} />
+            ) : (
+              <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" clip-rule="evenodd">
+                <path d={t.path} />
+              </svg>
+            )}
           </span>
-          <span class="ak-toolname">{t.name}</span>
+          <span class="ak-tooltext">
+            <span class="ak-toolname">{t.name}</span>
+            <span class="ak-tooldesc">{t.desc}</span>
+          </span>
+          <span class="ak-toolarrow" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </span>
         </a>
       </li>
     ))
@@ -42,50 +59,86 @@ const tools = [
 <style>
   .ak-tools {
     list-style: none;
-    margin: 1.5rem 0 0;
+    margin: 1.375rem 0 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
-    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  @media (min-width: 45rem) {
+    .ak-tools {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
   .ak-tools li {
     margin: 0;
   }
   .ak-toolcard {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 0.6rem;
-    padding: 1.25rem 1rem;
-    border: 1px solid var(--ak-border);
-    border-radius: 14px;
-    background: var(--ak-surface-elevated);
+    gap: 0.875rem;
+    min-width: 0;
+    border: 1px solid var(--ak-gray-5);
+    border-radius: var(--ak-radius-xl);
+    background: var(--ak-bg);
+    padding: 1rem 1.125rem;
     text-decoration: none;
-    color: var(--ak-text);
-    transition: border-color 0.15s ease, transform 0.15s ease;
+    transition: border-color 150ms, background 150ms;
   }
   .ak-toolcard:hover {
-    border-color: var(--ak-brand);
-    transform: translateY(-2px);
+    border-color: var(--ak-accent);
+    background: var(--ak-accent-low);
   }
-  /* Consistent dark tile so white / color logos all read the same in either theme. */
   .ak-toolmark {
     display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
     place-items: center;
-    width: 3.5rem;
-    height: 3.5rem;
-    border-radius: 12px;
-    background: #0a0f16;
-    border: 1px solid var(--ak-deep-700);
-    padding: 0.6rem;
+    border: 1px solid var(--ak-gray-5);
+    border-radius: var(--ak-radius-lg);
+    background: var(--ak-gray-7);
+    color: var(--ak-white);
+    font-size: 1.375rem;
+    transition: color 150ms, border-color 150ms;
   }
-  .ak-toolmark img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+  .ak-toolmark svg {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .ak-toolcard:hover .ak-toolmark {
+    border-color: var(--ak-accent-border);
+    color: var(--ak-accent);
+  }
+  .ak-tooltext {
+    flex: 1;
+    min-width: 0;
   }
   .ak-toolname {
-    font-weight: 600;
-    text-align: center;
+    display: block;
+    font-size: 1.0625rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--ak-white);
+  }
+  .ak-tooldesc {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 0.875rem;
+    color: var(--ak-gray-3);
+  }
+  .ak-toolarrow {
+    display: grid;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border-radius: var(--ak-radius-pill);
+    background: var(--ak-bubble-bg);
+    color: var(--ak-bubble-fg);
+  }
+  .ak-toolarrow svg {
+    width: 0.875rem;
+    height: 0.875rem;
   }
 </style>

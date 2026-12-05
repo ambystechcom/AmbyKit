@@ -2,6 +2,9 @@
 title: Clarify
 description: Resolve the open [NEEDS CLARIFICATION] markers in a feature spec.
 sidebar:
+  badge:
+    text: "3"
+    variant: default
   order: 3
 phase: clarify
 order: 3
@@ -10,10 +13,7 @@ reads: [specs/NNN-slug/spec.md]
 writes: [specs/NNN-slug/spec.md]
 ---
 
-import PhaseBadge from "../../../components/PhaseBadge.astro";
 import Artifacts from "../../../components/Artifacts.astro";
-
-<PhaseBadge n={3} name="Clarify" />
 
 **Clarify** resolves every open `[NEEDS CLARIFICATION: …]` marker the spec left behind. It asks one
 focused question per marker, then patches only the affected lines in place — token-frugal and

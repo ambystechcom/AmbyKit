@@ -42,7 +42,7 @@ hand-maintained and can silently omit a phase or verb, so they are asserted too:
 | `README.md` | every phase command and every CLI verb (this is what npm renders) |
 | `docs/workflow.md` | every phase command |
 | `docs/cli-reference.md` | every CLI verb |
-| `site/…/workflow/index.mdx` | every phase — in a `LinkCard` href, the Mermaid diagram, and its a11y `summary` |
+| `site/…/workflow/index.mdx` | every phase — in the `<WorkflowMap phases>` list (each entry links `/workflow/<id>/`) and its a11y `summary` (spec 041) |
 | `AGENTS.md` | exactly the real verbs in its `src/cli/` structure-map line |
 
 ## Assertions (each failure is fatal)
@@ -54,8 +54,9 @@ hand-maintained and can silently omit a phase or verb, so they are asserted too:
 - **A5** The compatibility page lists every non-alias `TARGETS` id and its command surface.
 - **A6** `README.md` and `docs/workflow.md` each mention every phase command (`/amby.<id>`).
 - **A7** `README.md` and `docs/cli-reference.md` each mention every CLI verb (`ambykit <verb>`).
-- **A8** The workflow overview page reaches every phase: a `LinkCard` linking `/workflow/<id>/`, plus
-  the phase id in the hand-written Mermaid diagram **and** its `summary` prop.
+- **A8** The workflow overview page reaches every phase: its id in the hand-written `<WorkflowMap>`
+  `phases` list (each entry renders as a card linking `/workflow/<id>/`) **and** in its `summary`
+  prop; the list names no unknown phase. (Spec 041 replaced the Mermaid diagram and `LinkCard`s.)
 - **A9** The `AGENTS.md` `src/cli/` line names exactly the real verbs — a missing verb *or* a
   non-existent one (e.g. a renamed `upgrade`) fails.
 
