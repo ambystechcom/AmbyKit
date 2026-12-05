@@ -205,7 +205,7 @@ install (the manual tasks T044 and T045 of spec 028), with the CLI version recor
 | Runner | Command (prompt on stdin) | Exit behaviour | Reports usage | Status | Version |
 | --- | --- | --- | --- | --- | --- |
 | `claude` | `claude -p --permission-mode acceptEdits --allowedTools Bash(ambykit:*),PowerShell(ambykit:*),Bash(npm test:*),PowerShell(npm test:*),Bash(npx vitest:*),PowerShell(npx vitest:*),Bash(npm run typecheck:*),PowerShell(npm run typecheck:*) --output-format json` | 0 = finished its turn; non-zero, an error result or refused tools with tasks left open = failed | yes | verified | 2.1.332 |
-| `codex` | `codex exec -` | 0 = finished; non-zero = failed | no | unverified | — |
+| `codex` | `codex exec --sandbox workspace-write -c approval_policy="never" -c windows.sandbox="unelevated" --json -` | 0 = finished its turn; non-zero or a `turn.failed` event = failed | yes | verified | 0.174.0 |
 
 The `claude` command was changed after a live check on Windows (claude 2.1.332): plain `claude -p` exited 0 having
 done nothing, because every edit and shell command needs an approval nobody gives headless. `acceptEdits` allows the
@@ -216,6 +216,14 @@ denied. `--output-format json` ends the run with one result object. `ambykit run
 the token ceiling, and an error result, or refused tools with tasks left open, fails the lane even on exit 0. A QA or
 architect job also gets `--add-dir <run directory>`, because it writes its verdict there, outside the lane checkout it
 runs in.
+
+The `codex` command was set after a live check on Windows (codex-cli 0.174.0; `specs/033-stable-run-and-plugin-api/verification/codex-windows.md`). Plain `codex exec -` exited 0 having done nothing:
+its default sandbox is read-only. `--sandbox workspace-write` lets the lane write in its directory (plus each `--add-dir`
+and the temp folders) and nowhere else, and `approval_policy="never"` hands a refused command back to the model instead
+of waiting for a person. `windows.sandbox="unelevated"` is passed because the `elevated` Windows sandbox waited headless
+with no event; the key is read only on Windows. Codex has **no per-command allow list**: a Codex lane may run any command
+inside the sandbox, so `fleet.allowedCommands` is only named in its prompt, and the sandbox is what is enforced. `--json`
+prints one event per line; `ambykit run` reads usage from `turn.completed` and fails the lane on `turn.failed`.
 
 To confirm on a live install, per runner: the non-interactive flag, how the prompt is delivered (stdin, an
 argument or a file), the permission or sandbox flags a headless edit needs, the exit codes, and whether usage

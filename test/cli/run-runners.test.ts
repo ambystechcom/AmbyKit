@@ -10,7 +10,7 @@ const F = "028-ambykit-run";
 describe("ambykit run --runners (feature 028)", () => {
   it("028:FR-007: lists claude and codex with their status and why they are not runnable", async () => {
     const root = gitProject([F]);
-    const r = await runCommand(new RunCommand(), root, [], { runners: true });
+    const r = await runCommand(new RunCommand({ registry: unverifiedRegistry() }), root, [], { runners: true });
     expect(r.code).toBe(0);
     expect(r.out).toContain("claude");
     expect(r.out).toContain("codex");

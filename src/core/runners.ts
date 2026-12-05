@@ -7,7 +7,7 @@
  */
 
 import { satisfies } from "../plugins/semver.js";
-import { parseClaudeResult, type RunnerResult } from "./run-result.js";
+import { parseClaudeResult, parseCodexResult, type RunnerResult } from "./run-result.js";
 
 export interface RunnerJob {
   /** The full prompt text (IDs, `@` references, ownership). */
@@ -112,13 +112,44 @@ export const RUNNERS: RunnerSpec[] = [
     id: "codex",
     label: "Codex",
     executable: "codex",
-    invoke: (job) => ({ exe: "codex", args: ["exec", ...(job.model ? ["--model", job.model] : []), "-"], stdin: job.prompt }),
-    exit: "0 = finished; non-zero = failed",
-    reportsUsage: false,
-    verified: false,
-    toVerify: "exec subcommand, prompt on stdin, sandbox and approval flags for edits, exit codes, usage output",
+    invoke: (job) => ({ exe: "codex", args: codexArgs(job), stdin: job.prompt }),
+    exit: "0 = finished its turn; non-zero or a `turn.failed` event = failed",
+    reportsUsage: true,
+    readResult: parseCodexResult,
+    // 033 T064: live check on Windows (specs/033-stable-run-and-plugin-api/verification/codex-windows.md).
+    verified: true,
+    verifiedVersion: "0.174.0",
+    verifiedOn: ["win32"],
+    verifiedRange: ">=0.174.0 <1.0.0",
+    toVerify: "the sandbox lets a lane write its files and run `ambykit activity` and nothing outside it, the JSON events' usage and failure, a failed turn's exit code",
   },
 ];
+
+/**
+ * The Codex command (033 T064, live check on Windows, codex-cli 0.174.0). Plain `codex exec -` exits 0 having done nothing: its
+ * default sandbox is read-only and every write or command asks for an approval nobody can give headless. `workspace-write`
+ * lets the lane write inside its directory (plus each `--add-dir`, and the temp folders) and nowhere else; `approval_policy=
+ * "never"` returns a refused command to the model instead of waiting. On Windows the `elevated` sandbox (a common saved
+ * setting) waited headless with no event for over ten minutes, so the restricted-token `unelevated` sandbox is used; it
+ * denied a write outside the lane in the check. The key is read only on Windows, so passing it everywhere keeps one command
+ * (and one row in the matrix). There is no per-command allow list: `fleet.allowedCommands` is named in the prompt, and the
+ * sandbox is what is enforced. `--json` ends the turn with `turn.completed` (usage) or `turn.failed`.
+ */
+export function codexArgs(job: RunnerJob): string[] {
+  return [
+    "exec",
+    "--sandbox",
+    "workspace-write",
+    "-c",
+    'approval_policy="never"',
+    "-c",
+    'windows.sandbox="unelevated"',
+    "--json",
+    ...(job.addDirs ?? []).flatMap((d) => ["--add-dir", d]),
+    ...(job.model ? ["--model", job.model] : []),
+    "-",
+  ];
+}
 
 export function runnerFor(id: string): RunnerSpec | undefined {
   return RUNNERS.find((r) => r.id === id);

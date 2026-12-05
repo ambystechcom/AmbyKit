@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLAUDE_ALLOWED_TOOLS, RUNNERS, claudeAllowedTools, listRunners, runnable, runnerFor, type RunnerSpec } from "../../src/core/runners.js";
+import { CLAUDE_ALLOWED_TOOLS, RUNNERS, claudeAllowedTools, codexArgs, listRunners, runnable, runnerFor, type RunnerSpec } from "../../src/core/runners.js";
 
 // A verified test runner with no platform or version restriction, so it is runnable on every OS the suite runs on.
 const { verifiedOn: _on, verifiedRange: _range, ...base } = RUNNERS[0]!;
@@ -29,11 +29,23 @@ describe("headless runner registry (feature 028)", () => {
         expect(runnable(r.id, { platform }).ok).toBe(r.verifiedOn!.includes(platform));
       }
     }
-    expect(RUNNERS.find((r) => r.id === "codex")!.verified).toBe(false);
+  });
+
+  it("033:FR-004: the codex command writes only inside the lane, never waits for an approval, and ends with JSON events", () => {
+    const args = codexArgs({ prompt: "p", promptFile: "f", addDirs: ["/run/dir"], model: "m" });
+    expect(args.slice(0, 3)).toEqual(["exec", "--sandbox", "workspace-write"]);
+    expect(args).toContain('approval_policy="never"');
+    expect(args).toContain('windows.sandbox="unelevated"');
+    expect(args).toContain("--json");
+    expect(args.join(" ")).toContain("--add-dir /run/dir");
+    expect(args.join(" ")).toContain("--model m");
+    expect(args.at(-1)).toBe("-");
+    expect(args).not.toContain("--dangerously-bypass-approvals-and-sandbox");
   });
 
   it("028:FR-006: a refusal names the runner and what is still to confirm", () => {
-    const can = runnable("codex");
+    const unverified = RUNNERS.map((r) => ({ ...r, verified: false }));
+    const can = runnable("codex", unverified);
     expect(can.ok).toBe(false);
     if (!can.ok) {
       expect(can.reason).toContain("Codex");
