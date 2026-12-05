@@ -1,0 +1,110 @@
+{
+  "$schema": "https://ambystech.dev/schemas/design-tokens.json",
+  "$note": "Ambystech Design System tokens for the AmbyKit docs site (feature 041). Transcribed from the Ambystech Canvas, page 22 (AmbyKitDocs / AmbyKitHome / KitComponents palettes `T.light` / `T.dark`). Supersedes specs/007-documentation-site/design-tokens.json. Mode-aware tokens carry {light,dark} pairs; components cite semantic/component names, never raw values.",
+  "primitive": {
+    "color": {
+      "white": "#FFFFFF",
+      "ink-950": "#111831",
+      "navy-900": "#17213F",
+      "navy-800": "#29334E",
+      "muted-500": "#67728E",
+      "muted-300": "#8A93A9",
+      "line-300": "#D6DCE8",
+      "line-200": "#E2E7F0",
+      "line-100": "#EDF0F5",
+      "surface-50": "#F7F8FC",
+      "canvas-900": "#0E152D",
+      "canvas-850": "#141C38",
+      "canvas-800": "#1B2546",
+      "canvas-700": "#2B3659",
+      "canvas-950": "#0A1024",
+      "dark-muted-450": "#6D7790",
+      "dark-muted-300": "#A3ABC0",
+      "dark-text-200": "#C9CFDD",
+      "dark-text-100": "#E6E9F1",
+      "fuchsia-text": "#C21489",
+      "fuchsia-deep": "#8F0F65",
+      "pink-50": "#FFF5FB",
+      "pink-200": "#F6C9E3",
+      "pink-on-dark": "#FF4DB7",
+      "pink-on-dark-high": "#FFC2E4",
+      "pink-dark-low": "#3A1131",
+      "pink-dark-border": "#6E1D55",
+      "violet-500": "#6C52FF",
+      "violet-50": "#F3F0FF"
+    },
+    "gradient": {
+      "cta": "linear-gradient(90deg, #E0078A, #D4129A)",
+      "$cta-note": "DS CTA is #F00A92→#EE14A3; darkened here because white 15px button text on it is 4.07:1 (fails AA). This pair is ≥4.6:1.",
+      "title": "linear-gradient(90deg, #EE168F, #B42BF0 55%, #4A69FF)",
+      "tile-fuchsia": "linear-gradient(135deg, #F20C95, #C23CF0, #675FFF)",
+      "tile-purple": "linear-gradient(135deg, #6F5BFF, #914CF4, #C139E9)",
+      "tile-blue": "linear-gradient(135deg, #27B7FF, #4F72FF, #7459FF)",
+      "node-core": "linear-gradient(135deg, #4361E8, #7257E9)",
+      "node-once": "linear-gradient(135deg, #B83BC4, #8C55EF)",
+      "node-source": "linear-gradient(135deg, #D4087F, #7B55FF)",
+      "node-outcome": "linear-gradient(135deg, #1A7AB0, #4062E0)",
+      "$node-note": "Node gradients darken the DS start stops (#4F6DF6, #D44BD7, #F20C95, #1C9FD8) so white text passes AA at every stop.",
+      "hero-wash-light": "radial-gradient(ellipse 45% 60% at 10% 20%, rgba(242,12,149,.09), transparent 70%), radial-gradient(ellipse 50% 60% at 92% 40%, rgba(75,114,255,.10), transparent 70%), linear-gradient(135deg, #FBFBFF, #F5F7FF 55%, #FFF7FC)",
+      "hero-wash-dark": "radial-gradient(ellipse 45% 60% at 10% 20%, rgba(255,77,183,.14), transparent 70%), radial-gradient(ellipse 50% 60% at 92% 40%, rgba(91,140,255,.16), transparent 70%)"
+    },
+    "radius": { "sm": "6px", "md": "8px", "lg": "12px", "xl": "14px", "2xl": "16px", "frame": "24px", "pill": "999px" },
+    "shadow": {
+      "cta": "0 10px 24px rgba(242,12,149,.22)",
+      "cta-hover": "0 14px 30px rgba(242,12,149,.28)",
+      "frame": "0 28px 75px rgba(28,38,77,.16)",
+      "tile": "0 8px 18px rgba(79,104,211,.22)",
+      "thumb": "0 4px 12px rgba(17,24,49,.18)"
+    },
+    "font": {
+      "sans": "\"Inter Variable\", Inter, ui-sans-serif, system-ui, sans-serif",
+      "mono": "ui-monospace, SFMono-Regular, Menlo, Consolas, \"Liberation Mono\", monospace",
+      "body": "16px/1.75",
+      "h1": "44px/1.05 760 -0.045em",
+      "h2": "28px/1.2 750 -0.035em",
+      "h3": "20px/1.3 700 -0.02em",
+      "hero": "78px/0.97 780 -0.056em",
+      "hero-narrow": "52px"
+    }
+  },
+  "semantic": {
+    "color": {
+      "bg": { "light": "{primitive.color.white}", "dark": "{primitive.color.canvas-900}" },
+      "gray-7": { "light": "{primitive.color.surface-50}", "dark": "{primitive.color.canvas-850}" },
+      "gray-6": { "light": "{primitive.color.line-100}", "dark": "{primitive.color.canvas-800}" },
+      "gray-5": { "light": "{primitive.color.line-300}", "dark": "{primitive.color.canvas-700}" },
+      "gray-4": { "light": "{primitive.color.muted-300}", "dark": "{primitive.color.dark-muted-450}" },
+      "gray-3": { "light": "{primitive.color.muted-500}", "dark": "{primitive.color.dark-muted-300}" },
+      "gray-2": { "light": "{primitive.color.navy-800}", "dark": "{primitive.color.dark-text-200}" },
+      "gray-1": { "light": "{primitive.color.navy-900}", "dark": "{primitive.color.dark-text-100}" },
+      "white": { "light": "{primitive.color.ink-950}", "dark": "{primitive.color.white}" },
+      "accent": { "light": "{primitive.color.fuchsia-text}", "dark": "{primitive.color.pink-on-dark}" },
+      "accent-high": { "light": "{primitive.color.fuchsia-deep}", "dark": "{primitive.color.pink-on-dark-high}" },
+      "accent-low": { "light": "{primitive.color.pink-50}", "dark": "{primitive.color.pink-dark-low}" },
+      "accent-border": { "light": "{primitive.color.pink-200}", "dark": "{primitive.color.pink-dark-border}" },
+      "code-bg": { "light": "{primitive.color.surface-50}", "dark": "{primitive.color.canvas-950}" },
+      "code-head": { "light": "{primitive.color.line-100}", "dark": "{primitive.color.canvas-850}" },
+      "code-fg": { "light": "{primitive.color.navy-900}", "dark": "{primitive.color.dark-text-100}" },
+      "code-comment": { "light": "#5F6A85", "dark": "#8C95AD" },
+      "code-border": { "light": "{primitive.color.line-200}", "dark": "{primitive.color.canvas-700}" },
+      "diagram-canvas": "{primitive.color.canvas-900}"
+    },
+    "aside": {
+      "note": { "light": ["#F3F6FF", "#3675F5", "#2F5FD4"], "dark": ["#131F47", "#5B8CFF", "#A9C1FF"] },
+      "tip": { "light": ["#F6F3FF", "#7756EE", "#6A3FCF"], "dark": ["#1D1745", "#9A7DFF", "#C9B8FF"] },
+      "caution": { "light": ["#FFF8EC", "#D98A00", "#8A5200"], "dark": ["#2A2010", "#E2A33A", "#F2C97A"] },
+      "danger": { "light": ["#FFF3F4", "#E0364B", "#B4223A"], "dark": ["#2C121B", "#FF5B70", "#FFA6B2"] },
+      "success": { "light": ["#EFFAF3", "#1F9D55", "#16743F"], "dark": ["#10261B", "#3ECF7E", "#8FE5B4"] },
+      "$note": "[fill, border, title] per aside kind"
+    },
+    "diff": { "ins": { "light": "#E8F7EE", "dark": "#10301F" }, "del": { "light": "#FDECEE", "dark": "#3A1520" } }
+  },
+  "component": {
+    "button-primary": { "bg": { "light": "{primitive.gradient.cta}", "dark": "{primitive.color.pink-on-dark}" }, "fg": { "light": "{primitive.color.white}", "dark": "{primitive.color.ink-950}" }, "radius": "{primitive.radius.pill}", "shadow": "{primitive.shadow.cta}" },
+    "button-secondary": { "bg": "{semantic.color.bg}", "border": "{semantic.color.gray-5}", "fg": "{semantic.color.white}", "radius": "{primitive.radius.pill}" },
+    "theme-thumb": { "bg": { "light": "{primitive.color.navy-900}", "dark": "{primitive.color.white}" }, "fg": { "light": "{primitive.color.white}", "dark": "{primitive.color.ink-950}" } },
+    "arrow-bubble": { "bg": { "light": "{primitive.color.violet-50}", "dark": "rgba(154,125,255,.16)" }, "fg": { "light": "{primitive.color.violet-500}", "dark": "#C9B8FF" } },
+    "tool-tile": { "bg": "{semantic.color.gray-7}", "border": "{semantic.color.gray-5}", "fg": "{semantic.color.white}", "fg-hover": "{semantic.color.accent}", "radius": "{primitive.radius.lg}", "size": "44px" },
+    "diagram-frame": { "bg": "{semantic.color.diagram-canvas}", "radius": "{primitive.radius.frame}", "shadow": "{primitive.shadow.frame}" }
+  }
+}

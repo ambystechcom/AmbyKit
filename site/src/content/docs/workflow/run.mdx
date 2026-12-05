@@ -2,6 +2,9 @@
 title: Run
 description: Run a feature's tasks as a team — workers build, QA and architect review, state kept in files, resumable.
 sidebar:
+  badge:
+    text: "13"
+    variant: default
   order: 13
 phase: run
 order: 13
@@ -10,10 +13,7 @@ reads: [specs/<feature>/spec.md, specs/<feature>/plan.md, specs/<feature>/tasks.
 writes: [specs/<feature>/tasks.md, .amby/fleet/<run>/]
 ---
 
-import PhaseBadge from "../../../components/PhaseBadge.astro";
 import Artifacts from "../../../components/Artifacts.astro";
-
-<PhaseBadge n={13} name="Run" />
 
 **Run** works a feature through its tasks as a team. The assistant you call it from is the **lead**: it
 starts workers, gives each only its task IDs, file ownership and the artifacts it needs by reference, then

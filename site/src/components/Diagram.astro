@@ -1,10 +1,10 @@
 ---
-// Mermaid diagram (US-3). Renders client-side, themed from the ambystech CSS vars, and re-renders on
-// the light/dark toggle (FR-007). The text `summary` stays in the DOM as the caption and as the
+// Mermaid diagram (007 US-3; restyled in 041 US-4). Renders client-side on the navy diagram canvas,
+// themed from the Ambystech tokens, and re-renders on the light/dark toggle. The text `summary` stays in the DOM as the caption and as the
 // render container's initial content, so it survives no-JS and render failures (edge cases).
 //
 // Diagrams render at their natural size (see `useMaxWidth: false` below) and scroll horizontally
-// when they overflow. "Expand" opens the same diagram in a full-screen dialog with zoom, because a
+// when they overflow. The in-frame zoom bar scales them in place; "Expand" opens the same diagram in a full-screen dialog with zoom, because a
 // wide left-to-right flow is hard to read inside a documentation column.
 interface Props {
   code: string;
@@ -21,9 +21,14 @@ const { code, caption, summary, size = "fit" } = Astro.props;
     <div class="ak-diagram-render" data-mermaid={code}>
       <p class="ak-diagram-fallback">{summary}</p>
     </div>
-    <button type="button" class="ak-diagram-expand" data-expand hidden>
-      Expand
-    </button>
+    <div class="ak-diagram-bar" data-bar hidden>
+      <div class="ak-diagram-inline-zoom" role="group" aria-label="Zoom">
+        <button type="button" data-inline-zoom="out" aria-label="Zoom out">&minus;</button>
+        <output data-inline-level>100%</output>
+        <button type="button" data-inline-zoom="in" aria-label="Zoom in">+</button>
+      </div>
+      <button type="button" class="ak-diagram-expand" data-expand>Expand</button>
+    </div>
   </div>
   <figcaption>{caption}</figcaption>
 
@@ -143,6 +148,41 @@ const { code, caption, summary, size = "fit" } = Astro.props;
     }
   }
 
+  /** In-frame zoom (canvas "zoom bar"): scales the rendered SVG; the frame scrolls when it overflows.
+      Re-applied after every render, since a theme toggle replaces the SVG. */
+  function wireInlineZoom(figure: HTMLElement): void {
+    const render = figure.querySelector<HTMLElement>(".ak-diagram-render");
+    const level = figure.querySelector<HTMLElement>("[data-inline-level]");
+    if (!render) return;
+    const apply = (): void => {
+      const zoom = Number(figure.dataset.zoom ?? "1");
+      const svg = render.querySelector("svg");
+      if (svg) {
+        if (zoom === 1) {
+          svg.style.removeProperty("width");
+          svg.style.removeProperty("max-width");
+        } else {
+          svg.style.width = `${naturalSize(svg).w * zoom}px`;
+          svg.style.maxWidth = "none";
+        }
+      }
+      if (level) level.textContent = `${Math.round(zoom * 100)}%`;
+    };
+    apply();
+    if (figure.dataset.inlineWired) return;
+    figure.dataset.inlineWired = "true";
+    for (const btn of figure.querySelectorAll<HTMLButtonElement>("[data-inline-zoom]")) {
+      btn.addEventListener("click", () => {
+        const zoom = Number(figure.dataset.zoom ?? "1");
+        const next = btn.dataset.inlineZoom === "in" ? zoom * 1.25 : zoom * 0.8;
+        // Snap back to exactly 100% so the natural "fit" sizing returns.
+        const snapped = Math.abs(next - 1) < 0.01 ? 1 : next;
+        figure.dataset.zoom = String(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, snapped)));
+        apply();
+      });
+    }
+  }
+
   async function renderAll(): Promise<void> {
     initMermaid();
     const nodes = document.querySelectorAll<HTMLElement>(".ak-diagram-render");
@@ -155,8 +195,9 @@ const { code, caption, summary, size = "fit" } = Astro.props;
         el.innerHTML = svg;
         const figure = el.closest<HTMLElement>(".ak-diagram");
         if (figure) {
-          // Only offer "Expand" once there is something to expand.
-          figure.querySelector<HTMLButtonElement>("[data-expand]")?.removeAttribute("hidden");
+          // Only offer zoom and "Expand" once there is something to zoom.
+          figure.querySelector<HTMLElement>("[data-bar]")?.removeAttribute("hidden");
+          wireInlineZoom(figure);
           wireDialog(figure);
         }
       } catch {
@@ -185,14 +226,20 @@ const { code, caption, summary, size = "fit" } = Astro.props;
     position: relative;
   }
 
+  /* Navy diagram canvas in both themes (spec 041 US-4; canvas "diagram-frame"). */
   .ak-diagram-render {
     display: flex;
     justify-content: center;
     overflow-x: auto;
-    padding: 1.25rem;
-    border: 1px solid var(--ak-border);
-    border-radius: 12px;
-    background: var(--ak-surface-elevated);
+    padding: 3.75rem 1.5rem 1.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--ak-radius-frame);
+    background: var(--ak-diagram-canvas);
+    box-shadow: var(--ak-shadow-frame);
+  }
+  :global(:root[data-theme="dark"]) .ak-diagram-render {
+    border-color: var(--ak-gray-5);
+    box-shadow: none;
   }
   .ak-diagram-render :global(svg) {
     height: auto;
@@ -209,38 +256,80 @@ const { code, caption, summary, size = "fit" } = Astro.props;
   }
 
   .ak-diagram-fallback {
-    color: var(--ak-text-muted);
+    color: rgb(255 255 255 / 0.8);
     font-style: italic;
     margin: 0;
   }
 
   figcaption {
-    text-align: center;
-    color: var(--ak-text-muted);
-    font-size: 0.85rem;
-    margin-top: 0.5rem;
+    margin-top: 0.625rem;
+    color: var(--ak-gray-3);
+    font-size: 0.8125rem;
   }
 
-  /* --- Expand affordance --- */
-  .ak-diagram-expand {
+  /* --- In-frame toolbar: zoom bar + Expand --- */
+  .ak-diagram-bar {
     position: absolute;
-    top: 0.5rem;
-    right: 0.5rem;
-    padding: 0.3rem 0.7rem;
+    top: 0.75rem;
+    right: 0.75rem;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  .ak-diagram-bar[hidden] {
+    display: none;
+  }
+  .ak-diagram-inline-zoom {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    border: 1px solid rgb(173 184 224 / 0.2);
+    border-radius: 10px;
+    background: rgb(17 24 49 / 0.9);
+    padding: 2px;
+  }
+  .ak-diagram-inline-zoom output {
+    min-width: 4ch;
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+  .ak-diagram-inline-zoom button {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    place-items: center;
+    border: 0;
+    border-radius: var(--ak-radius-md);
+    background: transparent;
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #ffffff;
+    cursor: pointer;
+  }
+  .ak-diagram-inline-zoom button:hover {
+    background: rgb(255 255 255 / 0.1);
+  }
+  .ak-diagram-expand {
+    height: 2.25rem;
+    padding: 0 0.875rem;
     font: inherit;
     font-size: 0.75rem;
-    letter-spacing: 0.02em;
-    color: var(--ak-text-muted);
-    background: var(--ak-surface);
-    border: 1px solid var(--ak-border);
-    border-radius: 999px;
+    font-weight: 700;
+    color: #ffffff;
+    background: rgb(17 24 49 / 0.9);
+    border: 1px solid rgb(173 184 224 / 0.2);
+    border-radius: 10px;
     cursor: pointer;
   }
   .ak-diagram-expand:hover {
-    color: var(--ak-text);
-    border-color: var(--ak-brand);
+    border-color: rgb(173 184 224 / 0.5);
   }
-  .ak-diagram-expand:focus-visible {
+  .ak-diagram-bar button:focus-visible {
     outline: 2px solid var(--ak-focus-ring);
     outline-offset: 2px;
   }
@@ -252,10 +341,10 @@ const { code, caption, summary, size = "fit" } = Astro.props;
     max-width: none;
     max-height: none;
     padding: 0;
-    border: 1px solid var(--ak-border);
-    border-radius: 14px;
-    background: var(--ak-surface-elevated);
-    color: var(--ak-text);
+    border: 1px solid var(--ak-gray-5);
+    border-radius: var(--ak-radius-2xl);
+    background: var(--ak-diagram-canvas);
+    color: #ffffff;
     overflow: hidden;
   }
   /* Column layout: the toolbar takes its natural height and the canvas gets the rest. Sizing the
@@ -265,7 +354,7 @@ const { code, caption, summary, size = "fit" } = Astro.props;
     flex-direction: column;
   }
   .ak-diagram-dialog::backdrop {
-    background: rgb(4 13 20 / 0.72);
+    background: rgb(14 21 45 / 0.72);
   }
 
   .ak-diagram-toolbar {

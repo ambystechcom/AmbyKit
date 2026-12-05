@@ -2,6 +2,9 @@
 title: Tasks
 description: Break the plan into an ordered, dependency-aware task checklist.
 sidebar:
+  badge:
+    text: "7"
+    variant: default
   order: 7
 phase: tasks
 order: 7
@@ -10,10 +13,7 @@ reads: [specs/NNN-slug/plan.md, specs/NNN-slug/spec.md, specs/NNN-slug/tests.md]
 writes: [specs/NNN-slug/tasks.md, specs/NNN-slug/tests.md]
 ---
 
-import PhaseBadge from "../../../components/PhaseBadge.astro";
 import Artifacts from "../../../components/Artifacts.astro";
-
-<PhaseBadge n={7} name="Tasks" />
 
 **Tasks** breaks the plan into an ordered checklist grouped **Setup → Foundational → user stories →
 Polish**, gated so no story task starts before Foundational completes. Tasks are ordered by the story

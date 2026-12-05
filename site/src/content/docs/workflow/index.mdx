@@ -6,8 +6,7 @@ sidebar:
   label: Overview
 ---
 
-import { LinkCard, CardGrid } from "@astrojs/starlight/components";
-import Diagram from "../../../components/Diagram.astro";
+import WorkflowMap from "../../../components/WorkflowMap.astro";
 
 AmbyKit moves a feature idea through structured **Spec-Driven Development** phases. Each phase reads
 the artifacts before it and writes the next, so every decision is reviewable before code is written,
@@ -15,49 +14,25 @@ and later phases reference earlier ones by stable ID rather than restating them.
 every feature; the constitution is written once per project, and clarify, revise, analyze,
 converge, review, decide, and run run only when you need them.
 
-<Diagram
-  size="wide"
-  caption="Solid arrows carry an artifact forward and always run. Dotted arrows run only when you need them."
-  summary="The constitution is written once per project and its principles feed every feature. Each feature then runs five phases in sequence, each handing an artifact to the next: specify writes spec.md, design writes ui.md, plan writes plan.md, tasks writes tasks.md, and implement builds against them. Four more phases run only as needed: clarify resolves open questions in the spec, revise grows the spec in place, analyze cross-checks spec, plan, and tasks before you build, and converge checks the code against spec, plan, and tasks after implement, appending gap tasks until the feature converges. and review asks a different role to critique any artifact, returning findings by stable ID, and decide records a durable decision as a numbered ADR that any phase can cite, and run drives implement as a team of workers with QA and architect review."
-  code={`flowchart LR
-  subgraph FEATURE ["every feature"]
-    SPEC(["specify"]) -->|spec.md| DES(["design"])
-    DES -->|ui.md| PLAN(["plan"])
-    PLAN -->|plan.md| TASK(["tasks"])
-    TASK -->|tasks.md| IMPL(["implement"])
-  end
+{/* The phase list is checked by scripts/check-docs-sync.mjs (A8): every phase in src/prompts must
+    appear here as `id: "<phase>"`, and in the summary. Order follows each phase's `order`. */}
 
-  CON["constitution"] -.->|once per project| SPEC
-  CLAR{{"clarify"}} -.->|resolve markers| SPEC
-  REV{{"revise"}} -.->|grow the spec| SPEC
-  ANA{{"analyze"}} -.->|cross-check| TASK
-  IMPL -.->|verify code| CONV{{"converge"}}
-  CONV -.->|gap tasks| TASK
-  REVW{{"review"}} -.->|findings by ID| SPEC
-  DEC{{"decide"}} -.->|ADR-###| SPEC
-  RUN{{"run"}} -.->|team builds tasks| IMPL
-
-  classDef spine stroke-width:2.5px
-  classDef gov stroke-width:2px
-  classDef opt stroke-width:1.5px
-
-  class SPEC,DES,PLAN,TASK,IMPL spine
-  class CON gov
-  class CLAR,REV,ANA,CONV,REVW,DEC,RUN opt`}
+<WorkflowMap
+  caption="Each phase links to its page. Filled phases always run; dashed ones run only when you need them."
+  summary="The constitution is written once per project and its principles feed every feature. Each feature then runs five phases in sequence, each handing an artifact to the next: specify writes spec.md, design writes ui.md, plan writes plan.md, tasks writes tasks.md, and implement builds against them. The other phases run only as needed: clarify resolves open questions in the spec, revise grows the spec in place, analyze cross-checks spec, plan, and tasks before you build, converge checks the code against them after implement and appends gap tasks, review asks a different role to critique any artifact by stable ID, decide records a durable decision as a numbered ADR that any phase can cite, and run drives implement as a team of workers with QA and architect review."
+  phases={[
+    { id: "constitution", label: "Constitution", kind: "once", desc: "Durable, cross-feature principles" },
+    { id: "specify", label: "Specify", kind: "core", desc: "Idea → spec: stories and requirements" },
+    { id: "clarify", label: "Clarify", kind: "opt", desc: "Resolves open questions in the spec" },
+    { id: "revise", label: "Revise", kind: "opt", desc: "Extends an existing spec in place" },
+    { id: "design", label: "Design", kind: "core", desc: "UI, components and design tokens" },
+    { id: "plan", label: "Plan", kind: "core", desc: "The technical approach" },
+    { id: "tasks", label: "Tasks", kind: "core", desc: "Ordered, dependency-aware checklist" },
+    { id: "analyze", label: "Analyze", kind: "opt", desc: "Coverage and consistency check" },
+    { id: "implement", label: "Implement", kind: "core", desc: "Executes the tasks, tracks status" },
+    { id: "converge", label: "Converge", kind: "opt", desc: "Verifies code against the spec, appends gap tasks" },
+    { id: "review", label: "Review", kind: "opt", desc: "Another role critiques an artifact by ID" },
+    { id: "decide", label: "Decide", kind: "opt", desc: "Records a decision as ADR-###, cited by ID" },
+    { id: "run", label: "Run", kind: "opt", desc: "Builds the tasks as a team, with QA and architect review" },
+  ]}
 />
-
-<CardGrid>
-  <LinkCard title="1 · Constitution" href="/workflow/constitution/" description="Durable, cross-feature principles." />
-  <LinkCard title="2 · Specify" href="/workflow/specify/" description="Idea → spec (stories, requirements)." />
-  <LinkCard title="3 · Clarify" href="/workflow/clarify/" description="Resolve open questions in the spec." />
-  <LinkCard title="4 · Revise" href="/workflow/revise/" description="Continue an existing spec, in place." />
-  <LinkCard title="5 · Design" href="/workflow/design/" description="UI, components, and design tokens." />
-  <LinkCard title="6 · Plan" href="/workflow/plan/" description="The technical HOW." />
-  <LinkCard title="7 · Tasks" href="/workflow/tasks/" description="Ordered, dependency-aware checklist." />
-  <LinkCard title="8 · Analyze" href="/workflow/analyze/" description="Coverage + consistency check." />
-  <LinkCard title="9 · Implement" href="/workflow/implement/" description="Execute the tasks, track status." />
-  <LinkCard title="10 · Converge" href="/workflow/converge/" description="Verify code against spec; append gap tasks." />
-  <LinkCard title="11 · Review" href="/workflow/review/" description="Another role critiques an artifact, by ID." />
-  <LinkCard title="12 · Decide" href="/workflow/decide/" description="Record a decision as ADR-###, cited by ID." />
-  <LinkCard title="13 · Run" href="/workflow/run/" description="Build a feature as a team: workers, QA and architect review." />
-</CardGrid>

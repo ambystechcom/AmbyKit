@@ -1,0 +1,115 @@
+---
+// Starlight ThemeSelect override (spec 041, US-2): a light / dark / auto radiogroup in a pill track.
+// Same contract as the stock select: the choice is stored under `starlight-theme` in localStorage
+// ('' = auto), `data-theme` on <html> is set to the resolved scheme, and auto follows the OS live.
+// Starlight's ThemeProvider still sets `data-theme` before first paint, so there is no flash.
+// Rendered twice (header + mobile menu footer); every instance stays in sync.
+const options = [
+  { value: "light", label: "Light", d: "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" },
+  { value: "dark", label: "Dark", d: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" },
+  { value: "auto", label: "Auto (system)", d: "M3 5h18v11H3zM8 20h8M12 16v4" },
+];
+---
+
+<ak-theme-select>
+  <div role="radiogroup" aria-label="Theme" class="ak-seg">
+    {
+      options.map((o) => (
+        <button
+          type="button"
+          role="radio"
+          aria-checked={o.value === "light" ? "true" : "false"}
+          tabindex={o.value === "light" ? "0" : "-1"}
+          aria-label={o.label}
+          title={o.label}
+          data-value={o.value}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d={o.d} />
+          </svg>
+        </button>
+      ))
+    }
+  </div>
+</ak-theme-select>
+
+<style>
+  ak-theme-select {
+    display: inline-flex;
+  }
+  .ak-seg {
+    display: inline-flex;
+    gap: 2px;
+    border: 1px solid var(--ak-gray-5);
+    border-radius: var(--ak-radius-pill);
+    background: var(--ak-gray-7);
+    padding: 3px;
+  }
+  button {
+    display: grid;
+    width: 2.125rem;
+    height: 2.125rem;
+    place-items: center;
+    border: 0;
+    border-radius: var(--ak-radius-pill);
+    background: transparent;
+    color: var(--ak-gray-3);
+    cursor: pointer;
+    transition: background 150ms, color 150ms;
+  }
+  button:hover {
+    color: var(--ak-white);
+  }
+  button[aria-checked="true"] {
+    background: var(--ak-thumb-bg);
+    color: var(--ak-thumb-fg);
+    box-shadow: var(--ak-shadow-thumb);
+  }
+</style>
+
+<script>
+  type Theme = "auto" | "dark" | "light";
+  const storageKey = "starlight-theme";
+  // Light is the default: nothing saved means light; "auto" is saved explicitly (see ThemeProvider.astro).
+  const parse = (t: unknown): Theme => (t === "dark" || t === "auto" ? t : "light");
+  const load = (): Theme =>
+    parse(typeof localStorage !== "undefined" && localStorage.getItem(storageKey));
+  const preferred = (): "light" | "dark" =>
+    matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+
+  function apply(theme: Theme): void {
+    document.documentElement.dataset.theme = theme === "auto" ? preferred() : theme;
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(storageKey, theme);
+    }
+    document.querySelectorAll<HTMLButtonElement>("ak-theme-select [role='radio']").forEach((b) => {
+      const on = b.dataset.value === theme;
+      b.setAttribute("aria-checked", String(on));
+      b.tabIndex = on ? 0 : -1;
+    });
+  }
+
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+    if (load() === "auto") apply("auto");
+  });
+
+  class AkThemeSelect extends HTMLElement {
+    connectedCallback(): void {
+      apply(load());
+      const radios = [...this.querySelectorAll<HTMLButtonElement>("[role='radio']")];
+      radios.forEach((b, i) => {
+        b.addEventListener("click", () => apply(parse(b.dataset.value)));
+        // Radiogroup keyboard pattern: arrows move and select.
+        b.addEventListener("keydown", (e) => {
+          const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+          if (!step) return;
+          e.preventDefault();
+          const next = radios[(i + step + radios.length) % radios.length];
+          apply(parse(next.dataset.value));
+          next.focus();
+        });
+      });
+    }
+  }
+  if (!customElements.get("ak-theme-select")) customElements.define("ak-theme-select", AkThemeSelect);
+</script>

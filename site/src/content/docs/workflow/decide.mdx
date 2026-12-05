@@ -2,6 +2,9 @@
 title: Decide
 description: Record a decision as a numbered record — cited by ID, supersedable, checked by analyze.
 sidebar:
+  badge:
+    text: "12"
+    variant: default
   order: 12
 phase: decide
 order: 12
@@ -10,10 +13,7 @@ reads: [.amby/decisions/README.md, .amby/templates/adr.md, .amby/constitution.md
 writes: [.amby/decisions/ADR-###.md, .amby/decisions/README.md]
 ---
 
-import PhaseBadge from "../../../components/PhaseBadge.astro";
 import Artifacts from "../../../components/Artifacts.astro";
-
-<PhaseBadge n={12} name="Decide" />
 
 **Decide** writes down a decision that outlives one feature: what was decided, why, and what was
 rejected. Each one is a small record, `.amby/decisions/ADR-###.md`, so any later phase can cite it as

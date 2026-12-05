@@ -1,41 +1,81 @@
-/* Map ambystech tokens onto Starlight's design variables so the whole theme is branded.
-   (Starlight drives links, active nav, and surfaces from these --sl-* variables.) */
+/* Map the Ambystech tokens onto Starlight's design variables, so every stock component is themed
+   (spec 041, ui.md US-1). Starlight's gray scale runs from --sl-color-white (strongest text) to
+   --sl-color-gray-7 (faintest surface) in both modes — the canvas palette uses the same scale. */
 
-:root {
-  --sl-color-accent: var(--ak-brand);
-  --sl-color-accent-high: var(--ak-magenta-400);
-  --sl-color-accent-low: color-mix(in srgb, var(--ak-brand) 22%, transparent);
-  --sl-color-text-accent: var(--ak-link);
-}
+@import "@fontsource-variable/inter";
 
 :root,
+:root[data-theme="light"],
 :root[data-theme="dark"] {
-  --sl-color-bg: var(--ak-deep-900);
-  --sl-color-bg-nav: var(--ak-deep-900);
-  --sl-color-bg-sidebar: var(--ak-deep-800);
-  --sl-color-bg-inline-code: var(--ak-deep-800);
-  --sl-color-hairline: var(--ak-deep-700);
-  --sl-color-hairline-light: var(--ak-deep-700);
-  --sl-color-text: var(--ak-slate-100);
-  --sl-color-gray-1: var(--ak-slate-100);
-  --sl-color-gray-2: var(--ak-slate-300);
+  --sl-color-accent-low: var(--ak-accent-low);
+  --sl-color-accent: var(--ak-accent);
+  --sl-color-accent-high: var(--ak-accent-high);
+  --sl-color-white: var(--ak-white);
+  --sl-color-gray-1: var(--ak-gray-1);
+  --sl-color-gray-2: var(--ak-gray-2);
+  --sl-color-gray-3: var(--ak-gray-3);
+  --sl-color-gray-4: var(--ak-gray-4);
+  --sl-color-gray-5: var(--ak-gray-5);
+  --sl-color-gray-6: var(--ak-gray-6);
+  --sl-color-gray-7: var(--ak-gray-7);
+  --sl-color-black: var(--ak-bg);
+
+  --sl-color-bg: var(--ak-bg);
+  --sl-color-bg-nav: var(--ak-bg);
+  --sl-color-bg-sidebar: var(--ak-bg);
+  --sl-color-bg-inline-code: var(--ak-gray-7);
+  --sl-color-bg-accent: var(--ak-accent);
+  --sl-color-hairline: var(--ak-gray-6);
+  --sl-color-hairline-light: var(--ak-gray-6);
+  --sl-color-hairline-shade: var(--ak-gray-5);
+  --sl-color-text: var(--ak-gray-2);
+  --sl-color-text-accent: var(--ak-accent);
+  --sl-color-text-invert: var(--ak-bg);
+
+  /* Asides: Starlight reads these for the four kinds. */
+  --sl-color-blue-low: var(--ak-note-bg);
+  --sl-color-blue: var(--ak-note-bd);
+  --sl-color-blue-high: var(--ak-note-fg);
+  --sl-color-purple-low: var(--ak-tip-bg);
+  --sl-color-purple: var(--ak-tip-bd);
+  --sl-color-purple-high: var(--ak-tip-fg);
+  --sl-color-orange-low: var(--ak-caution-bg);
+  --sl-color-orange: var(--ak-caution-bd);
+  --sl-color-orange-high: var(--ak-caution-fg);
+  --sl-color-red-low: var(--ak-danger-bg);
+  --sl-color-red: var(--ak-danger-bd);
+  --sl-color-red-high: var(--ak-danger-fg);
+  --sl-color-green-low: var(--ak-success-bg);
+  --sl-color-green: var(--ak-success-bd);
+  --sl-color-green-high: var(--ak-success-fg);
+
+  /* Type: Inter, the canvas scale. */
+  --sl-font: var(--ak-font-sans);
+  --sl-font-mono: var(--ak-font-mono);
+  --sl-line-height: 1.75;
+  --sl-line-height-headings: 1.15;
+  --sl-text-h1: 2.75rem; /* 44 */
+  --sl-text-h2: 1.75rem; /* 28 */
+  --sl-text-h3: 1.25rem; /* 20 */
+  --sl-text-h4: 1.125rem;
+
+  /* Header: 64 px like the canvas. */
+  --sl-nav-height: 4rem;
 }
 
-:root[data-theme="light"] {
-  --sl-color-bg: var(--ak-white);
-  --sl-color-bg-nav: var(--ak-white);
-  --sl-color-bg-sidebar: var(--ak-slate-50);
-  --sl-color-bg-inline-code: var(--ak-slate-50);
-  --sl-color-hairline: var(--ak-slate-100);
-  --sl-color-hairline-light: var(--ak-slate-100);
-  --sl-color-text: var(--ak-slate-900);
-  --sl-color-gray-1: var(--ak-slate-900);
-  --sl-color-gray-2: var(--ak-slate-700);
+@media (max-width: 50rem) {
+  :root {
+    --sl-text-h1: 2.125rem; /* 34 */
+  }
 }
 
-/* Visible focus ring for keyboard users (US-6 a11y). */
-:where(a, button, input, summary):focus-visible {
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Visible focus ring for keyboard users. */
+:where(a, button, input, summary, [role="radio"]):focus-visible {
   outline: 2px solid var(--ak-focus-ring);
   outline-offset: 2px;
-  border-radius: 2px;
 }

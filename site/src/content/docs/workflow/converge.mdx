@@ -2,6 +2,9 @@
 title: Converge
 description: Check the codebase against spec, plan, and tasks after implementing; append gap tasks, never edit code.
 sidebar:
+  badge:
+    text: "10"
+    variant: default
   order: 10
 phase: converge
 order: 10
@@ -10,10 +13,7 @@ reads: [specs/NNN-slug/spec.md, specs/NNN-slug/plan.md, specs/NNN-slug/tasks.md,
 writes: [specs/NNN-slug/tasks.md, specs/NNN-slug/spec.md]
 ---
 
-import PhaseBadge from "../../../components/PhaseBadge.astro";
 import Artifacts from "../../../components/Artifacts.astro";
-
-<PhaseBadge n={10} name="Converge" />
 
 **Converge** closes the loop after implementation. It checks the codebase against every `FR-###`,
 `SC-###`, plan decision, and checked-off task, classifying each as covered, gap, or unverified. Gaps

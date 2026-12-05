@@ -1,42 +1,59 @@
 ---
-// "Made with ♥ in Ambystech" — the heart carries an accessible label so it reads as the word "love",
-// and Ambystech links to the company site. The copyright year is stamped at build time.
+// Credit row under the stock footer (spec 041, FR-009): "Made with ♥ in Ambystech", the copyright
+// year (stamped at build time), then the Ambystech Open source and Talks sites — the canvas's row
+// layout with the existing wording. The heart carries an accessible label so it reads as "love".
 const year = new Date().getFullYear();
 ---
 
-<p class="ak-madewith">
-  Made with 
-  <svg class="ak-heart" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="love">
-    <path
-      d="M12 20.3l-1.45-1.32C5.4 14.24 2 11.16 2 7.5 2 4.42 4.42 2 7.5 2c1.74 0 3.41.81 4.5 2.09C13.09 2.81 14.76 2 16.5 2 19.58 2 22 4.42 22 7.5c0 3.66-3.4 6.74-8.55 11.49L12 20.3z"
-    ></path>
-  </svg>
-   in <a href="https://www.ambystech.com" rel="noopener">Ambystech</a>
-</p>
-<p class="ak-copyright">© {year}, Ambystech</p>
+<div class="ak-credit">
+  <p class="ak-madewith">
+    Made with
+    <svg class="ak-heart" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="love">
+      <path
+        d="M12 20.3l-1.45-1.32C5.4 14.24 2 11.16 2 7.5 2 4.42 4.42 2 7.5 2c1.74 0 3.41.81 4.5 2.09C13.09 2.81 14.76 2 16.5 2 19.58 2 22 4.42 22 7.5c0 3.66-3.4 6.74-8.55 11.49L12 20.3z"
+      ></path>
+    </svg>
+    in <a href="https://www.ambystech.com" rel="noopener">Ambystech</a>
+  </p>
+  <p>© {year}, Ambystech</p>
+  <span class="ak-spacer" aria-hidden="true"></span>
+  <a href="https://ambystech.io" rel="noopener">Open source</a>
+  <a href="https://decks.ambystech.io" rel="noopener">Talks</a>
+</div>
 
 <style>
-  .ak-madewith {
-    margin-top: 1.5rem;
-    text-align: center;
-    color: var(--ak-text-muted);
-    font-size: var(--sl-text-sm, 0.875rem);
+  .ak-credit {
+    margin-top: 2.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.125rem;
+    border-top: 1px solid var(--ak-gray-6);
+    padding-top: 1rem;
+    font-size: 0.8125rem;
+    color: var(--ak-gray-3);
+  }
+  .ak-credit p {
+    margin: 0;
+  }
+  .ak-spacer {
+    flex: 1;
   }
   .ak-heart {
     width: 1em;
     height: 1em;
-    margin-inline: 0.35em;
+    margin-inline: 0.2em;
     vertical-align: -0.15em;
     color: var(--ak-magenta-500);
   }
-  .ak-madewith a {
-    color: var(--ak-link);
-    font-weight: 600;
+  .ak-credit a {
+    color: var(--ak-gray-2);
+    text-decoration: none;
   }
-  .ak-copyright {
-    margin-top: 0.35rem;
-    text-align: center;
-    color: var(--ak-text-muted);
-    font-size: var(--sl-text-xs, 0.8125rem);
+  .ak-credit a:hover {
+    color: var(--ak-accent);
+  }
+  .ak-madewith a {
+    font-weight: 600;
   }
 </style>

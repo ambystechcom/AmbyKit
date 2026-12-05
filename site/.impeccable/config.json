@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/styles/brand.css"
+        ],
+        "createdAt": "2026-12-05T06:03:06.475Z",
+        "reason": "Hero title gradient is specified by the approved Ambystech Canvas page 22 (AmbyKitHome heroTitle); spec 041 ui.md US-3"
+      }
+    ]
+  }
+}

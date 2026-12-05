@@ -1,0 +1,23 @@
+---
+// Overrides Starlight's ThemeProvider (spec 041): light is the default theme. With no saved choice
+// the page is light; "auto" is stored explicitly and follows the OS; "dark"/"light" are explicit.
+// Inlined so the theme is set before first paint (no flash). ThemeSelect.astro writes the same key.
+---
+
+<script is:inline>
+	(() => {
+		let stored = null;
+		try {
+			stored = localStorage.getItem('starlight-theme');
+		} catch {}
+		const theme =
+			stored === 'dark' || stored === 'light'
+				? stored
+				: stored === 'auto'
+					? window.matchMedia('(prefers-color-scheme: light)').matches
+						? 'light'
+						: 'dark'
+					: 'light';
+		document.documentElement.dataset.theme = theme;
+	})();
+</script>

@@ -7,7 +7,7 @@
  *
  * A1–A5 cover the Astro site's per-phase pages, CLI reference, and compatibility table. A6–A9 cover
  * the surfaces that a phase/verb can be *silently absent from*: the repo README (what npm renders),
- * the `docs/` tree, the workflow overview page (whose diagram and cards are hand-maintained, so a
+ * the `docs/` tree, the workflow overview page (whose phase map is hand-maintained, so a
  * page can exist and still be unreachable), and the AGENTS.md structure map that agents orient from.
  */
 import { readFileSync, readdirSync } from "node:fs";
@@ -108,18 +108,20 @@ for (const [label, file] of [["README.md", README], ["docs/cli-reference.md", DO
   for (const v of verbs) if (!txt.includes(`ambykit ${v}`)) fail("A7", `${label} never mentions verb 'ambykit ${v}'`);
 }
 
-// A8 — the workflow overview reaches every phase: a LinkCard, plus the hand-written Mermaid diagram
-// and its a11y summary. Without this a phase page can exist yet be unreachable from the overview.
+// A8 — the workflow overview reaches every phase: the hand-written <WorkflowMap> phase list (each entry
+// renders as a card linking /workflow/<id>/) and its a11y summary. Without this a phase page can exist
+// yet be unreachable from the overview. (Spec 041 replaced the Mermaid diagram + LinkCards with the map.)
 const wfIndex = readFileSync(WF_INDEX, "utf8");
-const diagram = wfIndex.match(/code=\{`([\s\S]*?)`\}/)?.[1] ?? "";
+const phaseList = wfIndex.match(/phases=\{\[([\s\S]*?)\]\}/)?.[1] ?? "";
 const summary = wfIndex.match(/summary="([^"]*)"/)?.[1] ?? "";
-if (!diagram) fail("A8", "workflow overview: could not find the Diagram `code={`…`}` block");
-if (!summary) fail("A8", "workflow overview: could not find the Diagram `summary=\"…\"` prop");
+if (!phaseList) fail("A8", "workflow overview: could not find the WorkflowMap `phases={[…]}` list");
+if (!summary) fail("A8", "workflow overview: could not find the WorkflowMap `summary=\"…\"` prop");
+const mapIds = [...phaseList.matchAll(/\bid:\s*"([^"]+)"/g)].map((m) => m[1]);
 for (const s of specs) {
-  if (!wfIndex.includes(`/workflow/${s.id}/`)) fail("A8", `workflow overview has no card linking /workflow/${s.id}/`);
-  if (diagram && !diagram.includes(s.id)) fail("A8", `workflow diagram omits phase '${s.id}'`);
-  if (summary && !summary.includes(s.id)) fail("A8", `workflow diagram summary omits phase '${s.id}'`);
+  if (phaseList && !mapIds.includes(s.id)) fail("A8", `workflow map omits phase '${s.id}'`);
+  if (summary && !summary.includes(s.id)) fail("A8", `workflow map summary omits phase '${s.id}'`);
 }
+for (const id of mapIds) if (!specById.has(id)) fail("A8", `workflow map lists unknown phase '${id}'`);
 
 // A9 — the AGENTS.md structure map lists exactly the real CLI verbs (catches renamed/dropped verbs).
 const cliLine = readFileSync(AGENTS, "utf8").split("\n").find((l) => l.startsWith("src/cli/")) ?? "";
