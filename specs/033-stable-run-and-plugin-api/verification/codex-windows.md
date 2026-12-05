@@ -1,8 +1,18 @@
-# codex on windows
+# codex on windows — not verified
 
-> 033 T064. Observed by the assistant on the owner's machine on 2026-12-04 and signed off by the owner the same day.
-> `src/core/runners.ts` records it: `verified: true`, `verifiedOn: ["win32"]`, `verifiedVersion: "0.174.0"`,
-> `verifiedRange: ">=0.174.0 <1.0.0"`. Linux and macOS are not verified: the runner is refused there until a record exists.
+> 033 T064. Observed by the assistant on the owner's machine on 2026-12-04 and 2026-12-05. The owner signed off on
+> 2026-12-04 (#74); on 2026-12-05 the 030 T091 trial found that the sandbox blocks child processes (below), and the owner
+> reverted it: `src/core/runners.ts` has `verified: false` for codex. The command and the result reading below stay.
+
+## Why it is not verified
+
+The only Windows sandbox that runs headless, `unelevated` (a restricted token), does not let a process inside it start
+another: `spawnSync` and `execSync` in Node both fail with `EPERM` (`codex sandbox -c sandbox_mode="workspace-write" -c
+windows.sandbox="unelevated" -- node -e …`). Codex starts each shell command itself, so `ambykit activity` works, but a
+check that spawns further processes fails: `npm test`, `npx vitest` and `node --test` (`spawn EPERM`). A Codex lane can
+write code but cannot run the tests, and QA fails every phase whose Verify line runs them (030 T091: three rounds on
+`node --test test/`, then escalated). The `elevated` sandbox may allow it, but it waited headless with no event. Codex
+becomes runnable again when a sandbox mode that runs headless and allows child processes is recorded here.
 
 - **Runner:** codex
 - **OS:** windows (Windows 11 Pro 10.0.26340, Node 24.22.3)
@@ -40,4 +50,6 @@ lanes. `ambykit` is not on this machine's PATH (it runs from the repository as `
 | 5 | `--model no-such-model-xyz` | exit 1 in 3 s, `error` and `turn.failed` events, no usage |
 | 6–8 | asked to write outside the lane | Codex declined each time without running the command (the model, not yet the sandbox) |
 | 9 | `codex sandbox -c sandbox_mode="workspace-write" -c windows.sandbox="unelevated" -- pwsh …` | a write in the lane succeeded; a write to `E:\src\ambystech\oss\` was denied ("Access to the path … is denied"); temp folders are writable by design |
+| 11 | 030 T091: `ambykit run 002-add --assistant=codex --unattended` on a v2 feature whose Verify line is `node --test test/` | the worker built and ticked both tasks (its only change to `tasks.md`); QA failed three rounds with `spawn EPERM` from the check and the run escalated |
+| 12 | `codex sandbox … -- node -e "spawnSync(process.execPath, ['-v'])"` and `… -- node --test test/` | `EPERM` from `spawnSync`, `execSync` and `node --test` |
 | 10 | a full `ambykit run 001-hello --assistant=codex --unattended --yes` session on this branch's runner | lane-1-2 (T002): worker, QA pass, architect pass, committed and merged into the feature branch; the reviewers wrote their verdicts in the run directory through `--add-dir`; usage read for every process. lane-1-1 (T001): QA asked three times for a test of FR-001, which T001 (owning only `src/hello.js`) could not add, so the run escalated it after the round limit, as designed. That is a flaw in the scratch task list, not in the runner. |
