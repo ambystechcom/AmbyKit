@@ -63,7 +63,7 @@ tenth of the budget. `migrate` itself converts all 60 own files in about 370 ms.
     data-loss issue in it, and `docs/migration.md` documents the path." The window is at least 8 weeks and one 2.0.x patch (035 D-6).
   - Node 20 (034 D-1): CI builds and tests on Node 22 only; one Node 20 step stays as a negative check of the
     "Node.js 22 or newer" message.
-- **T091** — assistant trial for SC-009 on two assistants. *Run 2026-12-04/05; the owner decides whether it passes:*
+- **T091** — assistant trial for SC-009 on two assistants. *Passed 2026-12-05 (owner), as recorded:*
   - **Claude** (verified): fleet-2 built 039 and 040, both v2, four phases each. Every lane change to their `tasks.md` was a checkbox
     tick or a `result:` line in the writer's form (the run wrote the merged-code ones through `setVerifyResult`; one came from a
     worker, 039 T030). `spec.md` changed only by the owner's revision. `analyze` and `check` read both cleanly.
