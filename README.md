@@ -94,35 +94,21 @@ tech-agnostic workflow **and** one source of truth that compiles to each assista
   conflict-free lanes (`ambykit lane`), so several assistants work side by side.
 - **Specs stay true.** `/amby.converge` checks the code against the spec and appends gap tasks; `ambykit trace` shows which
   requirements have tests; `ambykit analyze` catches cycles, blockers and lanes that would collide.
-- **Author once, emit per tool.** One neutral source becomes native commands and rules for 14 assistants.
+- **Author once, emit per tool.** One neutral source becomes native commands and rules for 14 assistants
+  ([see how](#supported-assistants)).
 
 ## How it works
 
-```mermaid
-flowchart LR
-  C[constitution] --> S[specify] --> CL[clarify] --> D[design<br/>ui.md + tokens] --> P[plan] --> T[tasks]
-  T --> I[implement]
-  T --> R[run: lanes,<br/>review, merge]
-  I --> V[converge]
-  R --> V
-  V -- gap tasks --> T
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ambystechcom/AmbyKit/main/public/readme/workflow-dark.png">
+  <img src="https://raw.githubusercontent.com/ambystechcom/AmbyKit/main/public/readme/workflow-light.png" alt="The AmbyKit workflow: thirteen phases from Constitution to Run. Constitution runs once per project; Specify, Design, Plan, Tasks and Implement always run; Clarify, Revise, Analyze, Converge, Review, Decide and Run run only when needed.">
+</picture>
 
-| Phase | Command | Output |
-|---|---|---|
-| Governance (once) | `/amby.constitution` | `.amby/constitution.md` |
-| Specify (WHAT/WHY) | `/amby.specify` | `specs/NNN-feature/spec.md` |
-| Clarify | `/amby.clarify` | resolves `[NEEDS CLARIFICATION]` markers |
-| Revise | `/amby.revise` | continues `spec.md` / `ui.md` in place |
-| **Design (UI)** | `/amby.design` | `ui.md` + `design-tokens.json` |
-| Plan (HOW) | `/amby.plan` | `plan.md` (+ `data-model.md`, `contracts/`) |
-| Tasks | `/amby.tasks` | `tasks.md` |
-| Analyze | `/amby.analyze` | cross-artifact consistency report |
-| Implement | `/amby.implement` | executes `tasks.md` |
-| Run | `/amby.run` | the team build inside your assistant: workers, QA and architect review, resumable |
-| Converge | `/amby.converge` | checks code against spec, plan and tasks; appends gap tasks |
-| Review | `/amby.review` | another role (QA, Architect, PM…) critiques an artifact, findings by ID; `--apply` patches in place |
-| Decide | `/amby.decide` | numbered decision records in `.amby/decisions/`, cited as `ADR-###` |
+The everyday path is `/amby.specify` → `/amby.design` → `/amby.plan` → `/amby.tasks` → `/amby.implement`. Reach for the rest
+when you need them: `/amby.clarify` resolves open questions, `/amby.revise` extends a spec in place, `/amby.analyze` checks
+coverage and consistency, `/amby.converge` checks the code against the spec, `/amby.review` has another role critique an
+artifact, `/amby.decide` records an `ADR-###`, and `/amby.run` builds the tasks as a team. What each phase writes:
+[`docs/workflow.md`](./docs/workflow.md).
 
 Requirements are **user stories** (`US-#`), **EARS** functional requirements (`FR-###`) and **Given/When/Then** acceptance
 criteria. Stories carry a priority and `depends-on` / `blocked-by`, so work is ordered and blocked; tasks (`T###`) own their
@@ -162,14 +148,15 @@ ambykit trace 001                 # which requirements have tests
 
 ## Supported assistants
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ambystechcom/AmbyKit/main/public/readme/architecture-dark.png">
+  <img src="https://raw.githubusercontent.com/ambystechcom/AmbyKit/main/public/readme/architecture-light.png" alt="AmbyKit architecture: one neutral source in src/templates and src/prompts; ambykit sync runs per-tool emitters that write native files for Claude Code, GitHub Copilot, Cursor, OpenCode, Codex and more. Antigravity is an official plugin, installed separately.">
+</picture>
+
 **Built in:** Claude Code (CLI + VS Code), GitHub Copilot (VS Code + CLI), OpenCode, Cursor (+ CLI), Codex CLI and Pi.
 **Official plugin:** Antigravity (IDE + CLI), `@ambystech/ambykit-emitter-antigravity` (install it once, see
-[`docs/migration.md`](./docs/migration.md)). **Bundled for now, moving to plugins:** Gemini CLI, Windsurf, Qwen Code, Kiro,
-Kilo Code, Augment Code and LLxprt Code. That is sixteen selectable built-in targets plus the plugin's two; exact paths and
-formats are in [`docs/tool-compatibility.md`](./docs/tool-compatibility.md).
-
-Antigravity uses skills (`.agents/skills/`), since it retired workflows on 2026-10-19. If you synced with an earlier release,
-run `ambykit sync --prune-legacy` to remove the old `.agents/workflows/amby.*.md` files.
+[`docs/plugins.md`](./docs/plugins.md)). **Bundled for now, moving to plugins:** Gemini CLI, Windsurf, Qwen Code, Kiro,
+Kilo Code, Augment Code and LLxprt Code. Exact paths and formats: [`docs/tool-compatibility.md`](./docs/tool-compatibility.md).
 
 Missing yours? [Open a request](https://github.com/ambystechcom/AmbyKit/issues/new/choose), or [write a plugin](./docs/writing-a-plugin.md)
 on the stable [plugin API](./docs/plugin-api.md): a target is a thin `BaseEmitter` subclass. Available plugins are listed in
