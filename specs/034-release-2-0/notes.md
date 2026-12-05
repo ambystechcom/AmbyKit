@@ -23,3 +23,20 @@
   dry-run migrate has nothing to do. Goldens re-recorded with no content change; `sync` twice, both no-ops.
 - T084: `npm run release:check` → `release gate for 2.0.0: C1 to C5 met, Antigravity plugin published, candidate report recorded`.
 - C5 is checked again on this branch's CI (T042) before the tag.
+
+## Runbook read-through (T062), 2026-12-05
+
+- Done after the release, by the owner with the assistant, against what was actually run that day: `docs/release.md` (checklist and
+  rollback) and `gate-runbook.md`. Every step is a command a person can type. Read-only rehearsal:
+  `npm dist-tag ls @ambystech/ambykit` → `latest: 2.0.0`, `next: 2.0.0-rc.1`; `gh release view v2.0.0` → not a prerelease,
+  published on ee0e435; `gh release view v2.0.0-rc.1` → prerelease; `npm view @ambystech/ambykit-emitter-antigravity version` → 1.0.1.
+- Changes to `docs/release.md` from the run:
+  - step 2: the candidate gets a dated line at the top of `[Unreleased]`, because the 2.0 tests read the entries under that heading;
+  - step 2: the `next` tag can take a few minutes to show;
+  - step 3: the version has a dot (`2.0.0-rc.1`); `@next` avoids the typo;
+  - step 6: the `awk` line that saves the `[2.0.0]` block (checked: the same 146 lines used for the release), and `--target`
+    with a full commit hash, because a short one is refused.
+- Found: this repository's own `.amby/templates/spec.md` and `tasks.md` were still the 1.x templates (gate-runbook step 6, missed at
+  T095), so `/amby.specify` and `/amby.tasks` here would have written 1.x files. Replaced with `src/templates/`; `check` and
+  `sync --check` pass. The rollback commands were read, not run.
+

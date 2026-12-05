@@ -109,7 +109,7 @@ verify:
 
 - [x] [T060] [P] [US5] Rollback test: `docs/release.md` has a rollback section that names `npm dist-tag add`, `npm deprecate`, `gh release edit`, who runs each, that a published version cannot be reused so the fix is 2.0.1, what 1.x loses on a v2 file, and the two ways back (`--dual-write`, restore from version control, linking `docs/migration.md`) — 034:FR-010, FR-011
 - [x] [T061] [US5] Write `docs/release.md`: the release checklist in order (preconditions, candidate, gate, branch, publish, fresh-install check) and the rollback plan with the last 1.x version from D-4; link it from the contributing checklist, which keeps its per-release bullets — 034:FR-010, FR-011 ↪ DEVIATION: D-4 fixed the last 1.x version at 1.6.0, so the doc names it directly instead of a placeholder for T082 to fill (the test checks it is the newest 1.x in the changelog). `migrate --dual-write` leaves an already-v2 file alone, so the plan says to restore the 1.x files first and dual-write from them
-- [ ] [T062] [US5] PERSON: read the plan as the person who would run it and confirm each step is a command they can type; rehearse only the read-only parts (`npm dist-tag ls`, `gh release view`) — 034:FR-010
+- [x] [T062] [US5] PERSON: read the plan as the person who would run it and confirm each step is a command they can type; rehearse only the read-only parts (`npm dist-tag ls`, `gh release view`) — 034:FR-010
 ```yaml
 files:
   T060: ["test/release/rollback-doc.test.ts"]

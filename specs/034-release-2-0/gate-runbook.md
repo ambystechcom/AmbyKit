@@ -1,5 +1,10 @@
 # 2.0 gate runbook (owner)
 
+> **Completed 2026-12-05: 2.0.0 is released.** Kept as the record of how the gate was closed. Where it differs from what was done:
+> codex stayed unverified (its headless Windows sandbox blocks child processes, see
+> `specs/033-stable-run-and-plugin-api/verification/codex-windows.md`), and the `.amby/templates/` replacement in step 6 was
+> done during the T062 read-through, after the release.
+
 > The person tasks that still stand between `main` and the 2.0.0 cut, in the order to do them, with the exact commands and the file each
 > result goes into. `npm run release:check -- --version 2.0.0` reports which gate rows (`gate.md`) are still open.
 > Everything an assistant can do is done; what is left needs a person, a real install or a judgement.
