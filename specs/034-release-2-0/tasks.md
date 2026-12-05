@@ -135,8 +135,8 @@ verify:
 
 ## Phase 9 — Release  (integration, person-run, only after Phases 1 to 8)
 
-- [ ] [T080] INTEGRATION STEP (once per batch, after merges, not in a lane branch): re-record the emitter goldens with `UPDATE_GOLDEN=1 npx vitest run test/emitters-golden.test.ts` and review that only the intended 2.0 prompt and template changes appear
-- [ ] [T081] INTEGRATION STEP (once per batch, after merges): `ambykit sync` twice, the second a no-op
+- [x] [T080] INTEGRATION STEP (once per batch, after merges, not in a lane branch): re-record the emitter goldens with `UPDATE_GOLDEN=1 npx vitest run test/emitters-golden.test.ts` and review that only the intended 2.0 prompt and template changes appear
+- [x] [T081] INTEGRATION STEP (once per batch, after merges): `ambykit sync` twice, the second a no-op
 - [ ] [T082] PERSON: cut `release/2.0.0` from main: `package.json` and lockfile to 2.0.0, retitle `[Unreleased]` to `[2.0.0]` with the date and the Plugins line, fill the last-1.x placeholder in `docs/release.md` — 034:FR-001, FR-010
 - [ ] [T083] Full gate on the release branch: `npm run typecheck`, `npm test`, `node scripts/check-docs-sync.mjs`, `ambykit sync --check`, `ambykit analyze`, `ambykit trace 034` (every FR covered) — 034:FR-003
 - [ ] [T084] PERSON: `npm run release:check` passes with C1 to C5 `met`, dated and with evidence; any condition not met stops here and is named — 034:FR-003, FR-004
