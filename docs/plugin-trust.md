@@ -47,5 +47,5 @@ AmbyKit **does** limit what it will *write on a plugin's behalf*:
 ## Reporting a problem
 
 A plugin that writes where it should not, or runs code you did not expect, is a bug in the plugin;
-report it to its author. If AmbyKit loads something that is not listed and exactly pinned, that is a bug
-in AmbyKit; please open an issue.
+report it to its author. If AmbyKit loads something that is not listed and exactly pinned, that is a security bug
+in AmbyKit; report it privately as [`SECURITY.md`](../SECURITY.md) describes, not in a public issue.
