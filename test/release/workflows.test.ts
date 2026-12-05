@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -10,18 +10,27 @@ const wf = (name: string) => readFileSync(resolve(__dirname, "..", "..", ".githu
 const ci = wf("ci.yml");
 const publish = wf("publish.yml");
 
+/** The text of one job in ci.yml, from its `  name:` line to the next top-level job. */
+const job = (name: string): string => {
+  const start = ci.indexOf(`\n  ${name}:\n`);
+  const next = ci.slice(start + 1).search(/\n  [a-z-]+:\n/);
+  return next < 0 ? ci.slice(start) : ci.slice(start, start + 1 + next);
+};
+
 describe("CI (034, US-4)", () => {
   it("034:FR-007: the build matrix is Linux, macOS and Windows on Node 22", () => {
-    expect(ci).toMatch(/os: \[ubuntu-latest, windows-latest, macos-latest\]/);
-    const versions = [...ci.matchAll(/node-version: (\S+)/g)].map((m) => m[1]);
+    expect(job("build")).toMatch(/os: \[ubuntu-latest, windows-latest, macos-latest\]/);
+    const versions = [...job("build").matchAll(/node-version: (\S+)/g)].map((m) => m[1]);
     expect(versions[0]).toBe("22");
     expect(ci).not.toMatch(/node-version: \[/); // no node-version matrix
   });
 
   it("034:FR-007: Node 20 appears exactly once, as the negative check of the required-version message (D-1)", () => {
     const versions = [...ci.matchAll(/node-version: (\S+)/g)].map((m) => m[1]);
-    expect(versions).toEqual(["22", "20"]);
-    const after20 = ci.slice(ci.indexOf("node-version: 20"));
+    expect(versions.filter((v) => v !== "22")).toEqual(["20"]);
+    expect(job("build")).toContain("node-version: 20");
+    const build = job("build");
+    const after20 = build.slice(build.indexOf("node-version: 20"));
     // Nothing that builds, tests or publishes runs after Node 20 is set up: only the one check step.
     expect(after20).not.toMatch(/npm (ci|test|run|publish)/);
     expect(after20.match(/- name:/g)).toHaveLength(1);
@@ -61,20 +70,33 @@ describe("publish (034, US-4, US-6)", () => {
   });
 });
 
-describe("specs-only changes (034, US-4)", () => {
-  const specs = wf("specs.yml");
-  const on = (w: string): string => w.slice(w.indexOf("\non:"), w.indexOf("\npermissions:") > 0 ? w.indexOf("\npermissions:") : w.indexOf("\njobs:"));
-
-  it("034:FR-007: the full matrix skips a change that touches only specs/, on push and on pull requests", () => {
-    expect(on(ci)).toMatch(/push:\n\s+branches: \[main\]\n\s+paths-ignore:\n\s+- "specs\/\*\*"/);
-    expect(on(ci)).toMatch(/pull_request:\n\s+paths-ignore:\n\s+- "specs\/\*\*"/);
+describe("jobs chosen by what changed", () => {
+  it("one CI workflow: specs.yml is folded into ci.yml, which runs on every push to main and every pull request", () => {
+    expect(existsSync(resolve(__dirname, "..", "..", ".github", "workflows", "specs.yml"))).toBe(false);
+    expect(ci).not.toContain("paths-ignore");
+    expect(ci).toContain("node scripts/ci-changes.mjs classify");
   });
 
-  it("034:FR-007: such a change still builds, runs analyze and the full test suite on Linux and Node 22", () => {
-    expect(on(specs)).toMatch(/push:\n\s+branches: \[main\]\n\s+paths:\n\s+- "specs\/\*\*"/);
-    expect(on(specs)).toMatch(/pull_request:\n\s+paths:\n\s+- "specs\/\*\*"/);
-    expect(specs).toContain("runs-on: ubuntu-latest");
-    expect(specs).toContain("node-version: 22");
-    for (const step of ["npm ci", "npm run build", "dist/cli/index.js analyze", "npm test"]) expect(specs).toContain(step);
+  it("the full matrix runs only when code changed; the light jobs skip when it did", () => {
+    expect(job("build")).toContain("if: needs.changes.outputs.code == 'true'");
+    for (const j of ["docs", "selfhost", "plugins"]) expect(job(j)).toContain("needs.changes.outputs.code != 'true'");
+    expect(job("build")).toContain("npm test");
+  });
+
+  it("a specs or .amby change builds, checks the generated files, runs analyze and the tests that read them", () => {
+    for (const step of ["npm ci", "npm run build", "dist/cli/index.js sync --check", "dist/cli/index.js analyze", "ci-changes.mjs tests selfhost"]) {
+      expect(job("selfhost")).toContain(step);
+    }
+  });
+
+  it("a site change builds the site; a docs change runs the docs-sync check; a plugin change runs that plugin's tests", () => {
+    expect(job("site")).toContain("npm run build");
+    expect(job("docs")).toContain("node scripts/check-docs-sync.mjs");
+    expect(job("plugins")).toContain("npx vitest run plugins/${{ matrix.plugin }}/");
+  });
+
+  it("ci-ok fails when any job that ran failed or was cancelled", () => {
+    expect(job("ci-ok")).toContain("if: always()");
+    expect(job("ci-ok")).toContain("contains(needs.*.result, 'failure')");
   });
 });
