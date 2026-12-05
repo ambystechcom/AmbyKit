@@ -205,7 +205,7 @@ install (the manual tasks T044 and T045 of spec 028), with the CLI version recor
 | Runner | Command (prompt on stdin) | Exit behaviour | Reports usage | Status | Version |
 | --- | --- | --- | --- | --- | --- |
 | `claude` | `claude -p --permission-mode acceptEdits --allowedTools Bash(ambykit:*),PowerShell(ambykit:*),Bash(npm test:*),PowerShell(npm test:*),Bash(npx vitest:*),PowerShell(npx vitest:*),Bash(npm run typecheck:*),PowerShell(npm run typecheck:*) --output-format json` | 0 = finished its turn; non-zero, an error result or refused tools with tasks left open = failed | yes | verified | 2.1.332 |
-| `codex` | `codex exec --sandbox workspace-write -c approval_policy="never" -c windows.sandbox="unelevated" --json -` | 0 = finished its turn; non-zero or a `turn.failed` event = failed | yes | verified | 0.174.0 |
+| `codex` | `codex exec --sandbox workspace-write -c approval_policy="never" -c windows.sandbox="unelevated" --json -` | 0 = finished its turn; non-zero or a `turn.failed` event = failed | yes | unverified | — |
 
 The `claude` command was changed after a live check on Windows (claude 2.1.332): plain `claude -p` exited 0 having
 done nothing, because every edit and shell command needs an approval nobody gives headless. `acceptEdits` allows the
@@ -224,6 +224,9 @@ of waiting for a person. `windows.sandbox="unelevated"` is passed because the `e
 with no event; the key is read only on Windows. Codex has **no per-command allow list**: a Codex lane may run any command
 inside the sandbox, so `fleet.allowedCommands` is only named in its prompt, and the sandbox is what is enforced. `--json`
 prints one event per line; `ambykit run` reads usage from `turn.completed` and fails the lane on `turn.failed`.
+**Codex is not verified:** that `unelevated` sandbox blocks child processes (`spawn EPERM`), so a Codex lane cannot run
+`npm test`, `npx vitest` or `node --test`, and QA fails every phase whose Verify line runs tests. `ambykit run` refuses
+codex until a headless sandbox mode that allows child processes is recorded.
 
 To confirm on a live install, per runner: the non-interactive flag, how the prompt is delivered (stdin, an
 argument or a file), the permission or sandbox flags a headless edit needs, the exit codes, and whether usage

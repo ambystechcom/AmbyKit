@@ -107,10 +107,11 @@ AmbyKit 2.0 breaks compatibility on purpose. Upgrade with
 
 ### Changed
 
-- `ambykit run`: the `codex` runner is **verified on Windows** (codex-cli `>=0.174.0 <1.0.0`). It runs
-  `codex exec --sandbox workspace-write -c approval_policy="never" -c windows.sandbox="unelevated" --json -`, reads usage
-  and failure from the JSON events, and gives reviewers `--add-dir` for their verdicts. Codex has no per-command allow
-  list: its sandbox bounds what a lane may write, and `fleet.allowedCommands` is only named in its prompt.
+- `ambykit run`: the `codex` runner's command is now
+  `codex exec --sandbox workspace-write -c approval_policy="never" -c windows.sandbox="unelevated" --json -`; usage and
+  failure are read from its JSON events, and reviewers get `--add-dir` for their verdicts. Codex stays **unverified**:
+  on Windows that sandbox blocks child processes, so a Codex lane cannot run test commands (see
+  `specs/033-stable-run-and-plugin-api/verification/codex-windows.md`).
 - `ambykit run`: the worker, reviewer and phase-check prompts say to run each shell command on its own, with no pipes,
   chains or redirects, since a headless job is allowed each command only as a plain prefix and refuses any extra piece.
 - **Node 22 or newer** (breaking): `engines` is `>=22`, CI no longer runs Node 20, and the `bin` entry checks the version

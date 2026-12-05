@@ -116,12 +116,11 @@ export const RUNNERS: RunnerSpec[] = [
     exit: "0 = finished its turn; non-zero or a `turn.failed` event = failed",
     reportsUsage: true,
     readResult: parseCodexResult,
-    // 033 T064: live check on Windows (specs/033-stable-run-and-plugin-api/verification/codex-windows.md).
-    verified: true,
-    verifiedVersion: "0.174.0",
-    verifiedOn: ["win32"],
-    verifiedRange: ">=0.174.0 <1.0.0",
-    toVerify: "the sandbox lets a lane write its files and run `ambykit activity` and nothing outside it, the JSON events' usage and failure, a failed turn's exit code",
+    // 033 T064: live check on Windows (specs/033-stable-run-and-plugin-api/verification/codex-windows.md). Not verified: the only
+    // Windows sandbox that runs headless (`unelevated`) blocks child processes, so a lane cannot run `npm test`, `npx vitest` or
+    // `node --test`, and QA fails every phase whose Verify line runs tests (owner decision 2026-12-05).
+    verified: false,
+    toVerify: "a Windows sandbox mode that runs headless and lets a lane start child processes (test runners), on the command and result reading recorded in verification/codex-windows.md",
   },
 ];
 

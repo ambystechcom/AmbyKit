@@ -63,6 +63,16 @@ tenth of the budget. `migrate` itself converts all 60 own files in about 370 ms.
     data-loss issue in it, and `docs/migration.md` documents the path." The window is at least 8 weeks and one 2.0.x patch (035 D-6).
   - Node 20 (034 D-1): CI builds and tests on Node 22 only; one Node 20 step stays as a negative check of the
     "Node.js 22 or newer" message.
-- **T091** — assistant trial for SC-009 on two assistants. *Not done.*
+- **T091** — assistant trial for SC-009 on two assistants. *Passed 2026-12-05 (owner), as recorded:*
+  - **Claude** (verified): fleet-2 built 039 and 040, both v2, four phases each. Every lane change to their `tasks.md` was a checkbox
+    tick or a `result:` line in the writer's form (the run wrote the merged-code ones through `setVerifyResult`; one came from a
+    worker, 039 T030). `spec.md` changed only by the owner's revision. `analyze` and `check` read both cleanly.
+  - **Codex** (unverified, see `033…/verification/codex-windows.md`): one phase of a scratch v2 feature (`002-add`, migrated by
+    `ambykit migrate`) through `ambykit run --assistant=codex`. The worker built both tasks and its only change to `tasks.md` was
+    the two ticks; `check` and `analyze` read the lane cleanly. QA failed the phase three times because the Windows sandbox blocks
+    child processes (`node --test` → `spawn EPERM`), so the phase never merged and no Verify result was written.
+  - SC-009 as written (no unreadable file; status, ownership and Verify updates only through the writer or a checkbox) held on
+    both. Codex only exercised checkboxes, not the writer.
+  - Found on the way: `migrate` keeps a 1.x Verify line's backticks inside the yaml `check:` string (`"`node --test test/`"`).
 - **T095** — dogfood migrate of AmbyKit's own `specs/`, after 031, 032 and every pending spec are merged. *Not done; this repo's specs are
   untouched.*
