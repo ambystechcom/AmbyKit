@@ -171,8 +171,9 @@ formats are in [`docs/tool-compatibility.md`](./docs/tool-compatibility.md).
 Antigravity uses skills (`.agents/skills/`), since it retired workflows on 2026-10-19. If you synced with an earlier release,
 run `ambykit sync --prune-legacy` to remove the old `.agents/workflows/amby.*.md` files.
 
-Missing yours? [Open a request](https://github.com/ambystechcom/AmbyKit/issues/new/choose), or write a plugin on the stable
-[plugin API](./docs/plugin-api.md): a target is a thin `BaseEmitter` subclass.
+Missing yours? [Open a request](https://github.com/ambystechcom/AmbyKit/issues/new/choose), or [write a plugin](./docs/writing-a-plugin.md)
+on the stable [plugin API](./docs/plugin-api.md): a target is a thin `BaseEmitter` subclass. Available plugins are listed in
+[`docs/plugins.md`](./docs/plugins.md).
 
 ## How AmbyKit compares
 

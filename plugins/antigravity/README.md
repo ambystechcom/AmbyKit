@@ -15,12 +15,13 @@ Requires AmbyKit 2.0 or later (plugin API `^2`) and Node 22.
 npm install --save-exact @ambystech/ambykit-emitter-antigravity
 ```
 
-List it, pinned to the exact installed version, in `.amby/config.json`, next to the target ids you already use:
+List it, pinned to the exact version npm installed (`npm ls @ambystech/ambykit-emitter-antigravity` shows it; a different pin is
+refused), in `.amby/config.json`, next to the target ids you already use:
 
 ```json
 {
   "tools": ["claude", "antigravity", "antigravity-cli"],
-  "plugins": { "@ambystech/ambykit-emitter-antigravity": "1.0.0" }
+  "plugins": { "@ambystech/ambykit-emitter-antigravity": "1.0.1" }
 }
 ```
 

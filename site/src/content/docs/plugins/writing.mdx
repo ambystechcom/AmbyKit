@@ -1,0 +1,109 @@
+---
+title: Write a plugin
+description: Build, test and share an AmbyKit emitter plugin for a new assistant, step by step.
+sidebar:
+  order: 2
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+An emitter plugin teaches `ambykit sync` a new assistant. You need AmbyKit 2.0 or later, Node 22, and the assistant's own
+documentation for where it reads commands. A working example with three targets is in the repository:
+[`examples/ambykit-emitter-example/`](https://github.com/ambystechcom/AmbyKit/tree/main/examples/ambykit-emitter-example).
+
+<Steps>
+
+1. **Write down the host's facts, as a matrix row.** The command surface (`commands`, `skills`, `workflows` or `none`), the
+   directory, the file name pattern and the exact frontmatter keys, each from the assistant's documentation. One row per target,
+   in `matrix-rows.json`. The test kit checks your emitter against it, and a plugin without a row cannot pass.
+
+   ```json
+   [
+     {
+       "target": "mytool",
+       "commandSurface": "commands",
+       "commandDir": ".mytool/commands",
+       "fileTemplate": "amby.<phase>.md",
+       "frontmatterKeys": ["description"],
+       "sourceUrl": "https://mytool.example/docs/custom-commands"
+     }
+   ]
+   ```
+
+2. **Create the package.** The name must be `ambykit-emitter-<name>` (a scope is fine). `ambykit.pluginApi` says which plugin API
+   versions you support.
+
+   ```json
+   {
+     "name": "ambykit-emitter-mytool",
+     "version": "1.0.0",
+     "type": "module",
+     "main": "index.js",
+     "ambykit": { "pluginApi": "^2" },
+     "peerDependencies": { "@ambystech/ambykit": ">=2.0.0" }
+   }
+   ```
+
+3. **Write the factory.** The default export is a function that AmbyKit calls with the extension points, so your class extends
+   the running copy of AmbyKit. Return the targets you add.
+
+   ```js
+   // index.js
+   export default function (api) {
+     class MyToolEmitter extends api.BaseEmitter {
+       toolId = "mytool";
+       displayName = "My tool";
+       commandSurface = "commands";
+       commandDir = ".mytool/commands";
+
+       commandFrontmatter(spec) {
+         return [["description", this.yamlQuote(spec.description)]];
+       }
+     }
+
+     return { targets: [{ id: "mytool", displayName: "My tool", emitter: new MyToolEmitter() }] };
+   }
+   ```
+
+   For a host that reads one `SKILL.md` per command, extend `api.SkillsEmitter`; for TOML commands, `api.TomlCommandEmitter`.
+   Both need only `toolId`, `displayName` and `commandDir`. Keep the output deterministic: no timestamps or random values.
+
+4. **Test it against the row.** With AmbyKit installed as a dev dependency, the test kit emits every phase and lists every
+   difference from your row in one error:
+
+   ```js
+   // contract.test.mjs
+   import { readFileSync } from "node:fs";
+   import { assertEmitterContract, createPluginApi } from "@ambystech/ambykit/testkit";
+   import factory from "./index.js";
+
+   const rows = JSON.parse(readFileSync(new URL("./matrix-rows.json", import.meta.url), "utf8"));
+   const { targets } = factory(createPluginApi());
+   for (const target of targets) assertEmitterContract(target, rows.find((r) => r.target === target.id));
+   console.log("contract ok:", targets.map((t) => t.id).join(", "));
+   ```
+
+5. **Try it in a project.** In a project that already ran `ambykit init`, install the folder with
+   `npm install --save-exact ../ambykit-emitter-mytool`, then in `.amby/config.json`:
+
+   ```json
+   { "tools": ["claude", "mytool"], "plugins": { "ambykit-emitter-mytool": "1.0.0" } }
+   ```
+
+   `ambykit sync` prints `Plugin ambykit-emitter-mytool@1.0.0` and writes `.mytool/commands/amby.*.md`. Run it again: nothing
+   to write. If the plugin is not loaded, `sync` says why (a pin that differs from the installed version, a `pluginApi` range
+   that excludes the running API, a missing package or an error in the factory) and the other targets still sync.
+
+6. **Publish and get listed.** Publish to npm (with provenance if you can), then open a pull request that adds your plugin to the
+   community list in `docs/plugins.md`, linking each row's `sourceUrl` so others can check the facts.
+
+</Steps>
+
+## Compatibility
+
+Declare `"pluginApi": "^2"`. A plugin written for the 1.x API (`^1`) still loads with a one-line note. The names AmbyKit lists as
+stable do not change incompatibly within 2.x; a change that would break one waits for plugin API 3.0, and `[plugin-api]` lines in
+the changelog say when a release affects plugins.
+
+The full list of extension points, options and guarantees is in the
+[plugin API reference](https://github.com/ambystechcom/AmbyKit/blob/main/docs/plugin-api.md).
