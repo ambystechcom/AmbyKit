@@ -13,7 +13,7 @@ const root = join(import.meta.dirname, "..");
 const fixturePath = join(root, "test", "fixtures", "tasks-baseline-020.json");
 
 function shippedTaskFiles(): string[] {
-  const specs = join(root, "specs");
+  const specs = join(root, "test", "fixtures", "own-specs-1x");
   return readdirSync(specs)
     .filter((d) => /^0(0\d|1[0-8])-/.test(d) && existsSync(join(specs, d, "tasks.md")))
     .sort();
@@ -22,7 +22,7 @@ function shippedTaskFiles(): string[] {
 function snapshot(): Record<string, unknown[]> {
   const out: Record<string, unknown[]> = {};
   for (const dir of shippedTaskFiles()) {
-    const tasks = parseTasks(readFileSync(join(root, "specs", dir, "tasks.md"), "utf8"));
+    const tasks = parseTasks(readFileSync(join(root, "test", "fixtures", "own-specs-1x", dir, "tasks.md"), "utf8"));
     out[dir] = tasks.map((t) => ({
       id: t.id,
       done: t.done,

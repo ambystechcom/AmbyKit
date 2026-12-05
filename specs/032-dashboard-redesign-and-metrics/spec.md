@@ -1,9 +1,37 @@
 ---
+format: 2
 feature: 032-dashboard-redesign-and-metrics          # NNN-slug
 title: Dashboard redesign and workflow metrics
 branch: 032-dashboard-redesign-and-metrics
 status: ready                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: draft
+  - id: US-2
+    priority: P1
+    status: draft
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: draft
+    depends-on: [US-1, US-2]
+  - id: US-4
+    priority: P1
+    status: draft
+    depends-on: [US-1]
+  - id: US-5
+    priority: P1
+    status: draft
+  - id: US-6
+    priority: P1
+    status: draft
+    depends-on: [US-1]
+  - id: US-7
+    priority: P2
+    status: draft
+    depends-on: [US-1]
 ---
 
 # Spec — Dashboard redesign and workflow metrics
@@ -24,7 +52,7 @@ this feature builds on it and does not revisit it.
 
 ## User scenarios & testing
 
-### US-1 — Move between tabbed views  (priority: P1)
+### US-1 — Move between tabbed views
 
 As a developer, I want the dashboard organized into overview, fleet, graph and quality tabs, so that I
 can find what I need without scrolling one long screen.
@@ -32,9 +60,6 @@ can find what I need without scrolling one long screen.
 - **Why this priority:** the tabbed frame is the redesign; everything else lives inside it.
 - **Independent test:** open the interactive dashboard and confirm each of the four tabs shows its own
   content and the active tab is clear.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the interactive dashboard, When it opens, Then it shows the overview tab and a visible list of
@@ -49,7 +74,7 @@ can find what I need without scrolling one long screen.
   and lane only), When the redesign ships, Then it is the content of the fleet tab, and adds grouping by
   feature across features, using the lane grouping from spec 031.
 
-### US-2 — Navigate with the keyboard  (priority: P1)
+### US-2 — Navigate with the keyboard
 
 As a developer, I want to switch tabs, move through lists and open details with the keyboard, so that I
 never need a mouse.
@@ -57,9 +82,6 @@ never need a mouse.
 - **Why this priority:** the dashboard is a terminal tool; keyboard control is the expected interface.
 - **Independent test:** perform a full tour — change tab, move to an item, open its detail, go back,
   quit — using keys only.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the interactive dashboard, When a person presses the documented keys, Then they can switch tabs,
@@ -70,7 +92,7 @@ never need a mouse.
 - Given the dashboard exits, When it quits or is interrupted, Then the terminal is restored to its
   previous state.
 
-### US-3 — Search and filter  (priority: P2)
+### US-3 — Search and filter
 
 As a team lead, I want to search and filter features, stories and lanes, so that I can find one item
 among many.
@@ -79,9 +101,6 @@ among many.
   it.
 - **Independent test:** filter a list by status and search for a feature number and confirm only matching
   items show.
-- **depends-on:** [US-1, US-2]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a list view, When a person searches by text or ID, Then only matching items show and the match
@@ -91,7 +110,7 @@ among many.
 - Given a filter that matches nothing, When applied, Then it says so and how to clear it.
 - Given a filter or search, When it is cleared, Then the full list returns.
 
-### US-4 — See workflow metrics  (priority: P1)
+### US-4 — See workflow metrics
 
 As a team lead, I want cycle time per phase and the converge gap rate over time, so that I can see
 where the workflow is slow and whether quality is improving.
@@ -99,9 +118,6 @@ where the workflow is slow and whether quality is improving.
 - **Why this priority:** the roadmap's new insight for 2.0; it turns history into signals.
 - **Independent test:** run on a repository with several features' history and confirm each phase shows
   a cycle time and converge shows a gap rate over time, without any model call.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given git history for features, When metrics are computed, Then each phase shows a cycle time per
@@ -119,7 +135,7 @@ where the workflow is slow and whether quality is improving.
 - Given a very large history, When metrics are requested, Then the interactive view loads them without
   blocking the rest of the dashboard.
 
-### US-5 — Keep one-shot and JSON output fast and stable  (priority: P1)
+### US-5 — Keep one-shot and JSON output fast and stable
 
 As a script author, I want the non-interactive output to stay fast and keep its shape, so that scripts
 and CI keep working through the redesign.
@@ -127,9 +143,6 @@ and CI keep working through the redesign.
 - **Why this priority:** a redesign must not break existing consumers.
 - **Independent test:** compare one-shot and `--json` output and timing before and after the redesign on
   the same project.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given one-shot or `--json` output, When it runs, Then it finishes within the existing one-second
@@ -139,7 +152,7 @@ and CI keep working through the redesign.
   loaded unless requested; they load in the interactive dashboard.
 - Given a script reading today's output, When the redesign ships, Then it still works.
 
-### US-6 — Work on any terminal  (priority: P1)
+### US-6 — Work on any terminal
 
 As a developer on a narrow, plain or older terminal, I want the dashboard to degrade cleanly, so that I
 can use it anywhere.
@@ -147,9 +160,6 @@ can use it anywhere.
 - **Why this priority:** AmbyKit's dashboard already promises fallbacks; the redesign must keep them.
 - **Independent test:** run on a narrow terminal, with no color, and with icons off, and confirm every
   state remains distinguishable.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a narrow terminal, When the dashboard renders, Then tabs and content adapt without cut-off
@@ -161,15 +171,12 @@ can use it anywhere.
 - Given the terminal is resized, When it changes, Then the dashboard redraws to fit.
 - Given output is not a terminal (piped), When run, Then it falls back to plain output.
 
-### US-7 — A refreshed, consistent look  (priority: P2)
+### US-7 — A refreshed, consistent look
 
 As a user, I want a coherent visual style across tabs, so that the dashboard is easy to scan.
 
 - **Why this priority:** polish; valuable but not blocking.
 - **Independent test:** review the design produced for the dashboard and confirm all tabs follow it.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the redesign, When it is specified, Then its layout and tokens come from an approved design

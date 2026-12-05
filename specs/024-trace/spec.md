@@ -1,9 +1,36 @@
 ---
+format: 2
 feature: 024-trace          # NNN-slug
 title: Requirement traceability (trace)
 branch: 024-trace
 status: done                   # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1, US-3]
+  - id: US-5
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-6
+    priority: P3
+    status: done
+    depends-on: [US-1]
+  - id: US-7
+    priority: P1
+    status: done
 ---
 
 # Spec — Requirement traceability (trace)
@@ -23,7 +50,7 @@ specs or tests has to change.
 
 ## User scenarios & testing
 
-### US-1 — See which requirements have tests  (priority: P1)
+### US-1 — See which requirements have tests
 
 As a developer, I want to run one command and see which requirements are covered by tests, so that
 "every FR maps to a test" is a check, not a belief.
@@ -31,9 +58,6 @@ As a developer, I want to run one command and see which requirements are covered
 - **Why this priority:** this is the core capability and the missing check behind Principle 5.
 - **Independent test:** on a feature with two covered requirements and one uncovered, run `trace` and
   confirm the uncovered one is listed.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature whose tests cite requirement IDs in their names (for example `019:FR-004: …`), When
@@ -49,7 +73,7 @@ As a developer, I want to run one command and see which requirements are covered
 - Given a feature with no requirements, When `trace` runs, Then it says so and reports nothing as
   uncovered.
 
-### US-2 — Tests cite what they cover  (priority: P1)
+### US-2 — Tests cite what they cover
 
 As a developer, I want a simple, documented way for tests to cite requirements, so that coverage can be
 read without understanding my code.
@@ -57,9 +81,6 @@ read without understanding my code.
 - **Why this priority:** without a citation convention there is nothing to match.
 - **Independent test:** write one test named with an FR ID and one without, and confirm only the first
   is matched.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a test whose name begins with a qualified ID such as `019:FR-004:`, When `trace` reads it, Then
@@ -74,7 +95,7 @@ read without understanding my code.
 - Given the convention, When a person reads the docs, Then one short section states exactly how to
   cite.
 
-### US-3 — Gate on coverage in CI  (priority: P2)
+### US-3 — Gate on coverage in CI
 
 As a maintainer, I want machine-readable output and an optional failing exit code, so that CI can block
 a change that leaves requirements uncovered.
@@ -82,9 +103,6 @@ a change that leaves requirements uncovered.
 - **Why this priority:** it makes the check enforceable, but the report is useful first on its own.
 - **Independent test:** run `trace --json` and parse it; run with the gate option and confirm a non-zero
   exit when a requirement is uncovered and zero when none is.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given `--json`, When `trace` runs, Then the output has a stable, documented shape with covered
@@ -97,7 +115,7 @@ a change that leaves requirements uncovered.
   the gate does not count it as uncovered; the mark is recorded in `tests.md` (spec 021) with a reason,
   and a feature without a test design records it as a note in the spec next to the requirement.
 
-### US-4 — See coverage on the dashboard  (priority: P2)
+### US-4 — See coverage on the dashboard
 
 As a team lead, I want coverage per feature shown next to task progress, so that I can see whether
 "done" tasks are backed by tests.
@@ -105,9 +123,6 @@ As a team lead, I want coverage per feature shown next to task progress, so that
 - **Why this priority:** visibility is the payoff for leads, but the command already gives the data.
 - **Independent test:** open the dashboard on a feature with partial coverage and confirm the covered
   fraction and uncovered requirements appear.
-- **depends-on:** [US-1, US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the dashboard, When a feature has requirements, Then it shows covered over total next to task
@@ -120,7 +135,7 @@ As a team lead, I want coverage per feature shown next to task progress, so that
   glyphs.
 - Given a feature with no tests at all, When shown, Then coverage reads zero, not an error.
 
-### US-5 — Let converge start from the matrix  (priority: P1)
+### US-5 — Let converge start from the matrix
 
 As a developer running `/amby.converge`, I want it to read the matrix first and spend model effort only
 on what the matrix cannot answer, so that gap checks get cheaper and more consistent.
@@ -128,9 +143,6 @@ on what the matrix cannot answer, so that gap checks get cheaper and more consis
 - **Why this priority:** it is the main token saving and removes run-to-run guesswork.
 - **Independent test:** run `converge` on a feature with a known uncovered requirement and confirm it
   begins from the matrix and does not re-derive coverage by reading all tests.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature, When `/amby.converge` starts, Then it reads the `trace` result and treats uncovered
@@ -141,7 +153,7 @@ on what the matrix cannot answer, so that gap checks get cheaper and more consis
 - Given `converge` appends gap tasks, When it does, Then each cites the requirement ID by reference
   instead of restating it.
 
-### US-6 — Use the test design where it exists  (priority: P3)
+### US-6 — Use the test design where it exists
 
 As a developer using test design (spec 021), I want `trace` to compare the designed cases with the real
 tests, so that planned automated cases that were never written show up.
@@ -150,9 +162,6 @@ tests, so that planned automated cases that were never written show up.
   features that adopt spec 021.
 - **Independent test:** a feature with a designed automated case and no matching test is reported as
   missing; one without test design is unaffected.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with test design, When `trace` runs, Then each designed automated case is reported
@@ -161,16 +170,13 @@ tests, so that planned automated cases that were never written show up.
 - Given a feature without test design, When `trace` runs, Then the report is identical to the
   requirement-only report.
 
-### US-7 — Adopt without disturbing existing projects  (priority: P1)
+### US-7 — Adopt without disturbing existing projects
 
 As a maintainer of existing AmbyKit projects, I want `trace` to be additive, so that upgrading to 1.5
 changes nothing until I use it.
 
 - **Why this priority:** 1.x must stay additive (breaking changes belong to 2.0).
 - **Independent test:** run every existing command on this repo before and after and compare outputs.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a project that never runs `trace`, When any existing command runs, Then its behavior and output

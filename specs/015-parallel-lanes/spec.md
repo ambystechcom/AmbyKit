@@ -1,9 +1,26 @@
 ---
+format: 2
 feature: 015-parallel-lanes
 title: Parallel lanes — file ownership and conflict-free concurrent execution
 branch: 015-parallel-lanes
 status: ready
 created: 2026-09-18
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1, US-2]
+  - id: US-4
+    priority: P3
+    status: done
+    depends-on: [US-3]
 ---
 
 # Spec — Parallel lanes — file ownership and conflict-free concurrent execution
@@ -28,7 +45,7 @@ truth (Principle 1) and adds no tokens (Principle 3).
 
 ## User scenarios & testing
 
-### US-1 — Tasks declare the files they own  (priority: P1)
+### US-1 — Tasks declare the files they own
 
 As a tech lead, I want every task to carry the file paths it will write, machine-readably, so that
 ownership is explicit and checkable rather than implied by prose.
@@ -37,9 +54,6 @@ ownership is explicit and checkable rather than implied by prose.
   to check or group.
 - **Independent test:** Parse a fixture `tasks.md` containing single-path, multi-path, and path-less
   task lines; the parse yields the declared paths per task and flags the path-less line.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a task line in the documented format, When tasks are parsed, Then the task's `[P]` marker and
@@ -52,7 +66,7 @@ ownership is explicit and checkable rather than implied by prose.
 - Given the tasks phase runs, When it writes a task line, Then a concrete file path is mandatory for
   every task.
 
-### US-2 — Parallel-marked tasks that collide are caught  (priority: P1)
+### US-2 — Parallel-marked tasks that collide are caught
 
 As a developer about to fan work out, I want to be told when two tasks marked parallel claim the same
 file, so that I learn it from a local check instead of from a merge conflict.
@@ -60,9 +74,6 @@ file, so that I learn it from a local check instead of from a merge conflict.
 - **Why this priority:** This is the safety guarantee; the marker is currently unverified.
 - **Independent test:** Run the check on a fixture where two `[P]` tasks in one phase both write
   `src/core/config.ts`; the check names both task ids and the shared path, and exits non-zero.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given two `[P]` tasks in the same phase declaring the same path, When the check runs, Then it
@@ -77,7 +88,7 @@ file, so that I learn it from a local check instead of from a merge conflict.
 - Given a directory path is declared rather than a file, When the check runs, Then overlap between a
   directory and a file beneath it is treated as a conflict.
 
-### US-3 — Lanes materialize as isolated working copies  (priority: P2)
+### US-3 — Lanes materialize as isolated working copies
 
 As a developer running several assistants, I want the conflict-free parallel groups turned into
 separate working copies, so that each assistant edits its own checkout and the merge is mechanical.
@@ -85,9 +96,6 @@ separate working copies, so that each assistant edits its own checkout and the m
 - **Why this priority:** The payoff of US-1 and US-2, but useless until collisions are detectable.
 - **Independent test:** On a fixture feature with two disjoint `[P]` groups, materialize lanes; two
   working copies appear, each listing only its own tasks, and neither contains the other's paths.
-- **depends-on:** [US-1, US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature whose `[P]` tasks form disjoint path sets, When lanes are materialized, Then one
@@ -112,7 +120,7 @@ separate working copies, so that each assistant edits its own checkout and the m
   Then that lane's merge is abandoned, the feature checkout is left as it was, and the conflict is
   reported.
 
-### US-4 — Lane progress is visible  (priority: P3)
+### US-4 — Lane progress is visible
 
 As a lead watching several assistants work, I want lane state in the progress view, so that I can see
 which lanes are done without visiting each working copy.
@@ -120,9 +128,6 @@ which lanes are done without visiting each working copy.
 - **Why this priority:** Convenience once lanes exist; the data is already computed.
 - **Independent test:** With two lanes, one complete and one partial, the progress view shows per-lane
   task counts matching the checkboxes in `tasks.md`.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given lanes exist, When the progress view runs, Then each lane appears with its task counts and

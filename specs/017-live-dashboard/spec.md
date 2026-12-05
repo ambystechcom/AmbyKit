@@ -1,9 +1,26 @@
 ---
+format: 2
 feature: 017-live-dashboard
 title: Live dashboard — worktree-aware, realtime, agent presence, full TUI polish
 branch: 017-live-dashboard
 status: draft
 created: 2026-10-26
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1, US-3]
 ---
 
 # Spec — Live dashboard — worktree-aware, realtime, agent presence, full TUI polish
@@ -17,7 +34,7 @@ in parallel worktrees cannot see, from one place, what is moving and who is movi
 
 ## User scenarios & testing
 
-### US-1 — Worktree-aware progress  (priority: P1)
+### US-1 — Worktree-aware progress
 
 As a developer orchestrating features in worktrees, I want the dashboard to show progress made in every
 feature worktree while I sit on the main checkout, so that I don't have to `cd` into each worktree to
@@ -27,9 +44,6 @@ know where things stand.
   dashboard is blind to it today. Every other story builds on this view.
 - **Independent test:** with one feature worktree that has more checked tasks than main's copy, run
   the dashboard from main and see the worktree's counts, marked as coming from that worktree.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature worktree `.worktrees/NNN-slug` whose `tasks.md` has 5/10 tasks checked while main's
@@ -48,7 +62,7 @@ know where things stand.
 - Given a worktree directory that is missing or unreadable, When the dashboard runs, Then the rest still
   renders and the problem is reported as a parse issue.
 
-### US-2 — Realtime interactive dashboard  (priority: P1)
+### US-2 — Realtime interactive dashboard
 
 As a developer watching one or more assistants work, I want `dashboard --interactive` to update by itself
 as artifacts change in any checkout, so that I can leave it open as a live monitor.
@@ -57,9 +71,6 @@ as artifacts change in any checkout, so that I can leave it open as a live monit
   quit-and-relaunch to see anything move.
 - **Independent test:** open the interactive dashboard, tick a task in a worktree's `tasks.md` from
   another terminal, and see the count change without pressing a key.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the interactive dashboard is open, When a `tasks.md`, `spec.md`, `ui.md` or `plan.md` changes in
@@ -77,7 +88,7 @@ as artifacts change in any checkout, so that I can leave it open as a live monit
 - Given the dashboard is not interactive (one-shot, `--json`, non-TTY), When it runs, Then it reads once
   and exits as today.
 
-### US-3 — Agent presence  (priority: P2)
+### US-3 — Agent presence
 
 As a developer running several assistants at once, I want each feature to show which assistant is
 working on it, in which phase, and how recently, with a recognisable icon, so that I can tell at a
@@ -86,9 +97,6 @@ glance which lanes are active, idle or abandoned.
 - **Why this priority:** high value for multi-agent work, but the dashboard is useful without it.
 - **Independent test:** run the self-report step for a feature as Codex in phase `implement`, and see a
   Codex icon, the phase and "active" on that feature; wait past the threshold and see it turn idle.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given an assistant runs a generated `/amby.*` phase command for a feature, When the phase starts, Then
@@ -108,7 +116,7 @@ glance which lanes are active, idle or abandoned.
   otherwise a colored Unicode badge is used, and in ASCII/plain mode a short text tag.
 - Given an unknown agent id in a marker, When it renders, Then a generic badge with the raw id is shown.
 
-### US-4 — Polish every interactive screen  (priority: P2)
+### US-4 — Polish every interactive screen
 
 As a dashboard user, I want every interactive screen, not only the front page, to share the 014 design
 language, so that the app feels like one product and the new live data has a home.
@@ -117,9 +125,6 @@ language, so that the app feels like one product and the new live data has a hom
 - **Independent test:** open each screen (overview, feature, story detail, filter entry, help, worktrees
   & agents, empty/error states) in wide, narrow and plain modes; each uses framed panels, tokens and a
   key-hint footer.
-- **depends-on:** [US-1, US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given I press ⏎ on a story in the feature view, When the story detail opens, Then it shows the story's

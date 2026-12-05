@@ -1,9 +1,26 @@
 ---
+format: 2
 feature: 008-codex-integration
 title: Codex CLI integration
 branch: codex_support
 status: done
 created: 2026-07-13
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P3
+    status: done
+    depends-on: [US-1, US-2, US-3]
 ---
 
 # Spec — Codex CLI integration
@@ -33,7 +50,7 @@ against current docs (developers.openai.com/codex, mid-2026):
 
 ## User scenarios & testing
 
-### US-1 — Select Codex as a target and get native phase commands  (priority: P1)
+### US-1 — Select Codex as a target and get native phase commands
 
 As an AmbyKit user who works in Codex CLI, I want to pick "Codex" as a target when running
 `ambykit init`/`add`, so that the same `amby.*` phase workflow I use in other tools becomes
@@ -44,9 +61,6 @@ available inside Codex.
 - **Independent test:** run `ambykit init`/`add` with Codex selected; confirm files are written to
   the location(s) Codex actually discovers for invocable commands, and that a fresh Codex session in
   that project can list and invoke each phase.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a project with no prior AmbyKit config, When Codex is selected as a target, Then every
@@ -54,7 +68,7 @@ available inside Codex.
 - Given the emitted files, When `ambykit sync` is re-run with no source changes, Then no files
   change (idempotent).
 
-### US-2 — Codex honors AmbyKit's shared rules without a bridge file  (priority: P1)
+### US-2 — Codex honors AmbyKit's shared rules without a bridge file
 
 As an AmbyKit user in Codex, I want Codex to automatically follow the constitution and workflow
 discipline other assistants follow, so that spec/plan/task discipline is consistent no matter which
@@ -65,9 +79,6 @@ tool authored an artifact.
 - **Independent test:** start a fresh Codex session in a project with AmbyKit's generated
   `AGENTS.md`; without prompting, ask Codex to describe the project's spec workflow and confirm it
   reflects AmbyKit's constitution/workflow table.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given AmbyKit's generated `AGENTS.md` at the repo root, When a Codex session starts in that repo,
@@ -77,7 +88,7 @@ tool authored an artifact.
   When AmbyKit's root `AGENTS.md` is added, Then AmbyKit's content is not silently shadowed or
   truncated by Codex's per-directory precedence or size cap.
 
-### US-3 — Phase arguments reach the prompt the same way they do elsewhere  (priority: P2)
+### US-3 — Phase arguments reach the prompt the same way they do elsewhere
 
 As an AmbyKit user in Codex, I want to pass a feature idea or task description when invoking a phase
 (e.g. the equivalent of `/amby.specify <idea>` elsewhere), so that Codex's invocation feels the same
@@ -89,9 +100,6 @@ as it does in Claude Code, OpenCode, or Copilot.
 - **Independent test:** invoke a phase skill in Codex with a trailing argument and confirm the
   phase prompt receives it as free text, without a second message and without a literal placeholder
   token leaking into the prompt.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a phase skill invoked with a trailing free-text argument, When Codex runs it, Then the
@@ -99,7 +107,7 @@ as it does in Claude Code, OpenCode, or Copilot.
   substitution token, so the body must be worded to consume trailing text directly rather than via
   a placeholder).
 
-### US-4 — AmbyKit dogfoods Codex on its own repo  (priority: P3)
+### US-4 — AmbyKit dogfoods Codex on its own repo
 
 As an AmbyKit maintainer, I want AmbyKit's own repo to add Codex as a target via `ambykit sync`
 (Principle 6), and `docs/tool-compatibility.md` updated with Codex's exact paths, so the repo stays
@@ -109,9 +117,6 @@ self-hosted and the compatibility matrix stays trustworthy.
   considered done per the constitution.
 - **Independent test:** run `ambykit sync` in the AmbyKit repo with Codex added; CI's "sync produces
   no diff" check passes; `docs/tool-compatibility.md` gains a Codex column/row with sourced paths.
-- **depends-on:** [US-1, US-2, US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given Codex added to AmbyKit's own target config, When `ambykit sync` runs, Then the repo's

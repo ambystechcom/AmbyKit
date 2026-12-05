@@ -1,9 +1,29 @@
 ---
+format: 2
 feature: 020-blocked-and-verify          # NNN-slug
 title: Blocked markers and Verify lines
 branch: 020-blocked-and-verify
 status: done                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-3]
+  - id: US-5
+    priority: P1
+    status: done
+    depends-on: [US-1, US-3]
 ---
 
 # Spec — Blocked markers and Verify lines
@@ -22,7 +42,7 @@ task format — that belongs to spec format v2. Existing `tasks.md` files must k
 
 ## User scenarios & testing
 
-### US-1 — Mark a task as blocked  (priority: P1)
+### US-1 — Mark a task as blocked
 
 As an implementer (person or assistant), I want to mark a task as blocked with a reason, and add a
 deviation note when I did it differently than planned, so that the problem is visible to everyone
@@ -32,9 +52,6 @@ instead of buried in a silent unchecked box.
   implementation, and it is the foundation for the other stories.
 - **Independent test:** add a BLOCKED marker to one task line in a sample `tasks.md` and confirm the
   task is read as blocked with that reason, while every other task is read as before.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given an unchecked task line, When a BLOCKED marker with a reason is added, Then the task is
@@ -48,7 +65,7 @@ instead of buried in a silent unchecked box.
 - Given a checked task that still carries a BLOCKED marker, When the file is read, Then it is reported
   as inconsistent rather than as blocked.
 
-### US-2 — See blocked work at zero tokens  (priority: P1)
+### US-2 — See blocked work at zero tokens
 
 As a team lead, I want `dashboard` and `analyze` to list blocked tasks and deviation notes, so that I
 can spot stuck work without opening files or spending model tokens.
@@ -56,9 +73,6 @@ can spot stuck work without opening files or spending model tokens.
 - **Why this priority:** visibility is the payoff of US-1; without it the marker is just text.
 - **Independent test:** run `dashboard` and `analyze` on a feature with one blocked task and confirm
   both name the task and its reason, with no model call.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with a blocked task, When the dashboard is shown, Then the feature's row and task
@@ -69,7 +83,7 @@ can spot stuck work without opening files or spending model tokens.
 - Given the interactive dashboard on a narrow or plain-text terminal, When a task is blocked, Then it
   is still distinguishable without color or icon support.
 
-### US-3 — Verify a phase before its checkpoint  (priority: P1)
+### US-3 — Verify a phase before its checkpoint
 
 As an implementer, I want each phase to declare how it is verified and to run that check before the
 checkpoint, so that "phase done" means the phase actually works, not only that its boxes are ticked.
@@ -78,9 +92,6 @@ checkpoint, so that "phase done" means the phase actually works, not only that i
   agents, `/amby.run`) build on it.
 - **Independent test:** give a phase a Verify line, run `/amby.implement` through that phase, and
   confirm the check runs before the checkpoint and its result is recorded.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a phase with a Verify line and all its tasks checked, When the implementer reaches the
@@ -94,7 +105,7 @@ checkpoint, so that "phase done" means the phase actually works, not only that i
 - Given a Verify line the implementer cannot run (needs a manual or external step), When reached,
   Then the implementer says so, asks the person to confirm, and records the check as unverified.
 
-### US-4 — See missing and failed Verify lines  (priority: P2)
+### US-4 — See missing and failed Verify lines
 
 As a team lead, I want `dashboard` and `analyze` to flag phases that lack a Verify line or whose last
 Verify failed, so that unverified phases are caught early at zero tokens.
@@ -102,9 +113,6 @@ Verify failed, so that unverified phases are caught early at zero tokens.
 - **Why this priority:** it completes the loop but depends on US-3 conventions and has a manual fallback.
 - **Independent test:** on a feature with one phase lacking Verify and one with a failed Verify, confirm
   both are reported by `analyze` and shown on the dashboard.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a phase with no Verify line, When `analyze` runs, Then it reports a finding naming the phase.
@@ -114,7 +122,7 @@ Verify failed, so that unverified phases are caught early at zero tokens.
 - Given a feature authored before this change, When `analyze` runs, Then missing-Verify findings are
   warnings and never change the exit status of `analyze`. A strict mode is out of scope for 1.4.
 
-### US-5 — Adopt without breaking existing specs  (priority: P1)
+### US-5 — Adopt without breaking existing specs
 
 As a maintainer of existing AmbyKit projects, I want today's `tasks.md` files and tooling output to
 keep working unchanged, so that upgrading to 1.4 needs no migration.
@@ -122,9 +130,6 @@ keep working unchanged, so that upgrading to 1.4 needs no migration.
 - **Why this priority:** a breaking change belongs to 2.0; 1.4 must be strictly additive.
 - **Independent test:** run `analyze` and `dashboard` on every existing `specs/*/tasks.md` before and
   after the feature, and confirm identical results apart from the new warnings.
-- **depends-on:** [US-1, US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given any `tasks.md` that predates this feature, When read, Then task IDs, checked state, `[P]`

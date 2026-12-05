@@ -16,7 +16,7 @@ import { parsePhases } from "../../src/core/markers.js";
  * The only difference allowed is the missing-Verify warning (`verifyIssues`), which finished features never raise.
  */
 const root = join(import.meta.dirname, "..", "..");
-const specsDir = join(root, "specs");
+const specsDir = join(root, "test", "fixtures", "own-specs-1x");
 const shipped = readdirSync(specsDir).filter((d) => /^0(0\d|1[0-8])-/.test(d) && existsSync(join(specsDir, d, "tasks.md"))).sort();
 
 const recorded = JSON.parse(readFileSync(join(root, "test", "fixtures", "unchanged-output-020.json"), "utf8")) as Record<

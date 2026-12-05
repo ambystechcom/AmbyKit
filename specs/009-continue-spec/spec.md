@@ -1,9 +1,26 @@
 ---
+format: 2
 feature: 009-continue-spec
 title: Continue / edit an existing feature's spec & design (with a done-guard)
 branch: 009-continue-spec
 status: ready
 created: 2026-07-20
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P3
+    status: done
+    depends-on: [US-1]
 ---
 
 # Spec — Continue / edit an existing feature's spec & design (with a done-guard)
@@ -24,7 +41,7 @@ Principle 1 (author the prompt once, emit per tool).
 
 <!-- One block per story. Each story is independently testable and prioritized. -->
 
-### US-1 — Continue an existing feature's spec  (priority: P1)
+### US-1 — Continue an existing feature's spec
 
 As a spec author, I want a command that resumes and extends an existing feature's spec — adding user
 stories and requirements and refining them in place — so that I can keep specifying a feature over
@@ -35,9 +52,6 @@ multiple sessions without starting over or hand-editing.
 - **Independent test:** On a feature with an existing `draft` spec, run the command with new intent;
   assert new stories/requirements appear with next-in-sequence IDs and every existing ID and its text
   is unchanged.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with a `draft`/`in-progress` spec, When I run the continue command with additional
@@ -47,7 +61,7 @@ multiple sessions without starting over or hand-editing.
 - Given the new items, When they are added, Then they use EARS for requirements and Given/When/Then for
   acceptance criteria, consistent with `specify`.
 
-### US-2 — Redirect to a new spec when the target is done  (priority: P1)
+### US-2 — Redirect to a new spec when the target is done
 
 As a spec author, I want the continue command to refuse to reopen a feature that is already `done` and
 instead point me to create a new spec, so that completed work is never silently reopened.
@@ -55,9 +69,6 @@ instead point me to create a new spec, so that completed work is never silently 
 - **Why this priority:** Explicitly requested guard; protects finished work from accidental edits.
 - **Independent test:** On a feature whose spec status is `done`, run the command; assert no changes
   are written and the author is told to run the specify command for a new feature.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature marked `done`, When I run the continue command, Then no edits are written and I am
@@ -68,7 +79,7 @@ instead point me to create a new spec, so that completed work is never silently 
 - Given a `draft`/`in-progress` feature that contains some `done` stories, When I continue it, Then new
   stories may be added but the individual `done` stories are left untouched.
 
-### US-3 — Progress view reflects continued vs done state  (priority: P2)
+### US-3 — Progress view reflects continued vs done state
 
 As a spec author, I want the `ambykit dashboard` progress view to accurately show a feature/story as
 in-progress vs done, so that continuing a spec is visible and I can see what is still open.
@@ -77,9 +88,6 @@ in-progress vs done, so that continuing a spec is visible and I can see what is 
   existing dashboard, so it is an enhancement/verification rather than the core fix.
 - **Independent test:** Continue a spec so its status becomes in-progress; run `ambykit dashboard`;
   assert the feature/story is reported in-progress (not done).
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a spec whose status changed to in-progress via a continue, When I run the dashboard, Then it
@@ -88,7 +96,7 @@ in-progress vs done, so that continuing a spec is visible and I can see what is 
   not alter it). The spec requires only this outcome; whether the dashboard needs a code change to
   achieve it is decided during planning.
 
-### US-4 — Continue the feature's UI/design too  (priority: P3)
+### US-4 — Continue the feature's UI/design too
 
 As a designer, I want the **same `/amby.revise` command** to also continue a feature's UI/design
 artifact, so that I can extend the design over time rather than regenerating it.
@@ -97,9 +105,6 @@ artifact, so that I can extend the design over time rather than regenerating it.
   secondary to the spec-continuation core.
 - **Independent test:** On a feature with an existing `ui.md`, run the continue-design path; assert the
   design gains new content in place while existing sections are preserved.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with an existing design artifact, When I run `/amby.revise` to continue its design,

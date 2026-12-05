@@ -1,9 +1,36 @@
 ---
+format: 2
 feature: 022-amby-decide          # NNN-slug
 title: Decision records (amby.decide)
 branch: 022-amby-decide
 status: done                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+    depends-on: [US-1, US-2]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-6
+    priority: P3
+    status: done
+  - id: US-7
+    priority: P1
+    status: done
 ---
 
 # Spec — Decision records (amby.decide)
@@ -28,7 +55,7 @@ a web UI, and a decision database. Depends on nothing; the security role relies 
 
 ## User scenarios & testing
 
-### US-1 — Record a decision  (priority: P1)
+### US-1 — Record a decision
 
 As a developer, I want to record a decision in one short, numbered record, so that the choice and its
 reasons survive the chat that produced it.
@@ -36,9 +63,6 @@ reasons survive the chat that produced it.
 - **Why this priority:** this is the core capability; everything else reads or refines records.
 - **Independent test:** invoke `/amby.decide` with a decision and confirm a new numbered record exists
   with the decision, its context and its consequences.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a decision stated by a person, When `/amby.decide` runs, Then a new record is created with the
@@ -53,7 +77,7 @@ reasons survive the chat that produced it.
 - Given two records created at the same time on different branches, When they are merged, Then the
   numbering collision is detected rather than silently overwriting one.
 
-### US-2 — Reference decisions by ID  (priority: P1)
+### US-2 — Reference decisions by ID
 
 As a developer or assistant, I want to cite a decision by its ID, so that phases refer to it instead of
 restating it and later readers can find it.
@@ -61,9 +85,6 @@ restating it and later readers can find it.
 - **Why this priority:** stable-ID reference is what keeps prompts small and decisions consistent
   (Principle 3).
 - **Independent test:** cite `ADR-001` from a plan and confirm the ID resolves to exactly one record.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a record, When another artifact cites its ID, Then the ID resolves to that record only, and the
@@ -72,7 +93,7 @@ restating it and later readers can find it.
 - Given a project with many records, When someone looks for a decision, Then a short index of IDs,
   titles and statuses lets them find it without reading every record.
 
-### US-3 — Call it from any phase and load only what is needed  (priority: P1)
+### US-3 — Call it from any phase and load only what is needed
 
 As a developer, I want to record or consult decisions from any phase, with phases loading only the
 records that matter, so that decisions are captured when made without inflating every prompt.
@@ -80,9 +101,6 @@ records that matter, so that decisions are captured when made without inflating 
 - **Why this priority:** the value is capturing decisions at the moment they are made, in any phase.
 - **Independent test:** run `/amby.decide` from within a plan session and confirm the record is created
   and the plan cites it; confirm an unrelated phase does not load unrelated records.
-- **depends-on:** [US-1, US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given any phase (specify, plan, tasks, implement or others), When a decision is made, Then
@@ -91,7 +109,7 @@ records that matter, so that decisions are captured when made without inflating 
   feature's artifacts and reads the short index to spot others, and does not load all records.
 - Given a project with no decisions, When any phase runs, Then behavior is as today.
 
-### US-4 — Supersede or amend a decision  (priority: P2)
+### US-4 — Supersede or amend a decision
 
 As a developer, I want to replace an old decision with a new one and keep the history, so that stale
 decisions are not followed and the reasons for the change are visible.
@@ -99,9 +117,6 @@ decisions are not followed and the reasons for the change are visible.
 - **Why this priority:** decisions change; without this, records go stale and mislead.
 - **Independent test:** supersede `ADR-001` with a new record and confirm both resolve, the old one is
   marked superseded, and the new one points back to it.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given an accepted record, When a new record supersedes it, Then the old record is marked superseded
@@ -114,7 +129,7 @@ decisions are not followed and the reasons for the change are visible.
   stays readable as history and is clearly not current.
 - Given a person changes a record's wording only, When they edit it, Then its ID and status are kept.
 
-### US-5 — Tie decisions to features and principles  (priority: P2)
+### US-5 — Tie decisions to features and principles
 
 As a team lead, I want a decision to say which feature raised it and which constitution principle it
 touches, so that decisions can be traced to their origin and checked against the constitution.
@@ -122,9 +137,6 @@ touches, so that decisions can be traced to their origin and checked against the
 - **Why this priority:** it improves traceability, but records are useful without it.
 - **Independent test:** record a decision from a feature and confirm the record names the feature, and
   optionally a principle number.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a decision made during a feature's work, When it is recorded, Then the record names that
@@ -137,7 +149,7 @@ touches, so that decisions can be traced to their origin and checked against the
 - Given a decision that spans several features, When it is recorded, Then it is not tied to any single
   feature and says so.
 
-### US-6 — Review from a security perspective  (priority: P3)
+### US-6 — Review from a security perspective
 
 As a developer, I want to review an artifact as a security reviewer, so that security concerns are
 raised by ID before code is written.
@@ -145,9 +157,6 @@ raised by ID before code is written.
 - **Why this priority:** a small add-on that reuses the existing review mechanism.
 - **Independent test:** run `/amby.review --as security` on a spec and confirm findings come back by ID,
   advisory only.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given `/amby.review --as security`, When it runs on an artifact, Then it reviews from a security
@@ -158,7 +167,7 @@ raised by ID before code is written.
 - Given the role file is missing, When `--as security` is used, Then the existing behavior applies:
   stop and list the available roles.
 
-### US-7 — Adopt without disturbing existing projects  (priority: P1)
+### US-7 — Adopt without disturbing existing projects
 
 As a maintainer of existing AmbyKit projects, I want decision records to be optional and additive, so
 that upgrading to 1.5 needs no migration.
@@ -166,9 +175,6 @@ that upgrading to 1.5 needs no migration.
 - **Why this priority:** 1.x must stay additive (breaking changes belong to 2.0).
 - **Independent test:** run every existing command on a project with no `.amby/decisions/` and confirm
   unchanged behavior.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a project with no decision records, When any existing command runs, Then its behavior and

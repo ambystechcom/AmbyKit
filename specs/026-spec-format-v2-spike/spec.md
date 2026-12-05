@@ -1,9 +1,26 @@
 ---
+format: 2
 feature: 026-spec-format-v2-spike          # NNN-slug
 title: Spec format v2 spike
 branch: 026-spec-format-v2-spike
 status: done                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P1
+    status: done
+    depends-on: [US-1, US-2, US-3]
 ---
 
 # Spec — Spec format v2 spike
@@ -35,7 +52,7 @@ spike ships.
 
 ## User scenarios & testing
 
-### US-1 — Prove both formats can be read side by side  (priority: P1)
+### US-1 — Prove both formats can be read side by side
 
 As a maintainer, I want a prototype that parses today's markdown format and the proposed v2 format into
 the same model, so that I know the dashboard and analyzer can read both during the transition.
@@ -44,9 +61,6 @@ the same model, so that I know the dashboard and analyzer can read both during t
   until 2.1.
 - **Independent test:** run the prototype parser on a 1.x spec and its v2 equivalent and confirm
   identical stories, statuses, dependencies and task ownership.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a 1.x spec and tasks file, When the prototype reads it, Then it produces the model that
@@ -57,7 +71,7 @@ the same model, so that I know the dashboard and analyzer can read both during t
 - Given a mixed feature (spec in 1.x, tasks in v2 or the reverse), When read, Then the result states
   which parts used which format.
 
-### US-2 — Prove migration is safe  (priority: P1)
+### US-2 — Prove migration is safe
 
 As a maintainer, I want a prototype `migrate` that converts specs in place, is repeatable and can be
 previewed, so that real migration in 2.0 carries little risk.
@@ -65,9 +79,6 @@ previewed, so that real migration in 2.0 carries little risk.
 - **Why this priority:** if migration cannot be made idempotent and reviewable, the 2.0 plan changes.
 - **Independent test:** run the prototype with `--dry-run` on AmbyKit's own specs and confirm a diff
   summary and no file changes; run it twice for real and confirm the second run changes nothing.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given AmbyKit's own `specs/`, When the prototype runs with `--dry-run`, Then it prints a diff summary
@@ -79,7 +90,7 @@ previewed, so that real migration in 2.0 carries little risk.
 - Given a converted spec, When the 1.x reader is run on it, Then the outcome is stated: readable, or
   readable only with the new reader.
 
-### US-3 — Measure token and readability cost  (priority: P2)
+### US-3 — Measure token and readability cost
 
 As a maintainer, I want the effect of v2 on tokens and readability measured, so that a format meant to
 help machines does not cost assistants or people more to read (Principle 3).
@@ -88,9 +99,6 @@ help machines does not cost assistants or people more to read (Principle 3).
   parse and migrate answers.
 - **Independent test:** compare the token count of a sample spec and tasks file in each format and
   record a short readability judgment.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a sample of existing specs, When both formats are measured, Then the token difference per file
@@ -100,7 +108,7 @@ help machines does not cost assistants or people more to read (Principle 3).
 - Given an assistant reading only the data it needs, When v2 is used, Then the note says whether it can
   load less than in 1.x.
 
-### US-4 — Deliver a decision others can build on  (priority: P1)
+### US-4 — Deliver a decision others can build on
 
 As the owner of specs 027 and 030, I want a written decision with evidence, so that the plugin API and
 spec v2 target the final shape and nothing is frozen too early.
@@ -108,9 +116,6 @@ spec v2 target the final shape and nothing is frozen too early.
 - **Why this priority:** the spike has no value unless it ends in a decision.
 - **Independent test:** read the decision and confirm it states the chosen format, the open risks and
   what 027 and 030 may now assume.
-- **depends-on:** [US-1, US-2, US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the spike is complete, When the decision is read, Then it states the format to adopt, or a

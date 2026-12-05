@@ -1,9 +1,42 @@
 ---
+format: 2
 feature: 019-amby-run-prompt          # NNN-slug
 title: Amby run (prompt-level pipeline and team protocol)
 branch: 019-amby-run-prompt
 status: in-progress                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+    depends-on: [US-2, "020:US-3"]
+  - id: US-4
+    priority: P1
+    status: done
+    depends-on: [US-3]
+  - id: US-5
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-6
+    priority: P2
+    status: done
+    depends-on: [US-2]
+  - id: US-7
+    priority: P3
+    status: done
+    depends-on: [US-6]
+  - id: US-8
+    priority: P1
+    status: in-progress
+    depends-on: [US-1]
 ---
 
 # Spec — Amby run (prompt-level pipeline and team protocol)
@@ -25,7 +58,7 @@ where present, and 019 works without it.
 
 ## User scenarios & testing
 
-### US-1 — Run a feature from where it stands  (priority: P1)
+### US-1 — Run a feature from where it stands
 
 As a developer, I want to run one command for a feature and have it continue from the first
 incomplete phase, so that I do not chain phases by hand or restate where I left off.
@@ -33,9 +66,6 @@ incomplete phase, so that I do not chain phases by hand or restate where I left 
 - **Why this priority:** this is the headline capability; everything else hangs off it.
 - **Independent test:** on a feature with an approved spec and no plan, run `/amby.run` and confirm it
   starts at planning; on one with a half-checked task list, confirm it resumes implementation.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature whose spec is `ready` and which has no plan, When the run starts, Then it begins at
@@ -48,7 +78,7 @@ incomplete phase, so that I do not chain phases by hand or restate where I left 
 - Given a feature that is already `done`, When the run starts, Then it reports that and changes nothing.
 - Given a feature number that does not exist, When the run starts, Then it stops with a clear error.
 
-### US-2 — Workers implement tasks  (priority: P1)
+### US-2 — Workers implement tasks
 
 As a developer, I want implementation done by worker subagents, one per task group, so that the lead
 stays focused on coordination and my main context stays small.
@@ -56,9 +86,6 @@ stays focused on coordination and my main context stays small.
 - **Why this priority:** without workers there is no team protocol to build on.
 - **Independent test:** run a phase with three tasks and confirm each is done by a worker that checks
   off its own task and reports back a short summary to the lead.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a phase with unblocked tasks, When the lead delegates, Then each worker receives only the task
@@ -79,7 +106,7 @@ stays focused on coordination and my main context stays small.
   lane pauses and the lead asks a person, and moving it to another assistant needs that person's
   approval.
 
-### US-3 — QA verifies each phase before it passes  (priority: P1)
+### US-3 — QA verifies each phase before it passes
 
 As a developer, I want an independent QA check of every phase, so that "done" means the phase's
 Verify line and acceptance criteria actually pass.
@@ -87,9 +114,6 @@ Verify line and acceptance criteria actually pass.
 - **Why this priority:** it is the quality payoff of the team protocol and of spec 020.
 - **Independent test:** make a phase's Verify line fail and confirm the run does not pass the
   checkpoint and returns the failure to the worker.
-- **depends-on:** [US-2, 020:US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given all tasks in a phase are checked, When QA runs, Then it runs the phase's Verify line and checks
@@ -101,7 +125,7 @@ Verify line and acceptance criteria actually pass.
 - Given a check QA cannot run itself, When it reaches it, Then it asks the person and records the phase
   as unverified rather than passed.
 
-### US-4 — Architect review and a bounded review loop  (priority: P1)
+### US-4 — Architect review and a bounded review loop
 
 As a developer, I want an architect reviewer to check correctness, simplification and fit with the
 plan, and failed reviews to loop back to the same worker a limited number of times, so that quality
@@ -110,9 +134,6 @@ improves without burning tokens forever.
 - **Why this priority:** the loop is what turns reviews into fixes, and the bound protects cost.
 - **Independent test:** force a failing review and confirm it returns to the same worker with finding
   IDs, and that after the round limit the run stops and asks a person.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a phase passes QA, When architect review runs, Then it reports findings by stable ID or
@@ -124,7 +145,7 @@ improves without burning tokens forever.
 - Given a person decides, When they answer, Then the run continues from that decision and records it.
 - Given a review approves, When the loop ends, Then the phase checkpoint is passed.
 
-### US-5 — Pause, inspect and resume from files  (priority: P1)
+### US-5 — Pause, inspect and resume from files
 
 As a developer, I want a run's state in files I can read, so that I can stop for the day, check what
 happened and continue, in this assistant or another host.
@@ -133,9 +154,6 @@ happened and continue, in this assistant or another host.
   1 and 3).
 - **Independent test:** stop a run mid-phase, start a new session, run `/amby.run` again and confirm it
   resumes the same run with no repeated work.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a run in progress, When a person inspects `.amby/fleet/<run>/`, Then the run's phase, task
@@ -154,7 +172,7 @@ happened and continue, in this assistant or another host.
 - Given a state file is missing or corrupt, When the run starts, Then it reports it and falls back to
   rebuilding state from `tasks.md`, never silently discarding work.
 
-### US-6 — Share notes and claim files  (priority: P2)
+### US-6 — Share notes and claim files
 
 As a worker, I want to claim files before editing and post short notes to teammates, so that parallel
 workers avoid stepping on each other and share what matters.
@@ -162,9 +180,6 @@ workers avoid stepping on each other and share what matters.
 - **Why this priority:** it makes parallel work safer, but a single-worker run is still useful without it.
 - **Independent test:** have two workers claim the same file and confirm the second is told who owns it;
   confirm a note is one line with task ID, files and text.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a worker is about to edit files, When it claims them, Then the claim records the worker, task ID
@@ -177,7 +192,7 @@ workers avoid stepping on each other and share what matters.
 - Given a worker edits a file it did not claim, When the run is checked, Then this is reported as a
   warning and not enforced.
 
-### US-7 — Resolve overlapping work with a squad or serialization  (priority: P3)
+### US-7 — Resolve overlapping work with a squad or serialization
 
 As a lead, I want a defined way to handle overlapping claims, so that conflicting edits are avoided
 without stalling the whole run.
@@ -185,9 +200,6 @@ without stalling the whole run.
 - **Why this priority:** overlap is the rare case once file ownership is planned well.
 - **Independent test:** create two tasks whose files overlap and confirm the lead either serializes them
   or forms a squad with one writer per file and a fixed merge order.
-- **depends-on:** [US-6]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given two workers whose claims overlap, When the lead decides, Then it either serializes them or forms
@@ -197,7 +209,7 @@ without stalling the whole run.
 - Given a squad member needs a change in a file it does not own, When it asks, Then the request goes
   through the file's writer or the lead.
 
-### US-8 — Work without extra infrastructure  (priority: P1)
+### US-8 — Work without extra infrastructure
 
 As a developer on any supported assistant, I want `/amby.run` to work from files alone and degrade
 gracefully, so that I am never blocked by missing features of my assistant.
@@ -206,9 +218,6 @@ gracefully, so that I am never blocked by missing features of my assistant.
   breaks that promise (Principles 1 and 4).
 - **Independent test:** run on an assistant without subagent support and confirm the lead performs the
   roles itself in sequence and says so.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** in-progress
 
 **Acceptance criteria**
 - Given the MCP server is absent, When a run executes, Then every step works from files.

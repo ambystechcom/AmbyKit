@@ -1,9 +1,38 @@
 ---
+format: 2
 feature: 014-enhanced-dashboard
 title: Enhanced dashboard — widgets and charts
 branch: 014-enhanced-dashboard
 status: done
 created: 2026-10-18
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-3]
+  - id: US-5
+    priority: P3
+    status: done
+    depends-on: [US-1]
+  - id: US-6
+    priority: P3
+    status: done
+    depends-on: [US-1, US-2, US-3, US-4]
+  - id: US-7
+    priority: P3
+    status: done
+    depends-on: [US-1]
 ---
 
 # Spec — Enhanced dashboard — widgets and charts
@@ -23,32 +52,26 @@ Charts are drawn with terminal characters. (Clarified 2026-10-18.)
 
 ## User scenarios & testing
 
-### US-1 — At-a-glance summary widgets  (priority: P1)
+### US-1 — At-a-glance summary widgets
 
 As a developer using AmbyKit, I want a row of summary widgets (headline numbers) at the top of the
 dashboard, so that I know the project's overall state in seconds without reading the table.
 
 - **Why this priority:** Delivers most of the value alone; every other story builds on the same aggregates.
 - **Independent test:** Run the dashboard on a fixture repo with known stories/tasks and check each widget's value against hand-computed totals.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a repo with 3 features, 10 stories and 40 tasks (25 done), When I open the dashboard, Then I see widgets for total features, total stories, tasks done/total, and overall completion of 63%.
 - Given stories in draft, in-progress, blocked, done and deferred, When I open the dashboard, Then a widget shows the count for each status and the counts sum to the story total.
 - Given a repo with no `specs/` features, When I open the dashboard, Then widgets show zeros and a hint to run `/amby.specify`, not an error.
 
-### US-2 — Charts of progress and status  (priority: P1)
+### US-2 — Charts of progress and status
 
 As a developer or lead, I want visual charts of story status and per-feature completion, so that I
 can spot lagging features and the overall distribution without reading numbers.
 
 - **Why this priority:** This is the explicit ask ("charts"); per-feature completion is the comparison users most often do by hand.
 - **Independent test:** On the fixture repo, verify each chart's segments/bars match the underlying counts and that every feature appears exactly once.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given stories across several statuses, When I view the status chart, Then each status is shown with its count and share, and statuses with zero stories are omitted or shown as zero consistently.
@@ -56,16 +79,13 @@ can spot lagging features and the overall distribution without reading numbers.
 - Given a feature with stories but no `tasks.md`, When I view the per-feature chart, Then it is shown as "not planned" rather than 0%.
 - Given a terminal or viewer without color, When I view the charts, Then status is still distinguishable by label/symbol, not color alone.
 
-### US-3 — Attention widget: blocked and stalled work  (priority: P2)
+### US-3 — Attention widget: blocked and stalled work
 
 As a lead, I want a widget that lists blocked stories and stories whose dependencies are unfinished,
 so that I can unblock work before it stalls the plan.
 
 - **Why this priority:** High value for multi-story features, but the dashboard is useful without it.
 - **Independent test:** Fixture with one `blocked` story and one story whose `depends-on` target is not done; both appear in the widget with the reason.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a story with status `blocked` or a `blocked-by` story that is not done, When I open the dashboard, Then it appears in the attention widget with its unfinished blocker IDs.
@@ -74,62 +94,50 @@ so that I can unblock work before it stalls the plan.
 - Given nothing is blocked or waiting, When I open the dashboard, Then the widget states "nothing blocked" instead of disappearing silently.
 - Given a dependency cycle or a reference to a non-existent story, When I open the dashboard, Then it is flagged as a graph problem, not shown as a normal wait.
 
-### US-4 — "Up next" widget  (priority: P2)
+### US-4 — "Up next" widget
 
 As a developer, I want the dashboard to show the next ready tasks (unblocked, not done), so that I
 know what to pick up without opening `tasks.md`.
 
 - **Why this priority:** Turns the dashboard from a report into a work driver; depends on the attention logic.
 - **Independent test:** Fixture where only two tasks have all dependencies satisfied; exactly those appear, in task order.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given open tasks where some belong to blocked stories, When I view "up next", Then only tasks of unblocked stories are listed, in `T###` order, capped at 5 by default, with the cap configurable.
 - Given all tasks are done, When I view "up next", Then it states the work is complete and suggests `/amby.converge`.
 
-### US-5 — Feature drill-down and workflow-phase view  (priority: P3)
+### US-5 — Feature drill-down and workflow-phase view
 
 As a developer, I want to see for each feature which workflow artifacts exist (spec, ui, plan,
 tasks) and the open `[NEEDS CLARIFICATION]` count, so that I know which phase each feature is in.
 
 - **Why this priority:** Useful context, but secondary to progress and blockers.
 - **Independent test:** Fixture feature with `spec.md` (2 clarification markers) and `plan.md` but no `tasks.md` shows phase "planned", 2 open clarifications.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with only `spec.md`, When I view it, Then its phase shows "specified" and missing artifacts are marked as pending.
 - Given a spec with N `[NEEDS CLARIFICATION` markers, When I view it, Then the feature shows N open clarifications.
 - Given I filter with `--feature=X`, When the dashboard renders, Then all widgets and charts reflect only that feature.
 
-### US-6 — Machine-readable aggregates  (priority: P3)
+### US-6 — Machine-readable aggregates
 
 As a CI author or tool integrator, I want the new aggregates in `--json` output, so that I can
 build badges or checks without re-parsing specs.
 
 - **Why this priority:** Low effort and keeps `--json` truthful, but few users need it now.
 - **Independent test:** `ambykit dashboard --json --overview` on the fixture contains the summary, status counts, per-feature completion, attention and up-next data matching the visual view.
-- **depends-on:** [US-1, US-2, US-3, US-4]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given existing `--json` consumers, When I run `--json`, Then the output is byte-identical to before.
 - Given I run `--json --overview`, When it completes, Then the output is one object whose `stories` member equals the bare `--json` output, with the new aggregates as sibling members.
 
-### US-7 — Burndown over time  (priority: P3)
+### US-7 — Burndown over time
 
 As a lead, I want a burndown chart of open vs. completed tasks over time, so that I can see whether
 work is converging and at what pace.
 
 - **Why this priority:** Useful trend signal, but the point-in-time widgets answer the core questions without it.
 - **Independent test:** Fixture git repo with commits checking off tasks on known dates; the burndown shows the matching remaining-task count per period.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a git repo where tasks were checked off across several days, When I view the burndown, Then it shows remaining vs. done tasks per period, derived from version history.

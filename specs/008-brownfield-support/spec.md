@@ -1,9 +1,30 @@
 ---
+format: 2
 feature: 008-brownfield-support
 title: Brownfield project support (non-destructive init & doc update)
 branch: 008-brownfield-support
 status: ready
 created: 2026-07-20
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P3
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P2
+    status: done
+    depends-on: [US-1, US-2, US-3, US-4]
 ---
 
 # Spec — Brownfield project support (non-destructive init & doc update)
@@ -23,7 +44,7 @@ the AmbyKit-owned portion** of each rules file while preserving everything else.
 
 <!-- One block per story. Each story is independently testable and prioritized. -->
 
-### US-1 — Init preserves existing agent docs  (priority: P1)
+### US-1 — Init preserves existing agent docs
 
 As a developer adopting AmbyKit in an existing project, I want `ambykit init` to preserve the
 content already in my `CLAUDE.md` / `AGENTS.md` (or other supported tool rules files) and only add
@@ -33,9 +54,6 @@ the AmbyKit guidance, so that I don't lose custom agent instructions that matter
   instructions is the single most damaging behavior and blocks any brownfield adoption.
 - **Independent test:** In a temp project containing a `CLAUDE.md` with a unique sentinel line, run
   `ambykit init`; assert the sentinel line still exists and AmbyKit guidance was added.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a project with an existing `CLAUDE.md` containing custom instructions, When I run
@@ -45,7 +63,7 @@ the AmbyKit guidance, so that I don't lose custom agent instructions that matter
 - Given a project with **no** existing rules file, When I run `ambykit init`, Then AmbyKit creates
   the file exactly as it does today (greenfield behavior unchanged).
 
-### US-2 — Update existing docs to reference AmbyKit  (priority: P1)
+### US-2 — Update existing docs to reference AmbyKit
 
 As a developer with an established codebase, I want a way to update my existing agent documentation
 to mention how to use AmbyKit and its workflow (constitution → specify → plan → tasks → implement),
@@ -56,9 +74,6 @@ so that my coding agents know the process without me hand-editing every rules fi
   tools they use.
 - **Independent test:** In a temp project with an existing `CLAUDE.md`, run the update path; assert
   an AmbyKit-owned region referencing the workflow is present, and re-running does not duplicate it.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a project already using AmbyKit, When I re-run the update, Then the AmbyKit-owned region is
@@ -68,7 +83,7 @@ so that my coding agents know the process without me hand-editing every rules fi
 - Given multiple supported tools configured in the project, When I run the update, Then every
   configured tool's rules file receives the AmbyKit guidance in that tool's native format.
 
-### US-3 — Detect brownfield vs greenfield automatically  (priority: P2)
+### US-3 — Detect brownfield vs greenfield automatically
 
 As a developer, I want AmbyKit to recognize whether a project already has a codebase and/or agent
 docs and choose the right behavior, so that I don't have to remember a special flag to avoid
@@ -78,9 +93,6 @@ clobbering my files.
   already prevents data loss even without auto-detection, so this is an enhancement, not the fix.
 - **Independent test:** Run `ambykit init` in (a) an empty dir and (b) a dir with existing source +
   rules files; assert AmbyKit reports the detected mode and behaves accordingly.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a directory with existing source files and/or rules files, When I run `ambykit init`, Then
@@ -91,7 +103,7 @@ clobbering my files.
   non-destructive (safe) behavior. A project is classified brownfield when any of these is present:
   an existing supported rules file, non-AmbyKit source files, or a VCS history with commits.
 
-### US-4 — Recover the pre-init version of a modified doc  (priority: P3)
+### US-4 — Recover the pre-init version of a modified doc
 
 As a cautious developer, I want a way to see and undo what AmbyKit changed in my existing docs, so
 that I can adopt AmbyKit without fear of an unwanted edit.
@@ -100,9 +112,6 @@ that I can adopt AmbyKit without fear of an unwanted edit.
   cover most of this need, so it is lowest priority.
 - **Independent test:** Modify an existing `CLAUDE.md` via AmbyKit, then invoke the recovery path;
   assert the original content is restorable.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given AmbyKit is about to modify an existing rules file, When I pass `--dry-run`, Then AmbyKit
@@ -111,7 +120,7 @@ that I can adopt AmbyKit without fear of an unwanted edit.
   timestamped backup of the pre-modification content exists and is restorable, in addition to
   whatever the user's VCS already retains.
 
-### US-5 — Docs and dev site cover brownfield support  (priority: P2)
+### US-5 — Docs and dev site cover brownfield support
 
 As a developer evaluating or adopting AmbyKit, I want the reference docs (`docs/`) and the published
 dev site (`site/`) to explain how AmbyKit behaves in an existing project — non-destructive init,
@@ -122,9 +131,6 @@ without reading the source.
   if it is explained. Not P1 because it does not gate the code fix and the behavior is safe by default.
 - **Independent test:** Grep both surfaces for the brownfield concepts (non-destructive init, update
   path, `--dry-run`, backups/recovery, detection) and assert each is present and mutually consistent.
-- **depends-on:** [US-1, US-2, US-3, US-4]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a reader on `docs/getting-started.md` (and its `site/` mirror), When they reach the init

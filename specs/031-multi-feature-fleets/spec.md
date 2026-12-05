@@ -1,9 +1,45 @@
 ---
+format: 2
 feature: 031-multi-feature-fleets          # NNN-slug
 title: Multi-feature fleets
 branch: 031-multi-feature-fleets
 status: in-progress                   # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P1
+    status: done
+    depends-on: [US-3]
+  - id: US-5
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-6
+    priority: P2
+    status: done
+    depends-on: [US-1, US-4]
+  - id: US-7
+    priority: P3
+    status: done
+    depends-on: [US-1]
+  - id: US-8
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-9
+    priority: P2
+    status: done
 ---
 
 # Spec — Multi-feature fleets
@@ -25,7 +61,7 @@ on spec 030's reader, so they ship with or after 030 in 2.0.
 
 ## User scenarios & testing
 
-### US-1 — Start several features as one fleet  (priority: P1)
+### US-1 — Start several features as one fleet
 
 As a developer, I want to name several features in one command and have them scheduled together, so
 that I do not start, order and watch each feature by hand.
@@ -33,9 +69,6 @@ that I do not start, order and watch each feature by hand.
 - **Why this priority:** this is the capability; every other story constrains how the fleet behaves.
 - **Independent test:** name three features, one depending on another, and confirm a single fleet plan
   lists every feature's lanes and the order they start in.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a list of feature numbers, When the fleet is started, Then it plans the lanes of all of them as
@@ -47,7 +80,7 @@ that I do not start, order and watch each feature by hand.
   nothing is started.
 - Given a fleet of one feature, When it is started, Then it behaves as a single run.
 
-### US-2 — Serialize features that own the same file  (priority: P1)
+### US-2 — Serialize features that own the same file
 
 As a developer, I want features that edit the same file to run one after the other, so that parallel
 work never produces avoidable merge conflicts.
@@ -55,9 +88,6 @@ work never produces avoidable merge conflicts.
 - **Why this priority:** shared files are the main source of conflicts across features.
 - **Independent test:** give two features overlapping file ownership and confirm the second starts only
   after the first has merged.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given two features that own the same file, When the fleet is planned, Then they are serialized, in
@@ -74,7 +104,7 @@ work never produces avoidable merge conflicts.
 - Given some features are in the 1.x spec format and some in 2.x, When the fleet is planned, Then
   ownership and dependencies are read the same way for both.
 
-### US-3 — Make a feature wait for the one it depends on  (priority: P1)
+### US-3 — Make a feature wait for the one it depends on
 
 As a developer, I want a feature to start only after the feature it depends on is done, so that work is
 built on what it needs.
@@ -82,9 +112,6 @@ built on what it needs.
 - **Why this priority:** a dependent feature started too early builds on something that is not there.
 - **Independent test:** declare that feature B depends on A and confirm B's lanes do not start until A
   has merged.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given feature B depends on feature A, declared either by B's feature-level `depends-on` (v2 frontmatter,
@@ -96,7 +123,7 @@ built on what it needs.
 - Given a dependency cycle between features, When the fleet is planned, Then it stops and shows the
   cycle.
 
-### US-4 — Contain failures to the affected features  (priority: P1)
+### US-4 — Contain failures to the affected features
 
 As a developer, I want a failing lane to pause only its own feature and what depends on it, so that one
 problem does not stop unrelated work.
@@ -104,9 +131,6 @@ problem does not stop unrelated work.
 - **Why this priority:** without containment, one failure wastes the whole fleet's time and budget.
 - **Independent test:** fail one lane and confirm its feature and its dependents pause while an
   independent feature continues.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a lane fails or stalls (15 minutes with no report and no `tasks.md` change), When it has been
@@ -118,7 +142,7 @@ problem does not stop unrelated work.
 - Given a feature is paused, When a person looks at the fleet, Then the cause and the affected features
   are shown.
 
-### US-5 — Keep the fleet inside its budget  (priority: P1)
+### US-5 — Keep the fleet inside its budget
 
 As a team lead, I want caps on concurrent assistants and on each assistant type, so that a fleet
 respects rate limits and cost.
@@ -126,9 +150,6 @@ respects rate limits and cost.
 - **Why this priority:** a fleet multiplies cost and rate-limit pressure; caps make it safe to start.
 - **Independent test:** set a cap of two Claude and one Codex assistant and confirm the fleet never runs
   more of either at once.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a cap on concurrent assistants, When the fleet runs, Then no more than that many run at once and
@@ -143,7 +164,7 @@ respects rate limits and cost.
   with at most 2 of one type, applies to the whole fleet and overrides the per-feature cap from spec 028,
   which applies only when a feature runs alone.
 
-### US-6 — Watch, gate and merge across the fleet  (priority: P2)
+### US-6 — Watch, gate and merge across the fleet
 
 As a developer, I want one supervisor to watch every lane, with approval gates and merges applying per
 feature, so that I can steer a fleet from one place.
@@ -151,9 +172,6 @@ feature, so that I can steer a fleet from one place.
 - **Why this priority:** it ties the fleet together, but the scheduling rules deliver value without it.
 - **Independent test:** run a fleet of two features and confirm each feature's gate waits for approval,
   merges on its own, and the fleet status shows both.
-- **depends-on:** [US-1, US-4]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given several features running, When a person checks status, Then one view shows every feature's lanes
@@ -166,7 +184,7 @@ feature, so that I can steer a fleet from one place.
   every lane through spec 025's directive writer, and each worker finishes its current task and obeys
   at its next report.
 
-### US-7 — Pick the ready features automatically  (priority: P3)
+### US-7 — Pick the ready features automatically
 
 As a developer, I want to start every ready feature without naming them, so that I can run all
 available work in one go.
@@ -174,9 +192,6 @@ available work in one go.
 - **Why this priority:** a convenience over listing features by hand.
 - **Independent test:** run with the all-ready option on a project with ready and not-ready features and
   confirm only the right ones are selected.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the all-ready option, When the fleet is planned, Then it selects features that are ready to run
@@ -185,7 +200,7 @@ available work in one go.
   Then it is not included and is listed as skipped with the reason.
 - Given no feature is ready, When the option is used, Then it says so and starts nothing.
 
-### US-8 — Inspect and resume a fleet from files  (priority: P2)
+### US-8 — Inspect and resume a fleet from files
 
 As a developer, I want a fleet's state in files, so that I can stop it, inspect it and resume it later.
 
@@ -193,9 +208,6 @@ As a developer, I want a fleet's state in files, so that I can stop it, inspect 
   (Principle 3).
 - **Independent test:** stop a fleet mid-run, start it again and confirm completed lanes are not
   repeated.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a running fleet, When a person inspects its state files, Then the features, lanes, order,
@@ -210,7 +222,7 @@ As a developer, I want a fleet's state in files, so that I can stop it, inspect 
 - Given lanes of several features, When status is shown, Then this feature supplies the grouping of lanes
   across features, which the single-run Fleet tab (spec 029) does not do.
 
-### US-9 — Leave single-feature runs unchanged  (priority: P2)
+### US-9 — Leave single-feature runs unchanged
 
 As an existing user, I want single-feature runs to work as before, so that adopting fleets does not
 disturb them.
@@ -218,9 +230,6 @@ disturb them.
 - **Why this priority:** fleets are an addition to the 2.0 run, not a replacement.
 - **Independent test:** run one feature with and without the fleet capability present and confirm the
   same behavior.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a single feature, When it is run, Then its behavior, gates and merge are as in a single run.

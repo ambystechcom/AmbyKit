@@ -74,5 +74,15 @@ tenth of the budget. `migrate` itself converts all 60 own files in about 370 ms.
   - SC-009 as written (no unreadable file; status, ownership and Verify updates only through the writer or a checkbox) held on
     both. Codex only exercised checkboxes, not the writer.
   - Found on the way: `migrate` keeps a 1.x Verify line's backticks inside the yaml `check:` string (`"`node --test test/`"`).
-- **T095** — dogfood migrate of AmbyKit's own `specs/`, after 031, 032 and every pending spec are merged. *Not done; this repo's specs are
-  untouched.*
+- **T095** — dogfood migrate of AmbyKit's own `specs/`. *Done 2026-12-05, with every 2.0 feature merged (main at bb3d12a plus the
+  032 T113 fix):*
+  - `migrate --dry-run`: 78 files to convert, 4 already v2 (039, 040), **0 skipped**. `migrate`: 78 converted, 0 skipped, `schemaVersion: 2`
+    added to `.amby/config.json`. A second `migrate`: 0 converted, 82 unchanged (SC-001, SC-002).
+  - On the migrated tree: typecheck clean, the full suite passes (2,874 tests), `analyze` exits 0 with no error, `check` and
+    `sync --check` in sync, the docs check passes, `trace` passes for all 41 features (SC-007).
+  - `analyze` lists 9 `[trailing-group-disagrees]` warnings (007, 009, 010, 013, 017): the known F-4 case, a 1.x task line
+    whose prose ends in a path-like parenthetical such as `(SC-002/003)`. The yaml block wins; the shipped prose is left as it was.
+  - The tests that used this repo's specs as their real 1.x sample now read a frozen copy of the pre-migration tree,
+    `test/fixtures/own-specs-1x/` (git's `specs/` at 631ced7), so the 1.x parsers, the migrate parity and the 020/030 output
+    baselines keep running on real 1.x files (034 C2).
+  - The T091 trial result is recorded above.

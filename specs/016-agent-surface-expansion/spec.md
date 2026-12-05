@@ -1,9 +1,30 @@
 ---
+format: 2
 feature: 016-agent-surface-expansion
 title: Agent surface expansion — eight new assistants, verified formats only
 branch: 016-agent-surface-expansion
 status: ready
 created: 2026-09-18
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P2
+    status: done
+    depends-on: [US-2, US-3, US-4]
 ---
 
 # Spec — Agent surface expansion — eight new assistants, verified formats only
@@ -28,7 +49,7 @@ than approximated.
 
 ## User scenarios & testing
 
-### US-1 — Formats are verified before anything is emitted  (priority: P1)
+### US-1 — Formats are verified before anything is emitted
 
 As a maintainer, I want every new target's paths and frontmatter recorded from official documentation
 before an emitter exists, so that AmbyKit never writes a file shape it invented.
@@ -38,9 +59,6 @@ before an emitter exists, so that AmbyKit never writes a file shape it invented.
 - **Independent test:** For each of the eight targets, the compatibility matrix names the command
   directory, file extension, frontmatter keys, rules-file behavior, and argument placeholder, each
   traceable to an official source; anything unverified is listed as out of scope with the reason.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a candidate target, When its row is added to the compatibility matrix, Then command directory,
@@ -53,7 +71,7 @@ before an emitter exists, so that AmbyKit never writes a file shape it invented.
   (Principle 7).
 - Given the research pass is complete, When the docs-sync checker runs, Then it passes.
 
-### US-2 — Markdown-command assistants are supported  (priority: P1)
+### US-2 — Markdown-command assistants are supported
 
 As a user of Windsurf, Qwen Code, Kilocode, or Augment Code, I want AmbyKit to emit
 my assistant's native commands, so that I can run the workflow without translating anything by hand.
@@ -62,9 +80,6 @@ my assistant's native commands, so that I can run the workflow without translati
   format is verified.
 - **Independent test:** For each target, `ambykit init` with only that target selected produces command
   files at the documented paths with the documented frontmatter, and a snapshot test asserts both.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a verified markdown-command target, When sync runs, Then one command file per phase appears at
@@ -78,7 +93,7 @@ my assistant's native commands, so that I can run the workflow without translati
 - Given a new target, When it is implemented, Then it is a subclass overriding only what differs, with
   no duplicated orchestration (Principle 2).
 
-### US-3 — A non-markdown command format is expressible  (priority: P1)
+### US-3 — A non-markdown command format is expressible
 
 As a Gemini CLI or LLxprt Code user, I want AmbyKit to emit commands in the format my assistant actually reads, even
 though it is not markdown with YAML frontmatter, so that these are first-class targets rather than
@@ -88,9 +103,6 @@ an exception.
   changing the emitter base, so it carries the architectural risk and should be settled early.
 - **Independent test:** With only Gemini CLI (or only LLxprt Code) selected, sync produces command files in the documented
   non-markdown format that the assistant loads successfully, verified against a live install.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a target whose commands are not markdown with YAML frontmatter, When sync runs, Then its files
@@ -107,7 +119,7 @@ an exception.
   the same shape under `.llxprt/commands/`. Sources are recorded in the compatibility matrix; the live
   load is SC-006.
 
-### US-4 — Skill-host assistants reuse the existing skills surface  (priority: P2)
+### US-4 — Skill-host assistants reuse the existing skills surface
 
 As a Pi or Kiro user, I want AmbyKit to emit the project-local skill packages my assistant reads, so
 that support costs almost nothing and behaves like the existing skill targets.
@@ -116,9 +128,6 @@ that support costs almost nothing and behaves like the existing skill targets.
   smaller audience than US-2 or US-3.
 - **Independent test:** With only Pi selected, sync produces skill packages at the documented path; with
   Pi and Codex both selected, the shared directory is written once and both are recorded as owners.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a skill-host target, When sync runs, Then skill packages appear at the documented project-local
@@ -130,7 +139,7 @@ that support costs almost nothing and behaves like the existing skill targets.
 - Given a skill-host target, When it is implemented, Then it reuses the existing skills emitter rather
   than introducing a parallel implementation (Principle 2).
 
-### US-5 — Breadth does not degrade the maintenance story  (priority: P2)
+### US-5 — Breadth does not degrade the maintenance story
 
 As a maintainer, I want eighteen targets to cost about what ten cost, so that a prompt change stays a
 one-line edit plus a regenerate rather than a day of snapshot triage.
@@ -138,9 +147,6 @@ one-line edit plus a regenerate rather than a day of snapshot triage.
 - **Why this priority:** Without this, the expansion becomes a tax on every future feature.
 - **Independent test:** Change one neutral prompt, run sync, and confirm every target updates with no
   hand editing and the sync check reports no drift.
-- **depends-on:** [US-2, US-3, US-4]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a change to one neutral prompt, When sync runs, Then every target reflects it with no per-tool

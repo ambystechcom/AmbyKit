@@ -1,9 +1,31 @@
 ---
+format: 2
 feature: 035-drop-1x-reading          # NNN-slug
 title: Drop reading of 1.x specs
 branch: 035-drop-1x-reading
 status: ready                     # draft | ready | in-progress | blocked | done
 created: 2026-11-20
+stories:
+  - id: US-1
+    priority: P1
+    status: draft
+    depends-on: ["030:US-6"]
+  - id: US-2
+    priority: P1
+    status: draft
+    depends-on: ["030:US-6", US-1]
+  - id: US-3
+    priority: P1
+    status: draft
+    depends-on: [US-2]
+  - id: US-4
+    priority: P2
+    status: draft
+    depends-on: [US-3]
+  - id: US-5
+    priority: P2
+    status: draft
+    depends-on: ["030:US-3", US-2]
 ---
 
 # Spec — Drop reading of 1.x specs
@@ -21,15 +43,12 @@ still be converted. It is one release, not a long project, and it must not run b
 
 ## User scenarios & testing
 
-### US-1 — The removal is decided, not assumed  (priority: P1)
+### US-1 — The removal is decided, not assumed
 
 As the maintainer, I want an explicit go decision with written conditions, so that 1.x support does not end by accident or by calendar.
 
 - **Why this priority:** 030 promised "support ends in 2.1" in every notice; the promise needs a real condition behind it.
 - **Independent test:** read the decision record and confirm each condition has a recorded answer.
-- **depends-on:** [030:US-6]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the decision record, When it is read, Then it states the exact wording of the gate that the release maintainer confirmed in
@@ -40,15 +59,12 @@ As the maintainer, I want an explicit go decision with written conditions, so th
 - Given a condition that is not met, When 2.1 is planned, Then the removal is deferred and the notice wording stays as it is.
 - Given the decision, When it is recorded, Then it is a numbered decision record cited by this feature.
 
-### US-2 — A 1.x project gets a clear stop, never a silent misread  (priority: P1)
+### US-2 — A 1.x project gets a clear stop, never a silent misread
 
 As a user who did not migrate, I want a plain error that tells me what to do, so that I do not lose data or guess.
 
 - **Why this priority:** reading a file with the wrong reader loses data silently (026's finding); removal must not recreate that.
 - **Independent test:** run `analyze` on a 1.x project and confirm it stops with the migrate instruction and changes nothing.
-- **depends-on:** [030:US-6, US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a feature in the 1.x format, When any command reads it, Then the command stops with a message naming the file, the
@@ -58,15 +74,12 @@ As a user who did not migrate, I want a plain error that tells me what to do, so
   does not process the v2 ones half way.
 - Given a person who has not upgraded their projects, When they stay on 2.0.x, Then nothing changes for them.
 
-### US-3 — The legacy path is gone  (priority: P1)
+### US-3 — The legacy path is gone
 
 As a maintainer, I want the 1.x reading code removed, so that every reader is simpler and faster.
 
 - **Why this priority:** it is the whole point of the release.
 - **Independent test:** search the source for the legacy reader and notice code and confirm none is left.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the source, When it is searched, Then the dispatcher has no 1.x reading branch, the 1.x notice from `check` and the
@@ -76,15 +89,12 @@ As a maintainer, I want the 1.x reading code removed, so that every reader is si
   through `migrate`'s 1.x reader, so history from before the migration is kept, and they do not fail.
 - Given the removal, When the one-shot dashboard and `--json` output are measured, Then they are not slower than in 2.0.
 
-### US-4 — The tests that only guarded 1.x reading are removed, coverage stays  (priority: P2)
+### US-4 — The tests that only guarded 1.x reading are removed, coverage stays
 
 As a maintainer, I want the baselines and parity tests for 1.x deleted or converted, so that the suite is not carrying dead weight.
 
 - **Why this priority:** the suite got heavy partly from compatibility tests; removing them is the saving of this release.
 - **Independent test:** compare the list of removed tests with `trace` before and after; no FR loses its last test.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the tests that exist to prove 1.x is read exactly as before (the recorded 1.x model and output baselines and the 1.x
@@ -93,15 +103,12 @@ As a maintainer, I want the baselines and parity tests for 1.x deleted or conver
   would is covered by a converted test first.
 - Given fixtures of the 1.x format, When they remain, Then they exist only to prove the "no longer read" error and `migrate`.
 
-### US-5 — `migrate` stays available  (priority: P2)
+### US-5 — `migrate` stays available
 
 As a user with an old project, I want `migrate` to keep working after 2.1, so that I can still catch up.
 
 - **Why this priority:** removing the reader without the converter would strand every late upgrader.
 - **Independent test:** run `migrate` on a 1.x project with 2.1 and confirm the result is a clean v2 project.
-- **depends-on:** [030:US-3, US-2]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a 1.x project, When `ambykit migrate` runs in 2.1, Then it converts it as in 2.0, with the same safety rules, dry run
