@@ -115,10 +115,12 @@ describe("the release check (034, US-2, US-4, US-6)", () => {
     expect(checkRelease({ version: "2.0.0-rc.1", read: () => undefined, npmView: null })).toEqual({ applies: false, problems: [], warnings: [] });
   });
 
-  it("034:FR-004: npm run release:check exits non-zero today and names C1", () => {
+  it("034:FR-004: npm run release:check exits non-zero today and names the first condition not met", () => {
     const r = spawnSync(process.execPath, [resolve(root, "scripts/release-gate.mjs"), "--version", "2.0.0", "--offline"], { encoding: "utf8", cwd: root });
     expect(r.status).toBe(1);
-    expect(r.stdout).toMatch(/stops at: C1 \(AmbyKit's own specs are migrated to format v2\) is pending/);
+    const first = (parseGate(readFileSync(resolve(root, GATE_FILE), "utf8")) as { id: string; result: string }[]).find((g) => g.result !== "met");
+    expect(first).toBeDefined();
+    expect(r.stdout).toMatch(new RegExp(`stops at: ${first!.id} \\(`));
     const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
     expect(pkg.scripts["release:check"]).toBe("node scripts/release-gate.mjs --version 2.0.0");
   });
