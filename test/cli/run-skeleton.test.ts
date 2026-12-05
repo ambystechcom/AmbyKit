@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EXPERIMENTAL_NOTE, RunCommand } from "../../src/cli/run.js";
+import { isExperimental, withStability } from "../../src/core/run-stability.js";
 import { HAS_GIT } from "../helpers/git-repo.js";
 import { addLane, laneProject } from "../helpers/lane-fixture.js";
 import { runCommand } from "../helpers/run-command.js";
@@ -10,12 +11,17 @@ const F = "028-ambykit-run";
 const par = (n: number): TaskDef => ({ id: `T00${n}`, parallel: true, paths: [`src/f${n}.ts`] });
 
 describe("ambykit run skeleton (feature 028)", () => {
-  it("028:FR-019: the verb is labelled experimental in its summary and in the banner", async () => {
-    expect(new RunCommand().summary).toContain("experimental");
+  it("028:FR-019: the verb carries the experimental label in its summary and banner only while run is experimental (stable from 2.0)", async () => {
     expect(EXPERIMENTAL_NOTE).toContain("2.0");
     const root = gitProject([F]);
     const r = await runCommand(new RunCommand(), root, [F]);
-    expect(r.err).toContain("experimental");
+    if (isExperimental()) {
+      expect(new RunCommand().summary).toContain("experimental");
+      expect(r.err).toContain("experimental");
+    } else {
+      expect(new RunCommand().summary).not.toContain("experimental");
+      expect(r.err).not.toContain("experimental");
+    }
   });
 
   it("028:FR-019: --json output carries no banner text", async () => {

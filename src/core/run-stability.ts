@@ -6,8 +6,8 @@
  */
 export type RunStability = "experimental" | "stable";
 
-/** Experimental until the dogfood is recorded (033 T071) and the owner flips it (T072). */
-export const RUN_STABILITY = "experimental" as RunStability;
+/** Stable from 2.0: the dogfood is recorded and passed (033 T071, fleet-2 built 039 → 040) and the owner flipped it (T072). */
+export const RUN_STABILITY = "stable" as RunStability;
 
 export function isExperimental(stability: RunStability = RUN_STABILITY): boolean {
   return stability === "experimental";

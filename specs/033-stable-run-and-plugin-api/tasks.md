@@ -76,9 +76,9 @@ created: 2026-11-20
 ## Phase 8 — User story US-3  (priority: P1; ends in person gates)
 
 - [x] [T070] [US3] Guard: `RUN_STABILITY` may be `"stable"` only if `specs/033-stable-run-and-plugin-api/dogfood.md` records a fleet run id, runner, versions and result — 033:FR-006 (src/core/run-stability.ts, test/core/run-stability.test.ts) ↪ DEVIATION: dogfoodProblems() and stabilityProblems() are pure functions in src/core/run-stability.ts; test/core/run-stability.test.ts fails if RUN_STABILITY is 'stable' without a passing record in dogfood.md (which does not exist yet)
-- [ ] [T071] [US3] **Person task:** run the dogfood (also 031 T094): one fleet builds two dependent features of this repository with a verified runner; record it in `dogfood.md` and the features' notes (specs/033-stable-run-and-plugin-api/dogfood.md, specs/031-multi-feature-fleets/notes.md)
-- [ ] [T072] [US3] **Person task:** if T071 passed, set `RUN_STABILITY = "stable"` and drop the "(experimental)" text from help and docs; if not, leave `run` experimental and say so in the 2.0 changelog (src/core/run-stability.ts, docs/cli-reference.md, docs/stability.md)
-- **Verify:** `npx vitest run test/core/run-stability.test.ts` passes. ? unverified: T071 and T072 need a live run and a person.
+- [x] [T071] [US3] **Person task:** run the dogfood (also 031 T094): one fleet builds two dependent features of this repository with a verified runner; record it in `dogfood.md` and the features' notes (specs/033-stable-run-and-plugin-api/dogfood.md, specs/031-multi-feature-fleets/notes.md)
+- [x] [T072] [US3] **Person task:** if T071 passed, set `RUN_STABILITY = "stable"` and drop the "(experimental)" text from help and docs; if not, leave `run` experimental and say so in the 2.0 changelog (src/core/run-stability.ts, docs/cli-reference.md, docs/stability.md)
+- **Verify:** `npx vitest run test/core/run-stability.test.ts` passes. ✓ passed
 - **Checkpoint:** US-3 done when the dogfood is recorded, or `run` stays experimental on purpose.
 
 ## Phase 9 — Polish and integration

@@ -37,8 +37,8 @@ Do these steps in order. Each links to the section with the detail.
 
 6. **Antigravity users: install the plugin.** If `.amby/config.json` lists `antigravity` or `antigravity-cli`, follow
    [Antigravity is a plugin in 2.0](#antigravity-is-a-plugin-in-20), then run `ambykit sync`.
-7. **What `run` and the plugin API now promise.** The plugin API is stable from 2.0; `ambykit run` keeps its experimental label until
-   one fleet of this repository has built two dependent features with a verified runner. Both promise only what
+7. **What `run` and the plugin API now promise.** The plugin API and `ambykit run` are stable from 2.0 (one fleet of this
+   repository built two dependent features with a verified runner). Both promise only what
    [the stability contract](./stability.md) lists, and a change follows its deprecation policy.
 8. **A CI pinned to 1.x.** If some reader must stay on 1.x for a while, migrate with `ambykit migrate --dual-write` instead, and run
    `ambykit migrate` without the flag once everything is on 2.x ([A 1.x AmbyKit loses data on a v2 file](#a-1x-ambykit-loses-data-on-a-v2-file)).

@@ -99,8 +99,8 @@ Nothing is deprecated at 2.0. A name deprecated in a later 2.x release keeps wor
 }
 ```
 
-`run` is **experimental** until one fleet has built two dependent features of this repository with a verified runner (see
-`specs/033-stable-run-and-plugin-api/`); this list is what the stable label will promise, and a runner is runnable only where it
+`run` is **stable from 2.0**: one fleet built two dependent features of this repository with a verified runner (see
+`specs/033-stable-run-and-plugin-api/dogfood.md`); this list is what the stable label promises, and a runner is runnable only where it
 was verified (`ambykit run --runners`).
 
 ## The plugin API surface

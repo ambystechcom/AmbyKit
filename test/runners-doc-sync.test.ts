@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { RUNNERS, runnable } from "../src/core/runners.js";
+import { withStability } from "../src/core/run-stability.js";
 
 const doc = readFileSync(resolve(__dirname, "..", "docs", "tool-compatibility.md"), "utf8");
 const section = doc.slice(doc.indexOf("## Headless runners"), doc.indexOf("## To verify against a live install"));
@@ -25,7 +26,8 @@ function rows(): Row[] {
 describe("headless runner doc-sync (feature 028)", () => {
   it("028:FR-007: the matrix has a section for headless runners", () => {
     expect(section.length).toBeGreaterThan(100);
-    expect(section).toContain("experimental");
+    // the heading carries the label 033 emits, and only while `run` is experimental (stable from 2.0, 033 T072)
+    expect(section.split(/\r?\n/)[0]).toBe(withStability("## Headless runners (`ambykit run`, feature 028)"));
   });
 
   it("028:FR-007: the matrix and the registry list the same runners", () => {
