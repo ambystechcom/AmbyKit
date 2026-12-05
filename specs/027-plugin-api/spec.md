@@ -1,9 +1,41 @@
 ---
+format: 2
 feature: 027-plugin-api          # NNN-slug
 title: Plugin API for emitters and extensions
 branch: 027-plugin-api
 status: in-progress                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P2
+    status: done
+    depends-on: [US-2, US-3]
+  - id: US-6
+    priority: P3
+    status: draft
+    depends-on: [US-2]
+  - id: US-7
+    priority: P1
+    status: done
+    depends-on: [US-2]
+  - id: US-8
+    priority: P1
+    status: in-progress
 ---
 
 # Spec — Plugin API for emitters and extensions
@@ -27,7 +59,7 @@ nothing; benefits from, but does not require, spec format v2 (spec 030) and the 
 
 ## User scenarios & testing
 
-### US-1 — Write a plugin emitter  (priority: P1)
+### US-1 — Write a plugin emitter
 
 As a plugin author, I want to support a new assistant by extending a documented base emitter, so that I
 can add it without forking or waiting for a core release.
@@ -35,9 +67,6 @@ can add it without forking or waiting for a core release.
 - **Why this priority:** this is the capability the whole feature exists to provide.
 - **Independent test:** build a small plugin for a fictional assistant using only the documented API and
   confirm `sync` writes its files.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the documented API, When an author extends the base emitter and sets only the paths and
@@ -50,7 +79,7 @@ can add it without forking or waiting for a core release.
 - Given the API documentation, When an author reads it, Then every extension point, option and
   guarantee is described, with a worked example.
 
-### US-2 — Discover and load plugins at sync  (priority: P1)
+### US-2 — Discover and load plugins at sync
 
 As a project maintainer, I want to list plugin packages in config and have `sync` load them, so that
 adding an assistant is a config line, not a code change.
@@ -58,9 +87,6 @@ adding an assistant is a config line, not a code change.
 - **Why this priority:** without discovery, plugins cannot be used.
 - **Independent test:** list a plugin package in config, run `sync`, and confirm its target is emitted
   and a second run produces no diff.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a config entry naming an `ambykit-emitter-*` package, When `sync` runs, Then the plugin's
@@ -73,7 +99,7 @@ adding an assistant is a config line, not a code change.
 - Given a package whose name does not match the naming convention, When listed, Then it is rejected
   with a clear message.
 
-### US-3 — Prove a plugin against its compatibility row  (priority: P1)
+### US-3 — Prove a plugin against its compatibility row
 
 As a plugin author, I want a published test kit, so that I can prove my plugin's paths and frontmatter
 match what the assistant actually expects.
@@ -82,9 +108,6 @@ match what the assistant actually expects.
   basis to trust a plugin.
 - **Independent test:** run the test kit against a plugin and confirm it passes with a correct row and
   fails with a wrong path or key.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a plugin and its row of the compatibility matrix, When the test kit runs, Then it checks the
@@ -96,7 +119,7 @@ match what the assistant actually expects.
 - Given the kit, When a plugin author adds it to their project, Then it runs in their own test suite and
   needs no AmbyKit checkout.
 
-### US-4 — Trust a documented, versioned API  (priority: P1)
+### US-4 — Trust a documented, versioned API
 
 As a plugin author, I want clear stability promises, so that I know when my plugin may break.
 
@@ -104,9 +127,6 @@ As a plugin author, I want clear stability promises, so that I know when my plug
   made too early.
 - **Independent test:** read the API version a plugin declares, and confirm loading rejects an
   incompatible one with a clear message.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the API in 1.6, When it is documented, Then it is labelled experimental and may change in minor
@@ -118,7 +138,7 @@ As a plugin author, I want clear stability promises, so that I know when my plug
   refused with the expected range and the found version.
 - Given a change to the API, When it is released, Then the changelog states whether it affects plugins.
 
-### US-5 — Keep the core lean  (priority: P2)
+### US-5 — Keep the core lean
 
 As an AmbyKit maintainer, I want the long-tail targets to move to official plugins, so that upstream
 format churn no longer forces core releases.
@@ -126,9 +146,6 @@ format churn no longer forces core releases.
 - **Why this priority:** it is the maintenance payoff, but it depends on the API proving itself first.
 - **Independent test:** move one target out of the core to an official plugin and confirm existing
   projects keep working.
-- **depends-on:** [US-2, US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the set of targets, When the split is decided, Then each target is recorded as built in or
@@ -141,7 +158,7 @@ format churn no longer forces core releases.
   release.
 - Given the 2.0 gate, When the split is reviewed, Then the measures are re-checked and the list adjusted.
 
-### US-6 — Extend beyond emitters  (priority: P3)
+### US-6 — Extend beyond emitters
 
 > DEFERRED to a later 1.x release (not 1.6).
 
@@ -151,9 +168,6 @@ security-review phase or a compliance template.
 - **Why this priority:** a later extension of the same mechanism; emitters come first.
 - **Independent test:** load a plugin that adds one role and one template and confirm they are emitted
   like built-in ones.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a plugin that provides a role file, When `sync` runs, Then the role is emitted for each target.
@@ -164,7 +178,7 @@ security-review phase or a compliance template.
 - Given the 1.6 release, When it ships, Then it contains only the experimental emitter API; this story
   ships in a later 1.x release, after emitter plugins have proven the loading model.
 
-### US-7 — Load third-party code safely  (priority: P1)
+### US-7 — Load third-party code safely
 
 As a project maintainer, I want to control which plugin code runs and where it can write, so that
 installing a plugin cannot silently change my machine or repo.
@@ -172,9 +186,6 @@ installing a plugin cannot silently change my machine or repo.
 - **Why this priority:** loading third-party code is the main risk of this feature (Principle 7).
 - **Independent test:** list a plugin and confirm nothing runs until the listing is explicit, and that
   writes outside the project need consent.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a package that is installed but not listed in config, When `sync` runs, Then it is not loaded.
@@ -188,16 +199,13 @@ installing a plugin cannot silently change my machine or repo.
   do: a plugin loads only if explicitly listed with an exact version, nothing is auto-discovered, and
   there is no sandbox.
 
-### US-8 — Existing projects keep working  (priority: P1)
+### US-8 — Existing projects keep working
 
 As a maintainer of existing AmbyKit projects, I want built-in targets and `sync` to behave as before, so
 that adopting the plugin API requires no migration.
 
 - **Why this priority:** 1.x must stay additive; the experimental API must not disturb current users.
 - **Independent test:** run `sync` on an existing project before and after and confirm identical output.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** in-progress
 
 **Acceptance criteria**
 - Given a project with no plugins listed, When `sync` runs, Then output is identical to before.

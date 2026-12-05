@@ -1,9 +1,39 @@
 ---
+format: 2
 feature: 034-release-2-0          # NNN-slug
 title: Release 2.0
 branch: 034-release-2-0
 status: draft                     # draft | ready | in-progress | blocked | done
 created: 2026-11-20
+stories:
+  - id: US-1
+    priority: P1
+    status: draft
+    depends-on: ["030:US-3"]
+  - id: US-2
+    priority: P1
+    status: draft
+    depends-on: ["030:US-3", "031:US-1", "033:US-3"]
+  - id: US-3
+    priority: P1
+    status: draft
+    depends-on: ["030:US-3", "030:US-5"]
+  - id: US-4
+    priority: P1
+    status: draft
+    depends-on: ["030:US-8"]
+  - id: US-5
+    priority: P2
+    status: draft
+    depends-on: [US-4]
+  - id: US-6
+    priority: P2
+    status: draft
+    depends-on: [US-4]
+  - id: US-7
+    priority: P2
+    status: draft
+    depends-on: [US-1]
 ---
 
 # Spec — Release 2.0
@@ -22,15 +52,12 @@ release after 2.0.
 
 ## User scenarios & testing
 
-### US-1 — Know what breaks and how to move  (priority: P1)
+### US-1 — Know what breaks and how to move
 
 As a user on 1.x, I want a plain list of what breaks and a migration guide, so that I can upgrade without surprises.
 
 - **Why this priority:** a breaking release without this strands users.
 - **Independent test:** read the changelog and the guide and follow them on a copy of a 1.x project.
-- **depends-on:** [030:US-3]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the 2.0 changelog, When a person reads it, Then it lists every breaking change: the spec format v2 and the `migrate`
@@ -41,15 +68,12 @@ As a user on 1.x, I want a plain list of what breaks and a migration guide, so t
 - Given a breaking change, When it is listed, Then it says who is affected and what to do.
 - Given the changelog, When a plugin author reads it, Then the `[plugin-api]` line says the API is now stable.
 
-### US-2 — The gate passes before anything is published  (priority: P1)
+### US-2 — The gate passes before anything is published
 
 As a maintainer, I want one list of conditions that must hold before 2.0 is published, so that the release is earned.
 
 - **Why this priority:** the roadmap makes each release ship only after its gate passes on AmbyKit itself.
 - **Independent test:** read the gate record and confirm every condition has a dated result.
-- **depends-on:** [030:US-3, 031:US-1, 033:US-3]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the gate, When it is read, Then it contains exactly these conditions: AmbyKit's own specs are migrated to format v2;
@@ -59,15 +83,12 @@ As a maintainer, I want one list of conditions that must hold before 2.0 is publ
   in the release notes file.
 - Given any condition not met, When a person tries to publish, Then the checklist stops them and names the condition.
 
-### US-3 — AmbyKit's own specs are migrated  (priority: P1)
+### US-3 — AmbyKit's own specs are migrated
 
 As a maintainer, I want the repository's own specs on format v2 before release, so that we use what we ship.
 
 - **Why this priority:** it is the proof that `migrate` works on a real, large project (Principle 6).
 - **Independent test:** run `migrate --dry-run` on the repository and confirm it reports nothing to do.
-- **depends-on:** [030:US-3, 030:US-5]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given every feature of the 2.0 line is merged, When `ambykit migrate` runs on the repository, Then every spec is converted
@@ -76,16 +97,13 @@ As a maintainer, I want the repository's own specs on format v2 before release, 
   coverage as before the migration.
 - Given 1.x files, When the migrated repository's tests run, Then fixtures of the 1.x format still exist to prove 1.x is read.
 
-### US-4 — The release is published safely  (priority: P1)
+### US-4 — The release is published safely
 
 As a maintainer, I want the release process to be the same safe process as 1.x with the 2.0 changes, so that nothing goes
 out half done.
 
 - **Why this priority:** publishing is irreversible for a given version number.
 - **Independent test:** walk the checklist on a release branch up to, but not including, the publish step.
-- **depends-on:** [030:US-8]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the release branch, When the checklist is followed, Then it bumps `package.json` and the lockfile to 2.0.0, adds the
@@ -98,15 +116,12 @@ out half done.
   and install-tested before the built-in emitters are removed, and each plugin is released by its own tag
   `plugin/<name>/v<x.y.z>` through `publish-plugins.yml`, never by the core release (the core workflow ignores `plugin/*` tags).
 
-### US-5 — There is a way back  (priority: P2)
+### US-5 — There is a way back
 
 As a maintainer, I want a written rollback plan, so that a bad release is contained fast.
 
 - **Why this priority:** a major release is the one most likely to need it.
 - **Independent test:** read the plan and confirm each step names a command and who runs it.
-- **depends-on:** [US-4]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a serious defect after publishing, When the plan is followed, Then the `latest` tag is pointed back to the last 1.x
@@ -115,30 +130,24 @@ As a maintainer, I want a written rollback plan, so that a bad release is contai
 - Given a project already migrated by `migrate`, When the plan is read, Then it says how to read it with 1.x (the dual-write
   option, or restoring from version control) and states honestly what 1.x loses on a v2 file.
 
-### US-6 — Try it before everyone gets it  (priority: P2)
+### US-6 — Try it before everyone gets it
 
 As a maintainer, I want a prerelease on a separate tag, so that real projects can try 2.0 before `latest` moves.
 
 - **Why this priority:** it catches problems that AmbyKit's own repository cannot.
 - **Independent test:** install the prerelease tag and confirm `latest` still points to 1.x.
-- **depends-on:** [US-4]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a release candidate, When it is published, Then it goes to a non-`latest` tag and `npm install` without a tag still gets 1.x.
 - Given the candidate, When at least one project other than this repository is migrated and used, Then the result is
   recorded before the final release.
 
-### US-7 — Docs and site match the release  (priority: P2)
+### US-7 — Docs and site match the release
 
 As a reader, I want every page to describe 2.0, so that nothing contradicts the release.
 
 - **Why this priority:** stale docs are the most common support request after a breaking release.
 - **Independent test:** search the docs and site for 1.x-only statements and confirm none are left unqualified.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the README, the docs and the site, When they are read, Then they describe format v2 as the format, mention 1.x only

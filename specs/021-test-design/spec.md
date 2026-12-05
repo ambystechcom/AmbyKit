@@ -1,9 +1,37 @@
 ---
+format: 2
 feature: 021-test-design          # NNN-slug
 title: Test design before code
 branch: 021-test-design
 status: done                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1, "019:US-1"]
+  - id: US-5
+    priority: P2
+    status: done
+    depends-on: [US-3]
+  - id: US-6
+    priority: P2
+    status: done
+    depends-on: [US-1, US-3]
+  - id: US-7
+    priority: P1
+    status: done
 ---
 
 # Spec — Test design before code
@@ -23,7 +51,7 @@ framework; no proprietary content is reused.
 
 ## User scenarios & testing
 
-### US-1 — Turn acceptance criteria into test cases  (priority: P1)
+### US-1 — Turn acceptance criteria into test cases
 
 As a developer, I want each story's acceptance criteria turned into test cases before I write code, so
 that I know what "done" is checked against and tests are designed, not improvised.
@@ -31,9 +59,6 @@ that I know what "done" is checked against and tests are designed, not improvise
 - **Why this priority:** it is the core of the feature; the other stories refine or consume it.
 - **Independent test:** on a ready spec, produce the test design and confirm every acceptance
   criterion has at least one case.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a spec with acceptance criteria, When test design runs, Then each criterion yields at least one
@@ -46,7 +71,7 @@ that I know what "done" is checked against and tests are designed, not improvise
 - Given the output, When a person reads it, Then each story has at most 15 cases (a story that needs
   more is split), so it can be reviewed per story without re-reading the whole spec.
 
-### US-2 — Decide automate or not  (priority: P1)
+### US-2 — Decide automate or not
 
 As a developer, I want each test case marked automate or not, with a reason, so that effort goes to
 automated checks where they pay off and manual checks are explicit instead of forgotten.
@@ -54,9 +79,6 @@ automated checks where they pay off and manual checks are explicit instead of fo
 - **Why this priority:** without a decision, cases silently stay unwritten or become flaky manual steps.
 - **Independent test:** confirm every case carries a decision and a one-line reason, and that manual
   cases say how they are verified.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a test case, When it is designed, Then it is marked either automate or manual, with a one-line
@@ -68,7 +90,7 @@ automated checks where they pay off and manual checks are explicit instead of fo
   one-off).
 - Given a person disagrees with a decision, When they change it, Then only that case is updated.
 
-### US-3 — Cite what each case covers by stable ID  (priority: P1)
+### US-3 — Cite what each case covers by stable ID
 
 As a team lead, I want every case to cite the acceptance criterion and requirement it covers, so that
 coverage can be checked without reading prose.
@@ -77,9 +99,6 @@ coverage can be checked without reading prose.
   tokens (Principle 3).
 - **Independent test:** confirm every case lists IDs that exist in the spec, and every FR is covered by
   at least one case or listed as deliberately uncovered.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a test case, When it is written, Then it cites the story ID and, where applicable, the FR ID(s)
@@ -90,7 +109,7 @@ coverage can be checked without reading prose.
 - Given a case ID, When it is referenced elsewhere, Then it is stable and not renumbered when other
   cases change.
 
-### US-4 — Have test design ready before implementation  (priority: P2)
+### US-4 — Have test design ready before implementation
 
 As a developer using `/amby.run`, I want test design produced as part of the tasks phase, so that the
 cases exist before any story's implementation begins, without a separate step.
@@ -98,9 +117,6 @@ cases exist before any story's implementation begins, without a separate step.
 - **Why this priority:** it is the payoff in the pipeline, but test design is useful standalone first.
 - **Independent test:** in a run, confirm the tasks phase produces the test design and that it edits
   only its own artifact, never source files.
-- **depends-on:** [US-1, 019:US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a run for a feature with a ready spec, When the tasks phase completes, Then the test design
@@ -110,7 +126,7 @@ cases exist before any story's implementation begins, without a separate step.
 - Given implementation finishes a story before its test design exists, When QA runs, Then QA notes the
   missing design instead of passing silently.
 
-### US-5 — Feed coverage and gap checks  (priority: P2)
+### US-5 — Feed coverage and gap checks
 
 As a developer, I want the test design readable by `trace` and `converge`, so that coverage and gaps are
 checked from the design rather than guessed after the fact.
@@ -118,9 +134,6 @@ checked from the design rather than guessed after the fact.
 - **Why this priority:** it connects this feature to the traceability work but depends on it.
 - **Independent test:** confirm a machine-readable list of case IDs with their covered IDs can be read
   without a model.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with test design, When another tool reads it, Then it can list each case with its
@@ -132,7 +145,7 @@ checked from the design rather than guessed after the fact.
   automated cases can be matched to them by the qualified `NNN:FR-###` ID in the test name; case IDs
   stay in the test design and need not appear in test names.
 
-### US-6 — Keep test design in step with the spec  (priority: P2)
+### US-6 — Keep test design in step with the spec
 
 As a developer, I want test design to update in place when the spec changes, so that I do not regenerate
 and review the whole thing every time.
@@ -141,9 +154,6 @@ and review the whole thing every time.
   a design at all.
 - **Independent test:** change one acceptance criterion and confirm only its cases are flagged or
   updated.
-- **depends-on:** [US-1, US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given an acceptance criterion changes, When test design is refreshed, Then only the cases citing it
@@ -153,7 +163,7 @@ and review the whole thing every time.
 - Given a new criterion is added, When refreshed, Then new cases are added without renumbering existing
   ones.
 
-### US-7 — Adopt without breaking existing features  (priority: P1)
+### US-7 — Adopt without breaking existing features
 
 As a maintainer of existing AmbyKit projects, I want test design to be optional for features that
 already exist, so that upgrading to 1.5 needs no migration.
@@ -161,9 +171,6 @@ already exist, so that upgrading to 1.5 needs no migration.
 - **Why this priority:** 1.x must stay additive (breaking changes belong to 2.0).
 - **Independent test:** run `analyze` and the other phases on a feature with no test design and confirm
   they behave as before.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with no test design, When any existing phase runs, Then it behaves as before.

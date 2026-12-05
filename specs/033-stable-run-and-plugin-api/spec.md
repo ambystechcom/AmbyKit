@@ -1,9 +1,34 @@
 ---
+format: 2
 feature: 033-stable-run-and-plugin-api          # NNN-slug
 title: Stable run and plugin API
 branch: 033-stable-run-and-plugin-api
 status: ready                     # draft | ready | in-progress | blocked | done
 created: 2026-11-20
+stories:
+  - id: US-1
+    priority: P1
+    status: draft
+  - id: US-2
+    priority: P1
+    status: draft
+    depends-on: ["028:US-3"]
+  - id: US-3
+    priority: P1
+    status: draft
+    depends-on: ["031:US-1", "031:US-3", US-2]
+  - id: US-4
+    priority: P1
+    status: draft
+    depends-on: ["027:US-4", US-1]
+  - id: US-5
+    priority: P2
+    status: draft
+    depends-on: [US-1]
+  - id: US-6
+    priority: P2
+    status: draft
+    depends-on: ["027:US-8", US-4, US-1]
 ---
 
 # Spec — Stable run and plugin API
@@ -23,16 +48,13 @@ owner and specified in spec 036); the release itself (spec 034).
 
 ## User scenarios & testing
 
-### US-1 — Know exactly what "stable" promises  (priority: P1)
+### US-1 — Know exactly what "stable" promises
 
 As a person building on AmbyKit, I want a written list of what is stable, so that I know what I can rely on.
 
 - **Why this priority:** a promise nobody can read is not a promise; everything else here refers to this list.
 - **Independent test:** open the contract document and confirm it names, for `run` and for the plugin API, every
   command, flag, exit code, state file and exported name that is covered.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the contract document, When a person reads the `run` section, Then it lists the flags, the exit codes, the printed
@@ -42,16 +64,13 @@ As a person building on AmbyKit, I want a written list of what is stable, so tha
 - Given something not in the document, When it changes, Then that is not a breaking change.
 - Given the document, When a flag or file is added, Then adding is allowed in a minor release and the document says so.
 
-### US-2 — `run` is verified live before it loses "experimental"  (priority: P1)
+### US-2 — `run` is verified live before it loses "experimental"
 
 As a maintainer, I want `run` marked stable only after each runner has been verified on a real install, so that
 the label never over-promises (Principle 4).
 
 - **Why this priority:** 028's runners are listed as unverified; shipping them stable would claim what nobody checked.
 - **Independent test:** read the runner table and confirm every runner marked stable has a recorded live check.
-- **depends-on:** [028:US-3]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a runner, When it is listed as runnable in a stable `run`, Then a record exists of the assistant version, the
@@ -62,16 +81,13 @@ the label never over-promises (Principle 4).
 - Given Windows, When `run` launches an assistant that ships as a `.cmd` shim, Then that path has been exercised on a
   real Windows install before the label changes.
 
-### US-3 — One fleet builds two dependent features  (priority: P1)
+### US-3 — One fleet builds two dependent features
 
 As a maintainer, I want the fleet scenario proven end to end on AmbyKit itself, so that "stable" rests on real use
 (Principle 6).
 
 - **Why this priority:** it is the 2.0 gate for multi-feature fleets and the only test against a live assistant.
 - **Independent test:** read the recorded dogfood run and confirm two dependent features were built by one fleet.
-- **depends-on:** [031:US-1, 031:US-3, US-2]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given two dependent features of this repository, When one fleet builds them with a verified runner, Then the second
@@ -79,15 +95,12 @@ As a maintainer, I want the fleet scenario proven end to end on AmbyKit itself, 
 - Given the run, When it ends, Then its fleet run id, runner, versions and result are recorded in the feature's notes.
 - Given the run did not complete, When the gate is read, Then it is not met and `run` stays experimental.
 
-### US-4 — The plugin API is frozen  (priority: P1)
+### US-4 — The plugin API is frozen
 
 As a plugin author, I want the API version and contract frozen, so that my plugin keeps working across 2.x.
 
 - **Why this priority:** a plugin author cannot rely on a surface that still changes.
 - **Independent test:** load a plugin written against the frozen API in the next minor release and confirm it works.
-- **depends-on:** [027:US-4, US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the 2.0 release, When the API version is read, Then it is a 2.x version and the experimental marker is gone from
@@ -97,15 +110,12 @@ As a plugin author, I want the API version and contract frozen, so that my plugi
 - Given a plugin written for the 1.x experimental API, When it is loaded, Then the loader says plainly that the API
   moved and what to change, instead of failing in an unrelated place.
 
-### US-5 — A stable thing is changed by a published policy  (priority: P2)
+### US-5 — A stable thing is changed by a published policy
 
 As a user of a stable surface, I want to know how it can change, so that nothing is removed without notice.
 
 - **Why this priority:** the policy is what makes the stable label useful after 2.0.
 - **Independent test:** read the policy and apply it to a hypothetical rename; confirm the steps are unambiguous.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a stable flag, command or exported name, When it is to be removed, Then it is first deprecated in a minor
@@ -114,15 +124,12 @@ As a user of a stable surface, I want to know how it can change, so that nothing
   command still works.
 - Given a security fix, When it must break a stable behaviour, Then the policy allows it and requires the changelog to say so.
 
-### US-6 — Existing runs and plugins keep working  (priority: P2)
+### US-6 — Existing runs and plugins keep working
 
 As an existing user, I want my 1.6 fleet state and my plugins to survive the label change, so that I am not stranded.
 
 - **Why this priority:** stable must not be bought by breaking what people already started.
 - **Independent test:** resume a run directory written by 1.6 and load a plugin written for the 1.0 API.
-- **depends-on:** [027:US-8, US-4, US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a fleet run directory written by 1.6, When 2.0 resumes it, Then it continues without repeating completed lanes.

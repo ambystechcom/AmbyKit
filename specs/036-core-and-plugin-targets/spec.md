@@ -1,9 +1,27 @@
 ---
+format: 2
 feature: 036-core-and-plugin-targets          # NNN-slug
 title: Core targets and official plugin targets
 branch: 036-core-and-plugin-targets
 status: ready                     # draft | ready | in-progress | blocked | done
 created: 2026-11-20
+stories:
+  - id: US-1
+    priority: P1
+    status: draft
+    depends-on: ["027:US-2", "033:US-4"]
+  - id: US-2
+    priority: P1
+    status: draft
+    depends-on: ["027:US-1", "027:US-3", "033:US-4"]
+  - id: US-3
+    priority: P1
+    status: draft
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: draft
+    depends-on: [US-1, US-2]
 ---
 
 # Spec — Core targets and official plugin targets
@@ -38,16 +56,13 @@ of core to a plugin. That reverses the split recorded in 027:US-5, which kept An
 
 ## User scenarios & testing
 
-### US-1 — An existing project keeps its moved target  (priority: P1)
+### US-1 — An existing project keeps its moved target
 
 As a user of a moved target, I want `sync`, `init`, `check` and `update` to keep emitting it, so that 2.0 does not
 break my setup.
 
 - **Why this priority:** removing a target from the core must not remove it from a person's project.
 - **Independent test:** a project configured for `antigravity` with its plugin installed produces the same files as 1.x.
-- **depends-on:** [027:US-2, 033:US-4]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a project that lists a moved target and has its official plugin installed and listed, When `sync` runs, Then the
@@ -57,16 +72,13 @@ break my setup.
 - Given that situation, When any command runs, Then no file the target previously emitted is deleted or changed.
 - Given a built-in target, When any command runs, Then behaviour is unchanged.
 
-### US-2 — Official plugins exist and are published  (priority: P1)
+### US-2 — Official plugins exist and are published
 
 As a maintainer, I want each moved target built as a plugin on the stable API, so that it can release without a core
 release.
 
 - **Why this priority:** without the packages the move is a removal.
 - **Independent test:** install one official plugin and run the contract kit against its compatibility row.
-- **depends-on:** [027:US-1, 027:US-3, 033:US-4]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given a moved target, When its plugin is built, Then it is an `ambykit-emitter-*` package in `plugins/<name>/` of this repository,
@@ -76,16 +88,13 @@ release.
   checks against the target's row in the compatibility doc.
 - Given an upstream format change for a moved target, When it is fixed, Then only that plugin is released.
 
-### US-3 — Move without surprise  (priority: P1)
+### US-3 — Move without surprise
 
 As a person upgrading from 1.x, I want to be told what moved and what to do, so that I am never surprised by a missing
 target.
 
 - **Why this priority:** the move is a 2.0 breaking change and must be in the migration path.
 - **Independent test:** upgrade a 1.6 project that lists three moved targets and follow only the printed steps.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the 2.0 changelog and migration guide, When a user reads them, Then the moved targets, their package names and
@@ -95,16 +104,13 @@ target.
 - Given `ambykit init` in a new project, When targets are offered, Then built-in targets are listed and moved targets
   appear as "official plugin, install first" with the install line.
 
-### US-4 — The core and the docs match the split  (priority: P2)
+### US-4 — The core and the docs match the split
 
 As a contributor, I want the code, goldens and docs to reflect the split, so that nothing claims a built-in target that
 is not.
 
 - **Why this priority:** a stale compatibility table misleads users and contributors.
 - **Independent test:** compare the registry, the compatibility doc and the README target list.
-- **depends-on:** [US-1, US-2]
-- **blocked-by:** []
-- **status:** draft
 
 **Acceptance criteria**
 - Given the 2.0 registry, When listed, Then it holds the built-in ids of the table above and no others.

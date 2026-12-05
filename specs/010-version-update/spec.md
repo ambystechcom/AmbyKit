@@ -1,9 +1,24 @@
 ---
+format: 2
 feature: 010-version-update
 title: Outdated-version warning + `update` command
 branch: 010-version-update
 status: ready
 created: 2026-07-20
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+  - id: US-3
+    priority: P1
+    status: done
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-2, US-3]
 ---
 
 # Spec — Outdated-version warning + `update` command
@@ -23,7 +38,7 @@ author-once / emit-per-tool pipeline (Principle 1) rather than duplicating emit 
 
 <!-- One block per story. Each story is independently testable and prioritized. -->
 
-### US-1 — Warn when running an outdated CLI  (priority: P1)
+### US-1 — Warn when running an outdated CLI
 
 As an AmbyKit user, I want a clear warning when my installed CLI is older than the latest published
 version, shown between the banner and the command's output, so that I know to update.
@@ -33,9 +48,6 @@ version, shown between the banner and the command's output, so that I know to up
 - **Independent test:** With an installed version lower than the latest, run a command (e.g.
   `ambykit dashboard`); assert a distinct warning callout appears between the banner and the content,
   naming the installed and latest versions.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the installed version is older than the latest, When I run any banner-printing command, Then a
@@ -47,7 +59,7 @@ version, shown between the banner and the command's output, so that I know to up
 - Given a non-interactive terminal (non-TTY) or `--json` output, When a command runs, Then the warning
   is suppressed entirely.
 
-### US-2 — `ambykit update` updates the CLI when outdated  (priority: P1)
+### US-2 — `ambykit update` updates the CLI when outdated
 
 As a user, I want an `update` command that upgrades the CLI to the latest published version when I'm
 behind, so I can get current in one step.
@@ -55,9 +67,6 @@ behind, so I can get current in one step.
 - **Why this priority:** The primary action the warning drives the user toward.
 - **Independent test:** With an outdated install, run `ambykit update`; assert it performs (or reports
   performing) the upgrade to the latest version.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the installed CLI is older than the latest, When I run `ambykit update`, Then the CLI is
@@ -67,7 +76,7 @@ behind, so I can get current in one step.
 - Given the CLI update cannot be performed (an ephemeral `npx` run, or a permissions error), When
   `ambykit update` runs, Then it prints the exact command to run and leaves the existing install intact.
 
-### US-3 — `update` refreshes the project's tool prompts  (priority: P1)
+### US-3 — `update` refreshes the project's tool prompts
 
 As a user working in an AmbyKit project, I want `update` to refresh my configured tools' emitted
 prompt/command files when the source prompts have changed, so my project stays current with the new
@@ -77,9 +86,6 @@ version without a separate `sync`.
   regenerated.
 - **Independent test:** In a project whose emitted prompts are stale relative to the source, run
   `ambykit update`; assert the configured tools' files are regenerated to match the source.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the current directory is an AmbyKit project — a `.amby/` directory **and** a `specs/` directory
@@ -90,7 +96,7 @@ version without a separate `sync`.
 - Given `ambykit update` runs outside an AmbyKit project, When it completes the CLI check, Then it
   skips the prompt refresh (no project to update).
 
-### US-4 — Clear "up to date" and result reporting  (priority: P2)
+### US-4 — Clear "up to date" and result reporting
 
 As a user, I want `update` to tell me plainly what it did — or that nothing was needed — so I trust the
 outcome.
@@ -99,9 +105,6 @@ outcome.
   legible.
 - **Independent test:** On the latest CLI and an in-sync project, run `ambykit update`; assert it
   reports exactly `Everything is up to date`.
-- **depends-on:** [US-2, US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the CLI is current **and** no prompt files need regenerating, When I run `ambykit update`, Then

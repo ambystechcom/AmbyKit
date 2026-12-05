@@ -1,9 +1,30 @@
 ---
+format: 2
 feature: 012-worktree-isolation
 title: Worktree isolation — work on features in parallel
 branch: 012-worktree-isolation
 status: done
 created: 2026-08-25
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P3
+    status: done
+    depends-on: [US-2]
 ---
 
 # Spec — Worktree isolation — work on features in parallel
@@ -21,7 +42,7 @@ side by side — by one developer or several parallel agents — without checkou
 
 ## User scenarios & testing
 
-### US-1 — Create an isolated working copy for a feature  (priority: P1)
+### US-1 — Create an isolated working copy for a feature
 
 As a developer, I want a single command that creates a separate working copy on the feature's
 branch, so that I can work on that feature without disturbing my main checkout.
@@ -30,9 +51,6 @@ branch, so that I can work on that feature without disturbing my main checkout.
 - **Independent test:** In a repo with `specs/003-foo/`, run the command for `003-foo`; a new
   working copy exists on branch `003-foo`, the main checkout is untouched, and the copy is excluded
   from version control.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature dir `specs/NNN-slug/` exists, When I create a worktree for `NNN-slug`, Then a
@@ -47,7 +65,7 @@ branch, so that I can work on that feature without disturbing my main checkout.
 - Given `--dry-run`, When I create a worktree, Then the command prints what it would do and changes
   nothing.
 
-### US-2 — List and remove worktrees  (priority: P1)
+### US-2 — List and remove worktrees
 
 As a developer, I want to see which features have worktrees and remove one when the feature is
 merged, so that stale copies do not pile up.
@@ -55,9 +73,6 @@ merged, so that stale copies do not pile up.
 - **Why this priority:** Without cleanup, isolation becomes clutter quickly.
 - **Independent test:** After creating worktrees for two features, list shows both with their
   branch and status; removing one deletes its working copy and it no longer appears in the list.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given worktrees exist, When I list them, Then each shows feature id, branch, location, and whether
@@ -69,7 +84,7 @@ merged, so that stale copies do not pile up.
 - Given the feature has no worktree, When I remove it, Then the command reports so and exits
   successfully.
 
-### US-3 — Phases resolve the current feature from the worktree  (priority: P2)
+### US-3 — Phases resolve the current feature from the worktree
 
 As a developer running assistant phases inside a feature worktree, I want "the current feature" to
 mean the feature this worktree belongs to, so that I never have to pass a feature id.
@@ -77,9 +92,6 @@ mean the feature this worktree belongs to, so that I never have to pass a featur
 - **Why this priority:** Makes isolation seamless in day-to-day use, but isolation works without it.
 - **Independent test:** Inside the worktree for `003-foo`, run `/amby.plan` with no argument; it
   operates on `specs/003-foo/`.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the assistant runs inside a feature worktree, When any phase defaults to "the current
@@ -89,7 +101,7 @@ mean the feature this worktree belongs to, so that I never have to pass a featur
 - Given neither applies, When a phase defaults to the current feature, Then it falls back to the
   highest-numbered feature dir and says which one it picked.
 
-### US-4 — Specify offers isolation for the new feature  (priority: P2)
+### US-4 — Specify offers isolation for the new feature
 
 As a developer, I want `/amby.specify` to set up the new feature's worktree when the project has
 opted in, so that a feature starts isolated from the moment it exists.
@@ -98,9 +110,6 @@ opted in, so that a feature starts isolated from the moment it exists.
   not opted in.
 - **Independent test:** With isolation enabled in project config, run `/amby.specify …`; the spec is
   written and a worktree for the new feature exists. With it disabled, only the spec is written.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given isolation is enabled in project config, When specify finishes writing `spec.md`, Then it
@@ -112,7 +121,7 @@ opted in, so that a feature starts isolated from the moment it exists.
 - Given the project is not under version control, When specify finishes with isolation enabled,
   Then it writes the spec, skips the worktree, and says why.
 
-### US-5 — Health check and documentation  (priority: P3)
+### US-5 — Health check and documentation
 
 As a maintainer, I want `ambykit check` to flag stale worktrees and the docs to explain the
 parallel-feature workflow, so that the feature is discoverable and self-cleaning.
@@ -121,9 +130,6 @@ parallel-feature workflow, so that the feature is discoverable and self-cleaning
 - **Independent test:** With a worktree whose branch is already merged into the base branch,
   `ambykit check` reports it as removable; the docs describe create/list/remove and the specify
   integration; the docs-sync checker passes.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a worktree whose branch is merged into the base branch, When `ambykit check` runs, Then it

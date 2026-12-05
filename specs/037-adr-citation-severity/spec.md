@@ -1,9 +1,18 @@
 ---
+format: 2
 feature: 037-adr-citation-severity          # NNN-slug
 title: Configurable severity for dangling ADR citations
 branch: 037-adr-citation-severity
 status: ready                     # draft | ready | in-progress | blocked | done
 created: 2026-11-25
+stories:
+  - id: US-1
+    priority: P1
+    status: ready
+  - id: US-2
+    priority: P2
+    status: ready
+    depends-on: [US-1]
 ---
 
 # Spec — Configurable severity for dangling ADR citations
@@ -20,7 +29,7 @@ This feature and 038 are the 2.0 fleet dogfood (031 T094, 033 T071): one `ambyki
 
 ## User scenarios & testing
 
-### US-1 — Report dangling citations as warnings  (priority: P1)
+### US-1 — Report dangling citations as warnings
 
 As a maintainer, I want to set dangling `ADR-###` citations to warning level in my project's config, so that `analyze` still lists
 them but does not fail CI while the record is on its way.
@@ -28,9 +37,6 @@ them but does not fail CI while the record is on its way.
 - **Why this priority:** it is the whole feature; without it the setting has no effect.
 - **Independent test:** in a project with one dangling citation, set the severity to warning; `analyze` lists the citation as a
   warning and exits 0; remove the setting and it is an error with exit 1 again.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** ready
 
 **Acceptance criteria**
 - Given the setting is "warning" and a spec cites an `ADR-###` with no record, When `ambykit analyze` runs, Then the citation is
@@ -41,16 +47,13 @@ them but does not fail CI while the record is on its way.
 - Given the setting is "warning", When other decision problems exist (a duplicate id, a supersede mismatch), Then they keep their own
   level.
 
-### US-2 — A wrong value is refused  (priority: P2)
+### US-2 — A wrong value is refused
 
 As a maintainer, I want a mistyped severity to be refused with a clear message, so that a typo cannot silently change what fails CI.
 
 - **Why this priority:** protects US-1 from a silent misconfiguration; small.
 - **Independent test:** set the severity to `"warn"`; any command that reads the config stops with a message naming the key and the
   allowed values.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** ready
 
 **Acceptance criteria**
 - Given the setting has a value other than "error" or "warning", When a command reads the config, Then it stops with a message that

@@ -1,9 +1,15 @@
 ---
+format: 2
 feature: 038-check-reports-decisions          # NNN-slug
 title: check reports decision-record problems
 branch: 038-check-reports-decisions
 status: ready                     # draft | ready | in-progress | blocked | done
 created: 2026-11-25
+stories:
+  - id: US-1
+    priority: P1
+    status: ready
+    depends-on: ["037:US-1"]
 ---
 
 # Spec — check reports decision-record problems
@@ -19,7 +25,7 @@ This feature and 037 are the 2.0 fleet dogfood (031 T094, 033 T071): one `ambyki
 
 ## User scenarios & testing
 
-### US-1 — The doctor shows decision problems  (priority: P1)
+### US-1 — The doctor shows decision problems
 
 As a maintainer, I want `ambykit check` to list the problems in my decision records, so that one doctor run tells me everything that is
 wrong with the project's setup.
@@ -27,9 +33,6 @@ wrong with the project's setup.
 - **Why this priority:** it is the whole feature.
 - **Independent test:** in a project with a dangling citation and a record missing from the index, `check` prints one line for each
   and exits 1; set the dangling-citation severity to warning (037) and it exits 0 with both lines shown as warnings.
-- **depends-on:** [037:US-1]
-- **blocked-by:** []
-- **status:** ready
 
 **Acceptance criteria**
 - Given a spec cites an `ADR-###` with no record, When `ambykit check` runs, Then it prints one line naming the citation and its source

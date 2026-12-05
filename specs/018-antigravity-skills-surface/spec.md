@@ -1,9 +1,26 @@
 ---
+format: 2
 feature: 018-antigravity-skills-surface
 title: Antigravity skills surface — replace the retired workflows
 branch: 018-antigravity-skills-surface
 status: done                     # draft | ready | in-progress | blocked | done
 created: 2026-11-04
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1]
 ---
 
 # Spec — Antigravity skills surface — replace the retired workflows
@@ -21,7 +38,7 @@ antigravity.google/docs/migration/workflows-to-skills/ and antigravity.google/do
 
 ## User scenarios & testing
 
-### US-1 — Antigravity users get working phase commands  (priority: P1)
+### US-1 — Antigravity users get working phase commands
 
 As an Antigravity user (IDE or CLI), I want AmbyKit's phase commands emitted in the form Antigravity
 currently loads, so that `/amby.specify` and the other phases appear and run after a sync.
@@ -30,9 +47,6 @@ currently loads, so that `/amby.specify` and the other phases appear and run aft
   in this feature matters until the commands work again.
 - **Independent test:** in a scratch project, select each Antigravity target, sync, open the assistant,
   and confirm every phase command is listed and expands its prompt.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a project configured for the Antigravity IDE target, When I sync, Then each phase is emitted as
@@ -45,7 +59,7 @@ currently loads, so that `/amby.specify` and the other phases appear and run aft
   literal placeholder token is left in the skill: the argument is reworded as prose, as for Codex
   (decided 2026-11-04; Antigravity documents no placeholder for skills).
 
-### US-2 — Existing projects migrate without surprises  (priority: P1)
+### US-2 — Existing projects migrate without surprises
 
 As a maintainer of a project that already synced the old Antigravity workflow files, I want the
 transition to be safe and visible, so that I end up with working skills and no stale or duplicated
@@ -55,9 +69,6 @@ commands, and none of my own files are touched.
   stale files, deletes the wrong ones, or hides the change would erode trust in `sync`.
 - **Independent test:** take a project synced with the old release, upgrade, run the check and then
   the sync, and compare the project against a fresh sync of the new release.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a project containing the previously generated workflow files, When I run the doctor command,
@@ -70,7 +81,7 @@ commands, and none of my own files are touched.
   I sync, Then it is left exactly as it is, whatever the decision above.
 - Given a project that never had the old files, When I sync, Then no stale-file message appears.
 
-### US-3 — Shared skills output stays consistent  (priority: P2)
+### US-3 — Shared skills output stays consistent
 
 As a user who selects Antigravity together with Codex, Pi or Kiro-style skill hosts, I want files that
 several targets write to be written once and be correct for all of them, so that selecting more
@@ -80,9 +91,6 @@ assistants never produces conflicts or the wrong behavior.
   targets that already write there; a silent conflict would corrupt another target's output.
 - **Independent test:** sync with Antigravity plus each other skills-based target, and check that
   every shared file exists once, is complete, and that the check command lists all of its owners.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given Antigravity and Codex are both selected, When I sync, Then each skill file is written once and
@@ -97,7 +105,7 @@ assistants never produces conflicts or the wrong behavior.
   target. (Assumption, 2026-11-04: the answer was left blank; this rule keeps Codex output
   byte-identical. Overrule if the dashboard distinction matters more.)
 
-### US-4 — Everything else is unchanged and the docs are true  (priority: P2)
+### US-4 — Everything else is unchanged and the docs are true
 
 As an AmbyKit maintainer, I want only the Antigravity targets to change and the documentation to match
 reality, so that no other assistant's output moves and the compatibility matrix can be trusted.
@@ -106,9 +114,6 @@ reality, so that no other assistant's output moves and the compatibility matrix 
   makes this change safe to ship; the matrix is the project's source of truth (Principle 4).
 - **Independent test:** compare every non-Antigravity target's emitted files before and after; read
   the compatibility matrix against Antigravity's current documentation.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the recorded output of every target other than the two Antigravity ones, When I emit them after

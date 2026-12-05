@@ -1,9 +1,45 @@
 ---
+format: 2
 feature: 028-ambykit-run          # NNN-slug
 title: ambykit run (headless lane orchestration)
 branch: 028-ambykit-run
 status: in-progress                   # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: in-progress
+  - id: US-4
+    priority: P1
+    status: done
+    depends-on: [US-2]
+  - id: US-5
+    priority: P1
+    status: done
+    depends-on: [US-2]
+  - id: US-6
+    priority: P1
+    status: done
+    depends-on: [US-2]
+  - id: US-7
+    priority: P2
+    status: done
+    depends-on: [US-2]
+  - id: US-8
+    priority: P2
+    status: done
+    depends-on: [US-2]
+  - id: US-9
+    priority: P2
+    status: done
+    depends-on: [US-2, "019:US-3", "019:US-4"]
 ---
 
 # Spec — ambykit run (headless lane orchestration)
@@ -28,7 +64,7 @@ MCP server itself (spec 025), and any hosted service or remote execution. Depend
 
 ## User scenarios & testing
 
-### US-1 — Preview and confirm before anything launches  (priority: P1)
+### US-1 — Preview and confirm before anything launches
 
 As a developer, I want to see the exact commands before any assistant starts, so that nothing runs
 without my approval.
@@ -37,9 +73,6 @@ without my approval.
   (Principle 7).
 - **Independent test:** run `ambykit run <feature>` with no confirmation flag and confirm it prints the
   commands and exits without starting anything.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with prepared lanes, When `ambykit run` is invoked without `--yes`, Then it prints the
@@ -50,7 +83,7 @@ without my approval.
 - Given a feature with no prepared lanes, When invoked, Then it says so and how to prepare them.
 - Given a feature that does not exist, When invoked, Then it stops with a clear error.
 
-### US-2 — Run one headless assistant per lane  (priority: P1)
+### US-2 — Run one headless assistant per lane
 
 As a developer, I want each lane started in its own worktree with an assistant chosen from my
 configured targets, so that lanes progress in parallel without my attention.
@@ -58,9 +91,6 @@ configured targets, so that lanes progress in parallel without my attention.
 - **Why this priority:** this is the headline capability.
 - **Independent test:** run a feature with two lanes on two configured assistants and confirm each lane
   runs in its own worktree and checks off its own tasks.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with N lanes and configured targets, When the run starts, Then one headless assistant
@@ -74,7 +104,7 @@ configured targets, so that lanes progress in parallel without my attention.
   both configurable. This cap applies when `run` is used alone; spec 031's fleet cap overrides it.
 - Given a lane's assistant exits, When it exits, Then the run records the exit status.
 
-### US-3 — Only run verified assistants  (priority: P1)
+### US-3 — Only run verified assistants
 
 As a maintainer, I want only assistants whose headless behaviour is verified to be runnable, so that a
 changed flag in an upstream tool cannot cause a silent misrun.
@@ -82,9 +112,6 @@ changed flag in an upstream tool cannot cause a silent misrun.
 - **Why this priority:** unverified headless flags are the main risk named in the roadmap.
 - **Independent test:** configure an assistant with no verified runner and confirm the run refuses it
   and names why.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** in-progress
 
 **Acceptance criteria**
 - Given an assistant with a verified runner recorded in the compatibility matrix, When a lane is
@@ -99,7 +126,7 @@ changed flag in an upstream tool cannot cause a silent misrun.
   confirmed on a live install before shipping; every other assistant is not runnable until verified
   (Principle 4).
 
-### US-4 — Supervise and recover stalled lanes  (priority: P1)
+### US-4 — Supervise and recover stalled lanes
 
 As a developer, I want a lane that stops making progress to be detected and restarted, so that one hung
 assistant does not stall the whole feature.
@@ -107,9 +134,6 @@ assistant does not stall the whole feature.
 - **Why this priority:** a run that cannot recover from stalls is not trustworthy unattended.
 - **Independent test:** make one lane's assistant hang and confirm it is detected after the stall limit
   and restarted.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a lane in state working, When it has no activity report and no change in its task list for the
@@ -124,7 +148,7 @@ assistant does not stall the whole feature.
   stalled.
 - Given the dashboard's own idle limit, When the stall limit is applied, Then the two remain separate.
 
-### US-5 — Merge lanes as they finish  (priority: P1)
+### US-5 — Merge lanes as they finish
 
 As a developer, I want finished lanes merged back automatically, so that I do not merge each by hand and
 conflicts reach me only when real.
@@ -132,9 +156,6 @@ conflicts reach me only when real.
 - **Why this priority:** merging by hand is the remaining manual step the feature removes.
 - **Independent test:** finish two lanes, one clean and one conflicting, and confirm the first merges
   and the second pauses for a person.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a lane whose tasks are all checked off, When it finishes, Then it is merged using the existing
@@ -146,15 +167,12 @@ conflicts reach me only when real.
   and the reason is reported.
 - Given several lanes finishing at once, When they merge, Then they merge one at a time in a fixed order.
 
-### US-6 — Enforce budgets  (priority: P1)
+### US-6 — Enforce budgets
 
 As a developer, I want limits on time, tasks and tokens, so that an unattended run cannot run away.
 
 - **Why this priority:** unattended runs cost money and time; limits are a safety control.
 - **Independent test:** set a very low wall-clock budget and confirm the run stops and reports it.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a wall-clock budget, When it is exceeded, Then the run stops launching work, asks running lanes
@@ -168,7 +186,7 @@ As a developer, I want limits on time, tasks and tokens, so that an unattended r
 - Given no budgets configured, When the run starts, Then wall-clock and task-count defaults apply and
   are shown.
 
-### US-7 — Approve each user-story checkpoint  (priority: P2)
+### US-7 — Approve each user-story checkpoint
 
 As a developer, I want the run to stop for my approval at each user-story checkpoint, so that I can check
 work before the next story starts.
@@ -176,9 +194,6 @@ work before the next story starts.
 - **Why this priority:** it keeps a person in control, but a first version can run without gates.
 - **Independent test:** run a feature with two stories and confirm the run stops after the first until
   it is approved.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a story whose tasks and verification pass, When its checkpoint is reached, Then the run stops
@@ -189,7 +204,7 @@ work before the next story starts.
 - Given an unattended-run option, When it is explicitly enabled, Then checkpoints are not stopped on and
   this is shown at start.
 
-### US-8 — Pause, resume and stop  (priority: P2)
+### US-8 — Pause, resume and stop
 
 As a developer, I want to pause, resume or stop a run from the dashboard or the terminal, through the
 directive writer and CLI verb that spec 025 provides, so that I stay in control without killing
@@ -198,9 +213,6 @@ processes by hand.
 - **Why this priority:** control completes the loop but a run can be stopped with a basic fallback first.
 - **Independent test:** pause a running lane and confirm it stops at its next report and resumes on
   request.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a running lane, When a person pauses it (through spec 025's directive writer or CLI verb), Then
@@ -210,7 +222,7 @@ processes by hand.
 - Given the same run, When the prompt-level `/amby.run` or another session inspects it, Then it sees the
   same pause, resume and stop state, because both share one state under `.amby/fleet/<run>/`.
 
-### US-9 — Same team protocol as the prompt-level run  (priority: P2)
+### US-9 — Same team protocol as the prompt-level run
 
 As a developer, I want headless lanes to get the same QA, architect review, review loop and claims as
 `/amby.run`, so that unattended work is checked the same way as attended work.
@@ -218,9 +230,6 @@ As a developer, I want headless lanes to get the same QA, architect review, revi
 - **Why this priority:** it keeps quality equal across hosts, but a first version can merge without it.
 - **Independent test:** run a lane headless with a failing Verify line and confirm it goes through QA and
   the bounded review loop exactly as in spec 019.
-- **depends-on:** [US-2, 019:US-3, 019:US-4]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a headless lane whose phase finishes, When QA runs, Then it runs the phase's Verify line and

@@ -1,9 +1,34 @@
 ---
+format: 2
 feature: 007-documentation-site
 title: AmbyKit documentation site
 branch: 007-documentation-site
 status: done
 created: 2026-07-07
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P2
+    status: done
+    depends-on: [US-2]
+  - id: US-6
+    priority: P3
+    status: done
+    depends-on: [US-4]
 ---
 
 # Spec — AmbyKit documentation site
@@ -23,7 +48,7 @@ diagrams, and presents the ambystech brand.
 
 ## User scenarios & testing
 
-### US-1 — A navigable documentation site exists  (priority: P1)
+### US-1 — A navigable documentation site exists
 
 As a developer evaluating AmbyKit, I want a documentation website I can browse, so that I have one
 authoritative place to learn the tool.
@@ -32,16 +57,13 @@ authoritative place to learn the tool.
   demoable until the site builds and serves pages.
 - **Independent test:** Build and serve the site from `site/`; confirm a home page plus at least one
   content page load, with working navigation and search.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the site source in `site/`, When it is built, Then it produces a browsable site with a home
   page, a navigation sidebar, and site-wide search.
 - Given any page, When a user follows an internal link, Then it resolves (no broken internal links).
 
-### US-2 — Every step of the AmbyKit process is documented  (priority: P1)
+### US-2 — Every step of the AmbyKit process is documented
 
 As a developer adopting AmbyKit, I want each phase of the SDD workflow documented, so that I know
 what each phase produces and the order to run them in.
@@ -51,9 +73,6 @@ what each phase produces and the order to run them in.
 - **Independent test:** Confirm a dedicated page exists for each phase (constitution, specify,
   clarify, design, plan, tasks, analyze, implement) plus a workflow overview, each stating the
   phase's purpose, inputs, outputs, and the command that runs it.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the docs, When a user opens a phase page, Then it describes that phase's purpose, the
@@ -63,7 +82,7 @@ what each phase produces and the order to run them in.
 - Given the set of phases, When the docs are reviewed, Then every phase in the AmbyKit workflow has
   exactly one dedicated page and none is missing.
 
-### US-3 — Visual diagrams explain the workflow and architecture  (priority: P1)
+### US-3 — Visual diagrams explain the workflow and architecture
 
 As a visual learner, I want diagrams of the workflow sequence, the author-once/emit-per-tool
 architecture, and the story dependency graph, so that I can grasp the concepts quickly.
@@ -72,9 +91,6 @@ architecture, and the story dependency graph, so that I can grasp the concepts q
   (US-2) and architecture; ships alongside the content it clarifies.
 - **Independent test:** Confirm the workflow-sequence, architecture, and dependency-graph concepts
   each render as a diagram on the relevant page.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a concept better shown than told (workflow order, author-once/emit-per-tool, story graph),
@@ -82,7 +98,7 @@ architecture, and the story dependency graph, so that I can grasp the concepts q
 - Given a diagram, When the page is viewed in light or dark mode, Then the diagram remains legible in
   both.
 
-### US-4 — The site reflects the ambystech brand  (priority: P2)
+### US-4 — The site reflects the ambystech brand
 
 As a visitor, I want the site to use the ambystech brand palette, signature gradient, and logo, so
 that it feels cohesive and professional.
@@ -91,9 +107,6 @@ that it feels cohesive and professional.
   primary value; branding can layer on afterward.
 - **Independent test:** Confirm the brand palette and the signature gradient appear across the site
   and that theming is consistent in light and dark modes.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given any page, When it renders, Then it uses the ambystech palette — primary `#EE1199`, Bluetiful
@@ -106,7 +119,7 @@ that it feels cohesive and professional.
   at 16/32/48/180 px), and — if available — a horizontal lockup for the header (displayed at ~32 px
   height, supplied at ~2× for retina).
 
-### US-5 — CLI and tool-compatibility reference is on the site  (priority: P2)
+### US-5 — CLI and tool-compatibility reference is on the site
 
 As a developer using AmbyKit day to day, I want the command reference and the tool-compatibility
 matrix on the site, so that I can look them up without leaving the docs.
@@ -115,16 +128,13 @@ matrix on the site, so that I can look them up without leaving the docs.
   newcomers.
 - **Independent test:** Confirm the site includes a command reference (every CLI verb) and the
   supported-tools/compatibility matrix.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the docs, When a user searches a command name, Then the reference page for it is found.
 - Given the tool-compatibility page, When it renders, Then every supported assistant and its command
   surface is listed.
 
-### US-6 — The site is responsive, accessible, and publishable  (priority: P3)
+### US-6 — The site is responsive, accessible, and publishable
 
 As any reader (including mobile and low-vision users), I want the site to be responsive, accessible,
 and continuously published, so that I can read current docs anywhere.
@@ -132,9 +142,6 @@ and continuously published, so that I can read current docs anywhere.
 - **Why this priority:** Quality and reach matter but come after the content exists and is branded.
 - **Independent test:** View the site from a narrow (≈320px) to a desktop viewport with no horizontal
   overflow; verify AA contrast; confirm a documented build/publish path keeps the site current.
-- **depends-on:** [US-4]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given viewport widths from ≈320px to desktop, When any page renders, Then there is no horizontal

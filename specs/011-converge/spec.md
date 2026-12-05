@@ -1,9 +1,30 @@
 ---
+format: 2
 feature: 011-converge
 title: Converge — post-implement gap check against spec, plan, tasks
 branch: 011-converge
 status: done
 created: 2026-08-25
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P3
+    status: done
+    depends-on: [US-1]
 ---
 
 # Spec — Converge — post-implement gap check against spec, plan, tasks
@@ -21,7 +42,7 @@ code — so implement → converge can be repeated until the feature is verifiab
 
 ## User scenarios & testing
 
-### US-1 — Run a gap check after implementation  (priority: P1)
+### US-1 — Run a gap check after implementation
 
 As a developer using AmbyKit in an AI assistant, I want `/amby.converge` to compare the codebase
 against my feature's `spec.md`, `plan.md`, and `tasks.md`, so that I know whether the
@@ -31,9 +52,6 @@ implementation is complete before I open a PR.
 - **Independent test:** On a feature whose tasks are all checked but one `FR-###` is
   unimplemented, run converge; it reports that FR as a gap. On a fully implemented feature it
   reports "converged".
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature dir with `spec.md`, `plan.md`, `tasks.md`, When converge runs, Then it outputs a
@@ -45,7 +63,7 @@ implementation is complete before I open a PR.
 - Given a `T###` checked as done but whose deliverable is absent, When converge runs, Then that task
   is listed as a gap.
 
-### US-2 — Append gap tasks in place  (priority: P1)
+### US-2 — Append gap tasks in place
 
 As a developer, I want gaps to be appended to `tasks.md` as new `T###` entries under a
 **Convergence** section, so that `/amby.implement` can pick them up without me re-running
@@ -55,9 +73,6 @@ As a developer, I want gaps to be appended to `tasks.md` as new `T###` entries u
 - **Independent test:** Run converge on a feature with two gaps; `tasks.md` gains exactly two new
   unchecked tasks with fresh sequential IDs, each referencing the FR/SC/plan item it closes; all
   pre-existing content is byte-identical.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given gaps are found, When converge finishes, Then `tasks.md` contains a `## Convergence` section
@@ -69,7 +84,7 @@ As a developer, I want gaps to be appended to `tasks.md` as new `T###` entries u
 - Given any run, When converge finishes, Then no file outside the feature dir has been modified and
   no source code has been edited.
 
-### US-3 — Update story and feature status  (priority: P2)
+### US-3 — Update story and feature status
 
 As a developer, I want converge to mark stories whose FRs/SCs are all covered as `done` and, when
 every story is done, flip the feature `status` to `done`, so that the dashboard reflects reality.
@@ -77,9 +92,6 @@ every story is done, flip the feature `status` to `done`, so that the dashboard 
 - **Why this priority:** Valuable but separable; the gap check is useful even if status stays manual.
 - **Independent test:** On a fully implemented feature still marked `in-progress`, run converge;
   `spec.md` frontmatter and every story become `done`. `ambykit dashboard` shows it as done.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given all FRs and SCs mapped to a story are covered, When converge runs, Then that story's
@@ -87,7 +99,7 @@ every story is done, flip the feature `status` to `done`, so that the dashboard 
 - Given every story is `done`, When converge runs, Then the spec frontmatter `status` becomes `done`.
 - Given any status change, When converge finishes, Then only `status:` lines changed in `spec.md`.
 
-### US-4 — Available on every supported tool  (priority: P2)
+### US-4 — Available on every supported tool
 
 As a user of any AmbyKit target (Claude, Copilot, Cursor, OpenCode, Antigravity, Codex…), I want
 `/amby.converge` emitted alongside the other phases, so that the workflow is complete everywhere.
@@ -95,9 +107,6 @@ As a user of any AmbyKit target (Claude, Copilot, Cursor, OpenCode, Antigravity,
 - **Why this priority:** Follows from Principle 1 — a single neutral prompt should reach all targets.
 - **Independent test:** After `ambykit sync`, every target with a command surface has a converge
   command file; snapshot tests pass; `ambykit check` reports no drift.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a project with any configured target, When `ambykit sync` runs, Then the converge command
@@ -105,16 +114,13 @@ As a user of any AmbyKit target (Claude, Copilot, Cursor, OpenCode, Antigravity,
 - Given the repo itself, When `ambykit sync` runs, Then `.claude/commands/amby.converge.md` exists
   and the CI no-diff check passes (Principle 6).
 
-### US-5 — Documented in the workflow  (priority: P3)
+### US-5 — Documented in the workflow
 
 As a reader of the docs, I want converge described in the workflow guide and diagram, so that I
 know when to run it (after implement; repeat until converged).
 
 - **Why this priority:** Discoverability; not needed for the feature to function.
 - **Independent test:** Docs-sync checker passes; workflow diagram shows the implement ⇄ converge loop.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the docs site, When built, Then the workflow page lists converge with its inputs/outputs and

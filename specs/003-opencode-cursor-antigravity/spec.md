@@ -1,9 +1,20 @@
 ---
+format: 2
 feature: 003-opencode-cursor-antigravity
 title: OpenCode, Cursor (+ CLI), Antigravity (IDE + CLI) emitters
 branch: main
 status: done
 created: 2026-07-07
+stories:
+  - id: US-1
+    priority: P2
+    status: done
+  - id: US-2
+    priority: P2
+    status: done
+  - id: US-3
+    priority: P2
+    status: done
 ---
 
 # Spec — OpenCode, Cursor (+ CLI), Antigravity emitters
@@ -13,33 +24,30 @@ created: 2026-07-07
 
 ## User scenarios & testing
 
-### US-1 — OpenCode commands  (priority: P2)
+### US-1 — OpenCode commands
 
 As an OpenCode user, I want the phases as `.opencode/commands/*.md`, so that `/amby.*` works there.
 
 - **Independent test:** emit and inspect `.opencode/commands/amby.specify.md`.
-- **status:** done
 
 **Acceptance criteria**
 - Given the prompts, When the OpenCode emitter runs, Then it writes `.opencode/commands/amby.<id>.md` with a description.
 
-### US-2 — Cursor commands + rule, and Cursor CLI (rules-only)  (priority: P2)
+### US-2 — Cursor commands + rule, and Cursor CLI (rules-only)
 
 As a Cursor user, I want plain command files plus an always-applied rule; the CLI is rules-only.
 
 - **Independent test:** emit and inspect `.cursor/commands/` (plain) and `.cursor/rules/ambykit.mdc`.
-- **status:** done
 
 **Acceptance criteria**
 - Given Cursor, When emitted, Then commands are plain markdown (no frontmatter) and `.cursor/rules/ambykit.mdc` has `alwaysApply: true`.
 - Given Cursor CLI (surface none), When emitted, Then no command files are produced, only the reused rule.
 
-### US-3 — Antigravity workflows (IDE + CLI)  (priority: P2)
+### US-3 — Antigravity workflows (IDE + CLI)
 
 As an Antigravity user, I want the phases as `.agents/workflows/*.md`; the CLI shares that output.
 
 - **Independent test:** emit and inspect `.agents/workflows/amby.specify.md`.
-- **status:** done
 
 **Acceptance criteria**
 - Given Antigravity, When emitted, Then workflows have `description`-only frontmatter under `.agents/workflows/`.

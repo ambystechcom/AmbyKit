@@ -1,9 +1,37 @@
 ---
+format: 2
 feature: 025-mcp-server          # NNN-slug
 title: AmbyKit as an MCP server
 branch: 025-mcp-server
 status: in-progress                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+    depends-on: [US-2]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-2]
+  - id: US-5
+    priority: P2
+    status: done
+    depends-on: [US-3]
+  - id: US-6
+    priority: P1
+    status: done
+  - id: US-7
+    priority: P1
+    status: done
+    depends-on: [US-3]
 ---
 
 # Spec — AmbyKit as an MCP server
@@ -24,7 +52,7 @@ service. Depends by number on 023 (shared dependency graph) and 019 (team protoc
 
 ## User scenarios & testing
 
-### US-1 — Ask for project state, not whole files  (priority: P1)
+### US-1 — Ask for project state, not whole files
 
 As an assistant, I want to ask for the next unblocked task, a story's status and blockers, my lane's
 task list and the analyze report, so that I read a few lines instead of whole artifacts.
@@ -32,9 +60,6 @@ task list and the analyze report, so that I read a few lines instead of whole ar
 - **Why this priority:** this is the headline token saving and the base for every other tool.
 - **Independent test:** ask for the next unblocked task on a sample feature and confirm the answer is
   one task with its ID, text and file ownership, with no full-file read.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature with unchecked tasks, When the next-task tool is asked, Then it returns the first
@@ -49,7 +74,7 @@ task list and the analyze report, so that I read a few lines instead of whole ar
 - Given an unknown feature, story or lane, When it is asked for, Then it returns a clear error naming
   what was not found.
 
-### US-2 — Change state through one validated path  (priority: P1)
+### US-2 — Change state through one validated path
 
 As an assistant, I want to tick a task and update a story's status through tools that validate the
 change, so that state cannot be corrupted by a free-form edit.
@@ -57,9 +82,6 @@ change, so that state cannot be corrupted by a free-form edit.
 - **Why this priority:** correctness of shared state is what makes parallel work and fleets safe.
 - **Independent test:** tick a task through the tool and confirm only that checkbox changes; attempt an
   invalid status and confirm it is refused.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given an unchecked task, When it is ticked through the tool, Then only that task's checked state
@@ -71,7 +93,7 @@ change, so that state cannot be corrupted by a free-form edit.
 - Given two lanes changing different tasks in the same file at once, When both apply, Then both changes
   survive.
 
-### US-3 — Report activity and receive a directive  (priority: P1)
+### US-3 — Report activity and receive a directive
 
 As an assistant working in a lane, I want to report what I am doing and learn whether to continue,
 pause or stop, so that the dashboard shows me and a person can steer me at no extra cost.
@@ -79,9 +101,6 @@ pause or stop, so that the dashboard shows me and a person can steer me at no ex
 - **Why this priority:** it is the control channel for fleets and the live dashboard.
 - **Independent test:** report from two lanes of the same agent kind and confirm two markers exist; set
   a pause directive and confirm the next report returns it.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a report with feature, agent, phase, state and optional task and lane, When it is made, Then an
@@ -106,7 +125,7 @@ pause or stop, so that the dashboard shows me and a person can steer me at no ex
 - Given a lane's next report is dated after a directive's `at`, When status is read, Then the directive
   shows as obeyed.
 
-### US-4 — Claim files and share notes  (priority: P2)
+### US-4 — Claim files and share notes
 
 As a worker, I want to claim files before editing and post one-line notes, so that parallel workers
 avoid each other and share what matters, as the team protocol of spec 019 describes.
@@ -114,9 +133,6 @@ avoid each other and share what matters, as the team protocol of spec 019 descri
 - **Why this priority:** it makes parallel work safer, but a single worker is useful without it.
 - **Independent test:** claim a file from two workers and confirm the second is refused with the owner's
   name; check off the task and confirm the claim is released.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given an unclaimed file, When a worker claims it, Then the claim records worker, task ID and file.
@@ -128,7 +144,7 @@ avoid each other and share what matters, as the team protocol of spec 019 descri
 - Given a note with no task ID or more than one line, When it is posted, Then it is refused with the
   expected form.
 
-### US-5 — Know when a lane has stalled  (priority: P2)
+### US-5 — Know when a lane has stalled
 
 As a lead or supervisor, I want a defined rule for a stalled lane, so that stuck work is detected
 without constant polling.
@@ -136,9 +152,6 @@ without constant polling.
 - **Why this priority:** unattended runs need it, but manual runs do not.
 - **Independent test:** leave a lane in working state with no report and no task change past the limit
   and confirm it reads as stalled.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a lane in state working with no report and no `tasks.md` change for 15 minutes, When it is
@@ -147,7 +160,7 @@ without constant polling.
 - Given a lane in state waiting, blocked or done, When time passes, Then it is not reported as stalled.
 - Given the dashboard's own idle limit, When both apply, Then they are independent of each other.
 
-### US-6 — Set up and fall back safely  (priority: P1)
+### US-6 — Set up and fall back safely
 
 As a maintainer, I want the server to be opt-in, project-local and optional, so that nothing breaks for
 people who do not use it.
@@ -155,9 +168,6 @@ people who do not use it.
 - **Why this priority:** least surprise and portability (Principles 4 and 7) must hold.
 - **Independent test:** run every phase prompt with the server absent and confirm it works from files;
   enable the server for one target and confirm only that project config changes.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the server is not configured, When any phase prompt runs, Then it works from files as today.
@@ -169,7 +179,7 @@ people who do not use it.
   consent and kept out of the repo-in-sync check.
 - Given `ambykit sync` runs twice, When no sources changed, Then the second run produces no diff.
 
-### US-7 — Steer a lane from any host  (priority: P1)
+### US-7 — Steer a lane from any host
 
 As a person or supervisor, I want one way to pause, resume or stop a lane from the prompt, the terminal
 or the dashboard, so that every host controls workers the same way and the result is visible.
@@ -177,9 +187,6 @@ or the dashboard, so that every host controls workers the same way and the resul
 - **Why this priority:** without one owner of directives, pausing works in one host and not another.
 - **Independent test:** pause a lane from the terminal, confirm its next report returns pause and it
   then shows paused; resume it and confirm the next report returns continue.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a lane, When a person pauses it from any host, Then a pause directive is written through the one

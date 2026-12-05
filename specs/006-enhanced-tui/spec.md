@@ -1,9 +1,38 @@
 ---
+format: 2
 feature: 006-enhanced-tui
 title: Enhanced terminal UI for the AmbyKit CLI
 branch: 006-enhanced-tui
 status: done
 created: 2026-07-07
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P3
+    status: done
+    depends-on: [US-1]
+  - id: US-6
+    priority: P3
+    status: done
+    depends-on: [US-2]
+  - id: US-7
+    priority: P3
+    status: done
+    depends-on: [US-1]
 ---
 
 # Spec — Enhanced terminal UI for the AmbyKit CLI
@@ -24,7 +53,7 @@ machine output and non-interactive environments clean (Principle 3, Principle 7)
 
 ## User scenarios & testing
 
-### US-1 — One cohesive visual language across every command  (priority: P1)
+### US-1 — One cohesive visual language across every command
 
 As a developer using AmbyKit, I want every command's output to share one visual style (color,
 symbols, spacing, headings), so that the tool feels consistent and output is easy to scan.
@@ -34,9 +63,6 @@ symbols, spacing, headings), so that the tool feels consistent and output is eas
   (shared logic, don't duplicate).
 - **Independent test:** Run each command and confirm colors, status glyphs, headings, and spacing
   are drawn from one shared style — no command styles output on its own.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given any AmbyKit command, When it prints normal, success, warning, or error output, Then the
@@ -44,7 +70,7 @@ symbols, spacing, headings), so that the tool feels consistent and output is eas
 - Given the banner and headings, When shown across commands, Then they use one consistent palette
   and spacing.
 
-### US-2 — Dashboard progress is readable at a glance  (priority: P1)
+### US-2 — Dashboard progress is readable at a glance
 
 As a developer tracking feature progress, I want the dashboard to show visual progress indicators
 and status-colored rows, so that I can see how far along each story is without reading numbers.
@@ -53,9 +79,6 @@ and status-colored rows, so that I can see how far along each story is without r
   the highest-value UI win.
 - **Independent test:** Run `ambykit dashboard` on a project with mixed-progress stories and confirm
   each story shows a visual completion indicator and status-distinct styling.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given stories at 0%, partial, and 100% completion, When the dashboard renders, Then each row
@@ -65,7 +88,7 @@ and status-colored rows, so that I can see how far along each story is without r
 - Given `--json`, When the dashboard renders, Then the output contains no styling or progress glyphs
   (unchanged machine contract).
 
-### US-3 — Feedback during multi-step commands  (priority: P2)
+### US-3 — Feedback during multi-step commands
 
 As a developer running `init`, `add`, `sync`, or `upgrade`, I want live feedback while the command
 works and a clear summary of what changed, so that I know it is progressing and what it did.
@@ -75,9 +98,6 @@ works and a clear summary of what changed, so that I know it is progressing and 
   result.
 - **Independent test:** Run each of these commands and confirm progress feedback appears while
   working and a change summary appears at the end.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a multi-step command, When it is executing, Then progress feedback appears within a short,
@@ -87,7 +107,7 @@ works and a clear summary of what changed, so that I know it is progressing and 
 - Given `--dry-run`, When the command runs, Then feedback and summary reflect what *would* change
   without implying it did.
 
-### US-4 — Clean degradation in non-interactive, no-color, and narrow terminals  (priority: P2)
+### US-4 — Clean degradation in non-interactive, no-color, and narrow terminals
 
 As a developer or CI pipeline, I want output to degrade to plain, uncolored, unwrapped-safe text
 when the terminal is not interactive, `NO_COLOR` is set, or the width is small, so that logs stay
@@ -97,9 +117,6 @@ clean and machine-readable (Principle 7 — least surprise).
   or misaligned tables there are worse than plain text.
 - **Independent test:** Pipe each command to a file and set `NO_COLOR`; confirm zero ANSI sequences
   and intact layout. Shrink the terminal and confirm the dashboard stays aligned.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given stdout is not a TTY, When any command runs, Then output contains no ANSI/control sequences.
@@ -109,7 +126,7 @@ clean and machine-readable (Principle 7 — least surprise).
 - Given a terminal or font without extended glyph support, When output renders, Then an ASCII
   fallback is used.
 
-### US-5 — Errors and warnings are distinct and actionable  (priority: P3)
+### US-5 — Errors and warnings are distinct and actionable
 
 As a developer, I want errors and warnings to be visually distinct and to tell me the next step, so
 that I can recover quickly.
@@ -118,9 +135,6 @@ that I can recover quickly.
   is polish.
 - **Independent test:** Trigger a known error (e.g. run a project command outside an AmbyKit
   project) and confirm the message is visually distinct and includes a suggested next action.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a recoverable error, When it is shown, Then it is visually distinct from normal output and
@@ -128,7 +142,7 @@ that I can recover quickly.
 - Given a warning, When it is shown, Then it is visually distinguishable from both errors and normal
   output.
 
-### US-6 — Opt-in interactive dashboard view  (priority: P3)
+### US-6 — Opt-in interactive dashboard view
 
 As a developer, I want an opt-in full-screen, navigable dashboard (e.g. `ambykit dashboard
 --interactive`), so that I can browse stories and drill into their tasks without re-running the
@@ -138,9 +152,6 @@ command.
   view (US-2) already covers the core need. Additive, so it ships last.
 - **Independent test:** Run the dashboard with the interactive flag, navigate between stories, open
   a story's task detail, and quit — all without leaving the view or re-invoking the command.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the interactive flag, When the dashboard launches, Then the user can move a selection across
@@ -152,7 +163,7 @@ command.
 - Given stdout is not a TTY, When the interactive flag is passed, Then the command falls back to
   one-shot output rather than attempting a full-screen view.
 
-### US-7 — Interactive selection prompts for init/add  (priority: P3)
+### US-7 — Interactive selection prompts for init/add
 
 As a developer setting up AmbyKit, I want `init`/`add` to prompt me to select tools when I don't
 pass the corresponding flags, so that I can configure without memorizing flag values.
@@ -161,9 +172,6 @@ pass the corresponding flags, so that I can configure without memorizing flag va
   additive and lowest urgency.
 - **Independent test:** Run `init`/`add` without tool flags and confirm an interactive prompt
   appears; run again with the flags and confirm no prompt appears.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given required selections are not supplied via flags, When `init`/`add` runs interactively, Then

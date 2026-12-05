@@ -1,9 +1,34 @@
 ---
+format: 2
 feature: 023-dependency-graph          # NNN-slug
 title: Shared dependency graph
 branch: 023-dependency-graph
 status: ready                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: in-progress
+    depends-on: [US-1, US-2]
+  - id: US-4
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-6
+    priority: P2
+    status: done
+    depends-on: [US-3, US-5]
 ---
 
 # Spec — Shared dependency graph
@@ -23,7 +48,7 @@ changes where edges are read from.
 
 ## User scenarios & testing
 
-### US-1 — One graph of stories and features  (priority: P1)
+### US-1 — One graph of stories and features
 
 As a maintainer of AmbyKit tooling, I want one function that turns the spec files into a graph of
 stories and features, so that every consumer sees the same dependencies instead of re-parsing markdown.
@@ -31,9 +56,6 @@ stories and features, so that every consumer sees the same dependencies instead 
 - **Why this priority:** every other story and every downstream consumer needs this graph.
 - **Independent test:** build the graph from two sample features and confirm story nodes, story edges
   and the derived feature edge are all present and correct.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given features with stories, When the graph is built, Then each story is a node identified by
@@ -48,7 +70,7 @@ stories and features, so that every consumer sees the same dependencies instead 
   it is reported as a broken edge, not dropped silently.
 - Given a dependency cycle, When the graph is built, Then the cycle is reported with the IDs involved.
 
-### US-2 — Read today's syntax unchanged  (priority: P1)
+### US-2 — Read today's syntax unchanged
 
 As a maintainer of an existing AmbyKit project, I want the graph to read my current specs as they are,
 so that I get it in 1.5 without editing anything.
@@ -56,9 +78,6 @@ so that I get it in 1.5 without editing anything.
 - **Why this priority:** 1.x must stay additive; breaking changes belong to 2.0.
 - **Independent test:** build the graph from every existing `specs/*/spec.md` in this repo and confirm
   the story edges match what `analyze` reports today.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given `depends-on: [US-1]` in a spec, When read, Then it is a same-feature edge.
@@ -68,7 +87,7 @@ so that I get it in 1.5 without editing anything.
   `analyze` results with no new errors.
 - Given a spec with no dependencies, When the graph is built, Then it appears as a node with no edges.
 
-### US-3 — Print the graph from the command line  (priority: P1)
+### US-3 — Print the graph from the command line
 
 As a developer, I want a local command that prints the graph, so that I can see what blocks what
 without opening files or spending tokens.
@@ -76,9 +95,6 @@ without opening files or spending tokens.
 - **Why this priority:** it is the direct, scriptable face of the graph and the way to verify it.
 - **Independent test:** run `ambykit graph` on this repo and confirm text output; run with `--json` and
   `--mermaid` and confirm each is well-formed.
-- **depends-on:** [US-1, US-2]
-- **blocked-by:** []
-- **status:** in-progress
 
 **Acceptance criteria**
 - Given a project, When `ambykit graph` runs, Then it prints the graph as readable text with no model
@@ -90,7 +106,7 @@ without opening files or spending tokens.
 - Given broken edges or cycles, When it runs, Then they are listed and the exit status says so.
 - Given a project with no specs, When it runs, Then it says so and exits cleanly.
 
-### US-4 — Consumers use the shared graph  (priority: P1)
+### US-4 — Consumers use the shared graph
 
 As a maintainer, I want `analyze`, the dashboard, the run scheduler and the MCP server to call the one
 graph instead of parsing dependencies themselves, so that they cannot disagree.
@@ -98,9 +114,6 @@ graph instead of parsing dependencies themselves, so that they cannot disagree.
 - **Why this priority:** it removes the duplicated parsing that this feature exists to end.
 - **Independent test:** change a dependency in one spec and confirm `analyze` and the dashboard both
   reflect it with no other change.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given `analyze` runs, When it checks dependencies, Then it uses the shared graph and its findings are
@@ -111,7 +124,7 @@ graph instead of parsing dependencies themselves, so that they cannot disagree.
   they call the same graph and do not re-parse specs.
 - Given a story is blocked, When any consumer reports it, Then all consumers name the same blocker.
 
-### US-5 — See what is buildable now and the critical path  (priority: P2)
+### US-5 — See what is buildable now and the critical path
 
 As a team lead, I want to know which stories can start now and which chain of stories limits delivery,
 so that I can order work and spot the bottleneck.
@@ -119,9 +132,6 @@ so that I can order work and spot the bottleneck.
 - **Why this priority:** it turns the graph into a planning aid, but depends on the graph existing.
 - **Independent test:** on a sample graph, confirm the buildable set and the critical path match a
   hand-computed answer.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the graph, When buildable stories are requested, Then they are the not-done stories whose
@@ -133,7 +143,7 @@ so that I can order work and spot the bottleneck.
 - Given two chains of equal length, When the critical path is reported, Then the choice is stable
   between runs.
 
-### US-6 — Explore the graph in the interactive dashboard  (priority: P2)
+### US-6 — Explore the graph in the interactive dashboard
 
 As a team lead, I want a graph view in the interactive dashboard, so that I can see what blocks what
 and jump from a story to its feature.
@@ -141,9 +151,6 @@ and jump from a story to its feature.
 - **Why this priority:** it is the visual payoff, but the command already covers the data.
 - **Independent test:** open the interactive dashboard, switch to the graph view, select a story and
   jump to its feature.
-- **depends-on:** [US-3, US-5]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given `--interactive`, When the graph view is opened, Then it shows blockers, buildable stories and

@@ -1,9 +1,18 @@
 ---
+format: 2
 feature: 002-copilot-emitters
 title: GitHub Copilot emitters (VS Code + CLI)
 branch: main
 status: done
 created: 2026-07-07
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
 ---
 
 # Spec — GitHub Copilot emitters (VS Code + CLI)
@@ -12,32 +21,26 @@ created: 2026-07-07
 
 ## User scenarios & testing
 
-### US-1 — Emit Copilot VS Code prompt files  (priority: P1)
+### US-1 — Emit Copilot VS Code prompt files
 
 As a developer who uses GitHub Copilot in VS Code, I want the AmbyKit phases as Copilot prompt files,
 so that I can run `/amby.*` in Copilot Chat.
 
 - **Why this priority:** Copilot in VS Code is the most common assistant.
 - **Independent test:** run the emitter and inspect `.github/prompts/amby.specify.prompt.md`.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the neutral prompts, When the Copilot emitter runs, Then it writes `.github/prompts/amby.<id>.prompt.md`.
 - Given a body using `$ARGUMENTS`, When emitted for Copilot, Then it becomes `${input:args}`.
 - Given rules are managed, When emitted, Then `.github/copilot-instructions.md` points at AGENTS.md.
 
-### US-2 — Emit Copilot CLI skills  (priority: P1)
+### US-2 — Emit Copilot CLI skills
 
 As a developer who uses the GitHub Copilot CLI, I want the phases as skills (the CLI has no prompt
 files), so that the workflow is available there too.
 
 - **Why this priority:** completes Copilot coverage; first use of `commandSurface: skills`.
 - **Independent test:** run the CLI emitter and inspect `.github/skills/amby-specify/SKILL.md`.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given the neutral prompts, When the Copilot CLI emitter runs, Then it writes `.github/skills/amby-<id>/SKILL.md`.

@@ -1,9 +1,40 @@
 ---
+format: 2
 feature: 029-fleet-control-room          # NNN-slug
 title: Dashboard fleet control room
 branch: 029-fleet-control-room
 status: in-progress                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-4
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P2
+    status: done
+    depends-on: [US-4]
+  - id: US-6
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-7
+    priority: P1
+    status: done
+  - id: US-8
+    priority: P2
+    status: in-progress
 ---
 
 # Spec — Dashboard fleet control room
@@ -27,7 +58,7 @@ final layout.
 
 ## User scenarios & testing
 
-### US-1 — See every lane at a glance  (priority: P1)
+### US-1 — See every lane at a glance
 
 As a developer running several assistants, I want one view of every lane in a run, so that I know
 who is doing what without opening worktrees or logs.
@@ -35,9 +66,6 @@ who is doing what without opening worktrees or logs.
 - **Why this priority:** visibility is the base of the control room; the other stories add to it.
 - **Independent test:** with one run of three lanes, open the Fleet view and confirm each lane shows its
   assistant, state and last activity.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a run, When the Fleet view is opened, Then its lanes are listed under the run and each shows the
@@ -49,7 +77,7 @@ who is doing what without opening worktrees or logs.
 - Given lane data is missing or unreadable, When shown, Then the lane appears as unknown rather than
   failing the whole view.
 
-### US-2 — See the review-loop state  (priority: P1)
+### US-2 — See the review-loop state
 
 As a developer, I want to see whether a lane is working, in QA or in architect review, so that I can
 tell progress from rework.
@@ -57,9 +85,6 @@ tell progress from rework.
 - **Why this priority:** the review loop is the main source of delay and cost; it must be visible.
 - **Independent test:** drive a lane through QA and review and confirm the tab shows each stage and the
   current round.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a run in the review loop, When shown, Then it displays the run's stage (working, QA, architect
@@ -68,7 +93,7 @@ tell progress from rework.
   needing a decision.
 - Given a run with no review data, When shown, Then the stage is shown as working, not as an error.
 
-### US-3 — Spot stalled lanes  (priority: P1)
+### US-3 — Spot stalled lanes
 
 As a developer, I want stalled lanes highlighted, so that I notice a stuck assistant before it wastes
 an hour.
@@ -76,9 +101,6 @@ an hour.
 - **Why this priority:** a silent stall is the costliest failure in a fleet.
 - **Independent test:** leave a working lane with no report and no task change beyond the stall limit and
   confirm it is highlighted.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a lane in state working that exceeded the stall limit (spec 025) with no report and no
@@ -87,7 +109,7 @@ an hour.
 - Given a lane that is waiting or done, When quiet, Then it is not highlighted as stalled.
 - Given the highlight, When viewed in a terminal without color, Then it is still distinguishable by text.
 
-### US-4 — Pause, resume and stop from the dashboard  (priority: P1)
+### US-4 — Pause, resume and stop from the dashboard
 
 As a developer, I want to pause, resume or stop a lane or a whole run from the dashboard, so that I can
 steer without leaving the terminal or killing processes by hand.
@@ -95,9 +117,6 @@ steer without leaving the terminal or killing processes by hand.
 - **Why this priority:** control is the point of a control room; without it the tab is read-only.
 - **Independent test:** pause a lane, confirm it finishes its current task and pauses at its next
   report, then resume it and confirm it continues.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a selected lane, When the person chooses pause, Then a pause directive is written for that lane
@@ -115,7 +134,7 @@ steer without leaving the terminal or killing processes by hand.
   Then it shows it as obeyed. "Pause requested" means a pause directive exists and the lane's state is
   not yet paused.
 
-### US-5 — Approve gates  (priority: P2)
+### US-5 — Approve gates
 
 As a developer, I want to approve story checkpoints from the dashboard, so that a run waiting on me
 continues as soon as I decide.
@@ -123,9 +142,6 @@ continues as soon as I decide.
 - **Why this priority:** gates keep a person in the loop, but a run can also be approved elsewhere.
 - **Independent test:** let a lane reach a gate, confirm it is shown as awaiting approval, approve it
   and confirm the lane continues.
-- **depends-on:** [US-4]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a lane at an approval gate (spec 028), When shown, Then it is marked awaiting approval with the
@@ -137,7 +153,7 @@ continues as soon as I decide.
   not silently continued.
 - Given several gates are waiting, When the tab is shown, Then they are listed together so none is missed.
 
-### US-6 — Works in any terminal  (priority: P1)
+### US-6 — Works in any terminal
 
 As a developer on any terminal, I want the Fleet view to look right with or without special fonts, so
 that I am never blocked by my terminal.
@@ -146,9 +162,6 @@ that I am never blocked by my terminal.
   (Principle 7).
 - **Independent test:** open the tab in each icon mode and a narrow, plain-text terminal and confirm
   every state is readable.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given `--icons=nerd` or `AMBYKIT_ICONS=nerd`, When shown, Then Nerd Font glyphs are used.
@@ -161,7 +174,7 @@ that I am never blocked by my terminal.
   `AMBYKIT_ICONS`, then the config setting, then auto-detect. This spec owns the setting; a person
   edits it by hand in `.amby/config.json` and the dashboard never writes it.
 
-### US-7 — Keep one-shot and JSON output fast and stable  (priority: P1)
+### US-7 — Keep one-shot and JSON output fast and stable
 
 As a maintainer of scripts that read the dashboard, I want existing output to stay fast and unchanged in
 shape, so that adding the Fleet view breaks nothing.
@@ -169,9 +182,6 @@ shape, so that adding the Fleet view breaks nothing.
 - **Why this priority:** the 1-second budget and stable `--json` are existing promises (Principle 3).
 - **Independent test:** run one-shot and `--json` on a project with and without a run and confirm timing
   and that existing fields are unchanged.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given one-shot or `--json` output, When fleet data exists, Then fleet fields are added without
@@ -180,7 +190,7 @@ shape, so that adding the Fleet view breaks nothing.
 - Given the heavier fleet view, When not in `--interactive`, Then it is not loaded.
 - Given a project with no run, When the dashboard runs, Then output is unchanged from today.
 
-### US-8 — Settle the terminal foundation first  (priority: P2)
+### US-8 — Settle the terminal foundation first
 
 As a maintainer, I want the terminal foundation chosen by a short spike before the build starts, so
 that we do not commit to a dependency or a rewrite on a guess.
@@ -188,9 +198,6 @@ that we do not commit to a dependency or a rewrite on a guess.
 - **Why this priority:** it is a precondition decision, not user-visible, but it controls cost and risk.
 - **Independent test:** the spike produces a recorded decision with measured effort for the Fleet view
   on the chosen option.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** in-progress
 
 **Acceptance criteria**
 - Given the spike, When it ends, Then a decision is recorded (as a decision record, spec 022) with the

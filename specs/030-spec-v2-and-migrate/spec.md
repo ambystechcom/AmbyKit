@@ -1,9 +1,52 @@
 ---
+format: 2
 feature: 030-spec-v2-and-migrate          # NNN-slug
 title: Spec format v2 and migrate
 branch: 030-spec-v2-and-migrate
 status: in-progress                     # draft | ready | in-progress | blocked | done
 created: 2026-11-12
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-3
+    priority: P1
+    status: in-progress
+    depends-on: [US-1, US-2]
+  - id: US-4
+    priority: P1
+    status: done
+    depends-on: [US-3]
+  - id: US-5
+    priority: P1
+    status: done
+    depends-on: [US-3]
+  - id: US-6
+    priority: P1
+    status: done
+    depends-on: [US-1]
+  - id: US-7
+    priority: P2
+    status: done
+  - id: US-8
+    priority: P2
+    status: done
+  - id: US-9
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-10
+    priority: P1
+    status: done
+    depends-on: [US-2]
+  - id: US-11
+    priority: P1
+    status: in-progress
+    depends-on: [US-1, US-2, US-10]
 ---
 
 # Spec — Spec format v2 and migrate
@@ -32,7 +75,7 @@ spec content or new phases; and migrating plans, `tests.md`, decision records an
 
 ## User scenarios & testing
 
-### US-1 — Structured feature and story metadata  (priority: P1)
+### US-1 — Structured feature and story metadata
 
 As a tool author, I want feature and story metadata (IDs, priority, status and dependencies) in a
 structured block, so that tools read it without pattern-matching prose.
@@ -40,9 +83,6 @@ structured block, so that tools read it without pattern-matching prose.
 - **Why this priority:** this is the core change; everything else supports or migrates to it.
 - **Independent test:** read a v2 spec and confirm story IDs, priorities, statuses and dependencies come
   from the structured data, not from prose lines.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a v2 spec (its frontmatter says `format: 2`), When read by a tool, Then feature ID, story IDs,
@@ -60,7 +100,7 @@ structured block, so that tools read it without pattern-matching prose.
 - Given a spec that carries story metadata but no `format: 2` marker, When read, Then it is read as v2
   and a warning says to add the marker.
 
-### US-2 — Structured per-task ownership and verify  (priority: P1)
+### US-2 — Structured per-task ownership and verify
 
 As a lane planner, I want each task's file ownership and each phase's verify data in a structured block,
 so that conflict checks and verification do not parse trailing text.
@@ -69,9 +109,6 @@ so that conflict checks and verification do not parse trailing text.
   machine-read surface.
 - **Independent test:** read a v2 task list and confirm each task's files and each phase's verify data come
   from structured data.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a v2 task list, When read, Then each task's ID and files come from the phase's structured block,
@@ -89,7 +126,7 @@ so that conflict checks and verification do not parse trailing text.
   than `files` and `verify`), When read, Then it is ignored if it has neither key and reported with
   file and line if it mixes them.
 
-### US-3 — Migrate 1.x specs in place  (priority: P1)
+### US-3 — Migrate 1.x specs in place
 
 As a maintainer, I want one command to upgrade my 1.x specs to v2, so that I do not hand-edit every
 feature.
@@ -97,9 +134,6 @@ feature.
 - **Why this priority:** without it the breaking change is a manual chore for every user.
 - **Independent test:** run `ambykit migrate` on a copy of a 1.x project and confirm all specs read as
   v2 with the same meaning.
-- **depends-on:** [US-1, US-2]
-- **blocked-by:** []
-- **status:** in-progress
 
 **Acceptance criteria**
 - Given a 1.x feature, When `ambykit migrate` runs, Then its spec and tasks are rewritten in place to
@@ -115,15 +149,12 @@ feature.
   tool still reads the files, and the summary says this is transitional.
 - Given a clean git repository, When migrate finishes, Then every change is visible as an ordinary diff.
 
-### US-4 — Preview with dry run and a diff summary  (priority: P1)
+### US-4 — Preview with dry run and a diff summary
 
 As a maintainer, I want to preview a migration before it writes anything, so that I can trust it.
 
 - **Why this priority:** migration rewrites files; a preview is the safety net.
 - **Independent test:** run `--dry-run` and confirm no file changes and a summary of what would change.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given `--dry-run`, When migrate runs, Then no file is written and nothing is created, including temporary
@@ -136,7 +167,7 @@ As a maintainer, I want to preview a migration before it writes anything, so tha
 - Given a feature number argument, When migrate runs, Then only that feature is touched.
 - Given `--diff`, When migrate runs, Then the full unified diff of each file is shown.
 
-### US-5 — Run migrate safely and repeatedly  (priority: P1)
+### US-5 — Run migrate safely and repeatedly
 
 As a maintainer, I want migrate to be idempotent and non-destructive, so that I can run it again or
 stop halfway without damage.
@@ -144,9 +175,6 @@ stop halfway without damage.
 - **Why this priority:** a migration that can corrupt specs would block adoption.
 - **Independent test:** run migrate twice and interrupt a run; confirm the second run produces no
   further change and no file is half-written.
-- **depends-on:** [US-3]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a migrated project, When migrate runs again, Then no file changes.
@@ -159,7 +187,7 @@ stop halfway without damage.
 - Given a dirty working tree, When migrate runs, Then it warns before writing and names the files.
 - Given a feature in a lane worktree, When migrate runs, Then it does not touch other worktrees.
 
-### US-6 — Keep reading 1.x files until 2.1  (priority: P1)
+### US-6 — Keep reading 1.x files until 2.1
 
 As a team lead, I want 2.0 to keep reading 1.x specs with a clear deprecation warning, so that we can
 upgrade feature by feature instead of all at once.
@@ -167,9 +195,6 @@ upgrade feature by feature instead of all at once.
 - **Why this priority:** the roadmap promises an incremental upgrade; a hard cut would block teams.
 - **Independent test:** run `dashboard` and `analyze` on a project with both 1.x and v2 features and
   confirm both read correctly, with one warning for the 1.x ones.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a 1.x feature, When any command reads it in 2.0, Then it is read with the same results as in
@@ -186,7 +211,7 @@ upgrade feature by feature instead of all at once.
   confirmed by the release maintainer via the release checklist, with the result recorded in the
   changelog.
 
-### US-7 — Versioned configuration  (priority: P2)
+### US-7 — Versioned configuration
 
 As a maintainer, I want `.amby/config.json` to carry a schema version, so that later upgrades migrate it
 automatically.
@@ -195,9 +220,6 @@ automatically.
   needed to read specs.
 - **Independent test:** run a command on a 1.x config and confirm it is read as v1 without being modified,
   run `migrate` and confirm it is upgraded, and a v2 config is untouched.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a config without a schema version, When a command runs, Then it is read as v1 and is not modified.
@@ -209,16 +231,13 @@ automatically.
 - Given a config the tool cannot parse, When read, Then it reports the file and problem, never
   overwriting it.
 
-### US-8 — Node 22 minimum  (priority: P2)
+### US-8 — Node 22 minimum
 
 As a maintainer, I want the minimum Node version raised to 22 with a clear message on older versions, so
 that 2.0 can rely on current platform features.
 
 - **Why this priority:** a platform cleanup that matches the 2.0 break and allows modern dependencies.
 - **Independent test:** run on an older Node and confirm a clear error naming the required version.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given Node older than 22, When the CLI runs, Then it exits with a message naming the required version
@@ -226,7 +245,7 @@ that 2.0 can rely on current platform features.
 - Given Node 22 or newer, When the CLI runs, Then it behaves as normal.
 - Given the package metadata, the CI matrix and the docs, When read, Then they state the new minimum.
 
-### US-9 — Cross-feature dependencies in structured data  (priority: P2)
+### US-9 — Cross-feature dependencies in structured data
 
 As a fleet scheduler author, I want feature-to-feature dependencies in structured data, so that
 scheduling reads one reliable source.
@@ -234,9 +253,6 @@ scheduling reads one reliable source.
 - **Why this priority:** multi-feature fleets (spec 031) need it, but it builds on US-1.
 - **Independent test:** declare a feature-level dependency and confirm the graph builder returns the
   feature edge.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a feature declares it depends on another feature (an optional feature-level depends-on in the
@@ -248,7 +264,7 @@ scheduling reads one reliable source.
 - Given a 1.x feature, When read, Then it has no feature-level dependency and its derived edges are
   unchanged.
 
-### US-10 — Edit ownership and Verify results without hand-editing YAML  (priority: P1)
+### US-10 — Edit ownership and Verify results without hand-editing YAML
 
 As an implementer (person or assistant), I want a command that writes a task's files, a story's status and
 a phase's Verify result, so that I never hand-edit structured data and one typo cannot make a whole phase
@@ -258,9 +274,6 @@ unreadable.
   writer removes the need to edit the block by hand.
 - **Independent test:** set a task's files and a phase's Verify result with the command and confirm the
   file reads back with exactly those changes and nothing else changed.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a v2 task list, When the command sets a task's files, Then only that task's entry in its phase's
@@ -275,7 +288,7 @@ unreadable.
   result suffix) with the same effect, so one command works in both formats.
 - Given the MCP tick and status tools (spec 025), When used on a v2 feature, Then they behave as on 1.x.
 
-### US-11 — Assistants author and update v2 without breaking it  (priority: P1)
+### US-11 — Assistants author and update v2 without breaking it
 
 As a person using AmbyKit with an assistant, I want the phase prompts and templates to produce and update v2
 files correctly, so that new features start in v2 and the assistant never writes the old patterns.
@@ -284,9 +297,6 @@ files correctly, so that new features start in v2 and the assistant never writes
   the Verify line would corrupt a v2 file; this is the largest work item of the feature.
 - **Independent test:** run the phases for a new feature and confirm the produced `spec.md` and `tasks.md`
   are v2 and the implement phase updates status, ticks and Verify results through the right carriers.
-- **depends-on:** [US-1, US-2, US-10]
-- **blocked-by:** []
-- **status:** in-progress
 
 **Acceptance criteria**
 - Given a new feature, When `/amby.specify` and `/amby.tasks` run, Then `spec.md` and `tasks.md` are v2.

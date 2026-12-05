@@ -1,9 +1,29 @@
 ---
+format: 2
 feature: 013-multi-agent-roles
 title: Multi-agent roles — PM, Architect, QA perspectives in the workflow
 branch: 013-multi-agent-roles
 status: done
 created: 2026-08-25
+stories:
+  - id: US-1
+    priority: P1
+    status: done
+  - id: US-2
+    priority: P1
+    status: done
+  - id: US-3
+    priority: P2
+    status: done
+    depends-on: [US-1, US-2]
+  - id: US-4
+    priority: P2
+    status: done
+    depends-on: [US-1]
+  - id: US-5
+    priority: P3
+    status: done
+    depends-on: [US-2]
 ---
 
 # Spec — Multi-agent roles — PM, Architect, QA perspectives in the workflow
@@ -22,7 +42,7 @@ inflating tokens (Principle 3).
 
 ## User scenarios & testing
 
-### US-1 — Phases run with a default role  (priority: P1)
+### US-1 — Phases run with a default role
 
 As a developer, I want each workflow phase to adopt a named role (e.g. specify → PM, plan →
 Architect, converge → QA), so that artifacts reflect that discipline's concerns without me
@@ -32,9 +52,6 @@ prompting for them.
 - **Independent test:** Run `/amby.specify` in a project with default roles; the output shows the
   role in use, and the spec's stories/requirements reflect PM concerns listed in the role definition
   (e.g. user value, scope boundaries, success metrics).
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a project with role definitions, When a phase runs, Then it states which role it is acting
@@ -43,7 +60,7 @@ prompting for them.
 - Given the default mapping, When phases run, Then specify/clarify/revise act as PM, design as UX
   Designer, plan as Architect, tasks as Tech Lead, implement as Developer, analyze/converge as QA.
 
-### US-2 — Roles are defined once per project and editable  (priority: P1)
+### US-2 — Roles are defined once per project and editable
 
 As a project maintainer, I want the roles to live as neutral, editable definitions in the project
 (name, mission, focus checklist, hand-off expectations), so that I can tune them to my domain and
@@ -53,9 +70,6 @@ they reach every supported assistant from one source.
 - **Independent test:** Edit the QA role's checklist to add "accessibility"; after `ambykit sync`,
   every configured tool's emitted material reflects the edited checklist; `ambykit check` reports no
   drift.
-- **depends-on:** []
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given `ambykit init` (or `ambykit sync` on an existing project), When it runs, Then the default
@@ -65,7 +79,7 @@ they reach every supported assistant from one source.
 - Given a role definition over 150 words, When `ambykit sync` runs, Then it warns naming the role
   and the count, and still emits it.
 
-### US-3 — Cross-role review of an artifact  (priority: P2)
+### US-3 — Cross-role review of an artifact
 
 As a developer, I want to ask a *different* role to review an artifact (e.g. QA reviews the spec,
 Architect reviews the tasks) and get findings tied to stable IDs, so that blind spots are caught
@@ -75,9 +89,6 @@ before the next phase consumes the artifact.
 - **Independent test:** After `/amby.specify`, run a QA review of the spec; it returns a findings
   list keyed by `US-#`/`FR-###` (untestable requirement, missing negative case, …) and appends
   nothing to the artifact unless asked.
-- **depends-on:** [US-1, US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given an artifact and a reviewing role, When the review runs, Then it produces findings each
@@ -88,7 +99,7 @@ before the next phase consumes the artifact.
 - Given no review has been run, When any phase runs, Then it proceeds — reviews are advisory, like
   `analyze`, never a blocking gate.
 
-### US-4 — Override the role for one run  (priority: P2)
+### US-4 — Override the role for one run
 
 As a developer, I want to run any phase as a role of my choice for one invocation, so that I can
 get an alternative perspective without changing project defaults.
@@ -96,15 +107,12 @@ get an alternative perspective without changing project defaults.
 - **Why this priority:** Cheap flexibility once US-1 exists.
 - **Independent test:** Run the plan phase as QA; the output states "acting as QA" and the plan's
   risk section reflects QA concerns.
-- **depends-on:** [US-1]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a role override, When the phase runs, Then it uses that role instead of the default and says so.
 - Given an unknown role name, When the phase runs, Then it refuses and lists the defined roles.
 
-### US-5 — Roles surface natively where the assistant supports personas  (priority: P3)
+### US-5 — Roles surface natively where the assistant supports personas
 
 As a user of a tool that supports named sub-agents or personas, I want AmbyKit's roles emitted in
 that tool's native form, so that I can address a role directly outside the phases.
@@ -113,9 +121,6 @@ that tool's native form, so that I can address a role directly outside the phase
 - **Independent test:** For a tool with a documented persona/sub-agent format, `ambykit sync` emits
   one entry per role matching the compatibility matrix; tools without such a format emit nothing
   extra and lose no functionality.
-- **depends-on:** [US-2]
-- **blocked-by:** []
-- **status:** done
 
 **Acceptance criteria**
 - Given a target with a verified persona/sub-agent format, When `ambykit sync` runs, Then one native
