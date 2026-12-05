@@ -25,6 +25,7 @@ native format — Claude Code, OpenCode, GitHub Copilot (VS Code + CLI), Cursor 
 ## Read next
 
 - [Getting started](./getting-started.md) — install and run your first feature.
+- [Upgrade a 1.x project to 2.0](./migration.md#upgrade-a-1x-project-to-20) — `ambykit migrate`, safely.
 - [The workflow](./workflow.md) — the twelve phases in order.
 - Concepts: [Spec-Driven Development](./concepts/spec-driven-development.md) ·
   [The constitution](./concepts/constitution.md)

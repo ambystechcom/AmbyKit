@@ -32,6 +32,9 @@ ambykit init
 
 Node ≥ 22. No Python toolchain, no separate installer — it's an npm package.
 
+**Upgrading from 1.x?** AmbyKit 2.0 moves specs to format v2: run `ambykit migrate --dry-run`, then `ambykit migrate`.
+See [Upgrade a 1.x project to 2.0](./docs/migration.md#upgrade-a-1x-project-to-20).
+
 Already have a project? `init` is **non-destructive** — an existing `CLAUDE.md`/`AGENTS.md` is
 preserved (and backed up); AmbyKit only adds/updates its own `### AmbyKit usage` section. Re-run
 `ambykit sync` any time to keep it current, or `ambykit restore` to roll a file back.
@@ -95,13 +98,13 @@ community, use it. AmbyKit is the choice when the UI matters and you live in the
 | **Assistants supported** | **6 families / 10 targets** | **37 integrations** | self-contained |
 | Runtime | Node ≥ 22, `npx` | Python 3.11+, `uv`/`pipx` | proprietary IDE + CLI |
 | License | MIT | MIT | proprietary (Crew is Apache 2.0) |
-| Maturity | young, v1.1 | very large community | AWS-backed, paid tiers |
+| Maturity | young, v2.0 | very large community | AWS-backed, paid tiers |
 
 **Why not just Spec-Kit?** If breadth of assistant support is your constraint, use Spec-Kit — it
 covers far more tools. Pick AmbyKit if you want the design phase, per-feature worktrees, and an
 install that's one `npx` away instead of a Python toolchain.
 
-*Comparison current as of AmbyKit v1.1.0; competitors move fast — corrections welcome via
+*AmbyKit's column is current as of v2.0.0; the other columns were last checked at v1.1.0, and competitors move fast — corrections welcome via
 [issue](https://github.com/ambystechcom/AmbyKit/issues) or PR.*
 
 ## The workflow

@@ -8,7 +8,11 @@ sidebar:
 import { Steps } from "@astrojs/starlight/components";
 
 AmbyKit runs as a CLI (`ambykit`) and as slash commands inside your AI coding assistant. This gets
-you from zero to your first artifact — a project **constitution** — in a few minutes.
+you from zero to your first artifact — a project **constitution** — in a few minutes. You need Node.js 22 or newer.
+
+Upgrading a project from AmbyKit 1.x? AmbyKit 2.0 moves specs and task lists to format v2: run `ambykit migrate --dry-run`, then
+`ambykit migrate` (a second run changes nothing). The full path is in the
+[upgrade guide](https://github.com/ambystechcom/AmbyKit/blob/main/docs/migration.md#upgrade-a-1x-project-to-20).
 
 <Steps>
 

@@ -2,7 +2,7 @@
 
 ## Requirements
 
-- Node.js ≥ 20
+- Node.js ≥ 22
 - One or more supported AI coding assistants ([tool compatibility](./tool-compatibility.md))
 
 ## 1. Initialize
@@ -84,6 +84,12 @@ From the terminal, watch progress across the story/task graph:
 npx ambykit dashboard          # overview: progress, blockers, next tasks, burndown
 npx ambykit dashboard 001:US-3 # detail for one story (qualify id with the feature ref)
 ```
+
+## Upgrading a 1.x project
+
+AmbyKit 2.0 writes specs and task lists in format v2 and still reads 1.x files (until 2.1). Upgrade every tool that reads your
+specs, then run `ambykit migrate --dry-run` and `ambykit migrate`; a second run changes nothing. The full path, and what a 1.x
+AmbyKit loses on a v2 file, is in [Upgrade a 1.x project to 2.0](./migration.md#upgrade-a-1x-project-to-20).
 
 ## 6. Keep it current
 
