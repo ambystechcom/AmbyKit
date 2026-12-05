@@ -13,7 +13,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const read = (rel: string): string => readFileSync(join(ROOT, rel), "utf8").replaceAll("\r\n", "\n");
 const migration = read("docs/migration.md");
 const changelog = read("CHANGELOG.md");
-const unreleased = changelog.slice(changelog.indexOf("## [Unreleased]"), changelog.indexOf("## [1.6.0]"));
+const unreleased = changelog.slice(changelog.search(/^## \[(Unreleased|2\.0\.0)\]/m), changelog.indexOf("## [1.6.0]")); // [2.0.0] once released
 
 describe("the migration guide lists the moved targets (036:FR-009)", () => {
   it("036:FR-009: every moved id, its package and the exact install line appear, and the config example pins the package", () => {

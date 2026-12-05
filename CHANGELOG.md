@@ -12,10 +12,7 @@ Plugin authors: a line that starts with `[plugin-api]` changes the plugin API or
 Every release states whether plugins are affected, with such a line or with "Plugins: not affected."
 (see `docs/plugin-api.md`).
 
-## [Unreleased]
-
-> **2.0.0-rc.1 — 2026-12-05:** release candidate for 2.0.0, published under the npm `next` tag (`latest` stays 1.6.0). It
-> contains everything below. This block becomes `[2.0.0]` at the final release.
+## [2.0.0] — 2026-12-05
 
 Plugins: affected, see the `[plugin-api]` line below.
 

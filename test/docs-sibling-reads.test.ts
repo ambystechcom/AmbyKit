@@ -63,7 +63,7 @@ describe("sibling-read docs (feature 039)", () => {
 
   it("039:FR-009: the changelog names the sibling-read warning under Unreleased", () => {
     const changelog = read("CHANGELOG.md");
-    const unreleased = between(changelog, "## [Unreleased]", "\n## [");
+    const unreleased = between(changelog, changelog.includes("## [2.0.0]") ? "## [2.0.0]" : "## [Unreleased]", "\n## ["); // [2.0.0] once released
     expect(unreleased).toContain("sibling read");
     expect(unreleased).toContain("039");
   });
