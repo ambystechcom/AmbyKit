@@ -36,3 +36,15 @@ cycles the status filter, `esc` clears, `g` graph, `l` fleet, `c` quality, `?` h
   tests and behaviour). See the DEVIATION on T030.
 - A converge run is a tasks.md revision that adds task lines closing a requirement (`(closes FR-###` or `(closes SC-###`),
   which is what `/amby.converge` appends under `## Convergence`; the gap count is how many it added.
+
+## Dogfood: keys-only tour (T113, SC-001 and SC-007)
+
+- **Who and when:** the owner (Gustavo Barrientos), 2026-12-05, on this repository's own specs and history, with
+  `node dist/cli/index.js dashboard --interactive` from `main` at bb3d12a.
+- **Tour:** all four tabs with `1`-`4` and `]`/`[`, `?` on each tab, a search with `/`, the state filter with `s` kept across a tab
+  change, `esc` to clear, `q` to quit. Keys only, no mouse. **SC-001: met.**
+- **Found:** the page header was drawn only inside the overview (under the tab bar) and was missing on fleet, graph and quality,
+  against `ui.md` decision 4 (the tab bar sits directly under the header). Fixed on branch `032-header-every-tab`: the header is
+  above the tab bar on every tab and its crumb names the page (`AmbyKit · dashboard › fleet`); the owner checked it again.
+- **SC-007: met.** The redesign was designed with `/amby.design` (`ui.md` signed off 2026-11-19, T050) and built with AmbyKit
+  from this feature's spec, plan and tasks; this tour is its dogfood check.
