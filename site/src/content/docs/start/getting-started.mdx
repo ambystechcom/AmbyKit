@@ -7,54 +7,49 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
-AmbyKit runs as a CLI (`ambykit`) and as slash commands inside your AI coding assistant. This gets
-you from zero to your first artifact — a project **constitution** — in a few minutes. You need Node.js 22 or newer.
-
-Upgrading a project from AmbyKit 1.x? AmbyKit 2.0 moves specs and task lists to format v2: run `ambykit migrate --dry-run`, then
-`ambykit migrate` (a second run changes nothing). The full path is in the
-[upgrade guide](https://github.com/ambystechcom/AmbyKit/blob/main/docs/migration.md#upgrade-a-1x-project-to-20).
+AmbyKit runs as a CLI (`ambykit`) and as slash commands inside your AI coding assistant. Four steps take you from install to your
+first spec. You need Node.js 22 or newer.
 
 <Steps>
 
-1. **Install the CLI.**
+1. **Install the CLI.** Install it globally, or run it on demand with `npx`.
 
-   ```bash
+   ```bash title="Terminal window"
    npm install -g @ambystech/ambykit
    # or run without installing:
    npx @ambystech/ambykit init
    ```
 
-2. **Initialize your project.** Pick the assistants you use; AmbyKit emits their native command
-   files and a shared `AGENTS.md`.
+2. **Initialize your project.** Name the assistants you use. AmbyKit emits each one's command files plus a shared `AGENTS.md`.
 
-   ```bash
+   ```bash title="Terminal window"
    ambykit init --tools=claude,cursor
    ```
 
-   Already have a project? `init` is **non-destructive** — an existing `CLAUDE.md`/`AGENTS.md` is
-   preserved and backed up to `.amby/backups/`; AmbyKit adds/updates only its own `### AmbyKit usage`
-   section. Re-run `ambykit sync` to keep it current, `ambykit restore` to roll a file back, and add
-   `.amby/backups/` to your `.gitignore`.
+3. **Create the constitution.** Run it in your assistant. It writes `.amby/constitution.md`, your first artifact.
 
-3. **Create the constitution.** In your assistant, run the first phase — durable principles every
-   later phase honors.
-
-   ```bash
+   ```text frame="terminal" title="Your assistant"
    /amby.constitution
    ```
 
-   That writes `.amby/constitution.md` — your first artifact. 🎉
+4. **Start a feature.** Describe what you want to build.
 
-4. **Start a feature.** Turn an idea into a spec, then walk the workflow:
-
-   ```bash
+   ```text frame="terminal" title="Your assistant"
    /amby.specify Add a password reset flow
    ```
 
 </Steps>
 
-From here, follow the [workflow](/workflow/) — specify → clarify → revise → design → plan → tasks →
-analyze → implement — each phase producing a reviewable artifact before the next.
+:::tip[Existing projects]
+`init` is non-destructive. It backs up `CLAUDE.md` and `AGENTS.md` to `.amby/backups/` and only updates its own
+`### AmbyKit usage` section. Use `ambykit restore` to roll one back, and add `.amby/backups/` to `.gitignore`.
+:::
 
-Keep the CLI and your generated prompts current with `ambykit update`, and diagnose a setup with
-`ambykit check`.
+:::note[Upgrading from 1.x]
+AmbyKit 2.0 moves specs and task lists to format v2. Run `ambykit migrate --dry-run` to see what would change, then
+`ambykit migrate`; a second run changes nothing. The full path is in the
+[upgrade guide](https://github.com/ambystechcom/AmbyKit/blob/main/docs/migration.md#upgrade-a-1x-project-to-20).
+:::
+
+Keep the CLI and prompts current with `ambykit update`, and diagnose a setup with `ambykit check`. Next, read the
+[workflow overview](/workflow/).

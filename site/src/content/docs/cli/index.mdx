@@ -19,7 +19,7 @@ Output adapts to your terminal — color + glyphs when interactive, plain text w
 
 ## `ambykit init [dir]`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit init [dir] [--tools=claude,…] [--yes] [--dry-run]
 ```
 
@@ -34,7 +34,7 @@ first, a section you hand-edited is left untouched, and `--dry-run` previews the
 
 ## `ambykit add <tool…>`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit add <tool…> [--dry-run]
 ```
 
@@ -43,7 +43,7 @@ a TTY it opens a multi-select picker; non-interactively it errors with the avail
 
 ## `ambykit sync`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit sync [--check] [--include-user] [--dry-run]
 ```
 
@@ -54,7 +54,7 @@ non-destructively (preserve, back up, skip hand-edits), keeping your agent docs 
 
 ## `ambykit dashboard [story-id]`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit dashboard [story-id] [--interactive] [--json [--overview] [--metrics]] [--status=X] [--feature=X] [--icons=nerd|unicode|ascii]
 ```
 
@@ -124,12 +124,12 @@ icons off for one run, and `--icons=ascii` forces ASCII tags. The config value i
 `ascii` or `auto` (the default: Unicode where the terminal supports it); you edit it by hand and the
 dashboard never writes it. A terminal without Unicode is always ASCII. To set the variable permanently:
 
-```powershell
+```powershell title="Terminal window"
 # Windows (PowerShell); open a new terminal afterwards
 [Environment]::SetEnvironmentVariable("AMBYKIT_ICONS", "nerd", "User")
 ```
 
-```bash
+```bash title="Terminal window"
 # macOS / Linux: add to ~/.zshrc or ~/.bashrc
 export AMBYKIT_ICONS=nerd
 ```
@@ -140,7 +140,7 @@ with the variable or the flag.
 
 ## `ambykit analyze`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit analyze [--json]
 ```
 
@@ -148,7 +148,7 @@ Cross-check spec ↔ plan ↔ tasks for coverage, consistency, and dependency-gr
 
 ## `ambykit graph`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit graph [feature] [--json | --mermaid]
 ```
 
@@ -159,7 +159,7 @@ it and its direct neighbours. `--json` is a versioned machine shape; `--mermaid`
 
 ## `ambykit check`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit check
 ```
 
@@ -171,7 +171,7 @@ Claude Code, OpenCode, and Copilot.
 
 ## `ambykit restore [file]`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit restore [file]   # no file → list available backups
 ```
 
@@ -180,7 +180,7 @@ Recover an agent-doc file (`AGENTS.md`, `CLAUDE.md`, …) from the timestamped b
 
 ## `ambykit worktree`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit worktree <feature>          # create .worktrees/<feature> on branch <feature>
 ambykit worktree list               # feature, branch, clean/dirty/merged, path
 ambykit worktree remove <feature>   # delete the working copy; branch is kept (--force if dirty)
@@ -192,7 +192,7 @@ creation from `/amby.specify` at `ambykit init` or with `"worktrees": true` in `
 
 ## `ambykit lane`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit lane <feature> [--phase=N] [--lanes=N]   # one worktree per group of disjoint [P] tasks
 ambykit lane list [<feature>]                    # tasks, done/total, clean/dirty/merged, drift
 ambykit lane merge <feature> [<lane>]            # merge finished lanes into the feature branch
@@ -207,7 +207,7 @@ overlapping task paths in a phase where one of the tasks is `[P]`.
 
 ## `ambykit trace`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit trace [feature] [--json] [--gate]
 ```
 
@@ -219,7 +219,7 @@ requirement left untested on purpose is recorded as `uncovered: FR-### — reaso
 
 ## `ambykit migrate`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit migrate [feature] [--dry-run] [--diff] [--dual-write]
 ```
 
@@ -233,7 +233,7 @@ dependencies, ownership and Verify results on a v2 file without an error, so upg
 
 ## `ambykit edit`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit edit files <feature> <T###> <path…>
 ambykit edit verify <feature> <phase> --result=passed|failed|unverified [--why=<text>]
 ambykit edit status <feature> <US-#> <status>
@@ -245,7 +245,7 @@ would change, or on an unknown task, story or phase, an invalid status or result
 
 ## `ambykit activity`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit activity <feature> --agent=<tool-id> --phase=<phase> [--task=T###] [--lane=<lane>] [--state=<state>] [--run=<id>]
 ```
 
@@ -257,7 +257,7 @@ the fleet fields to the marker; without them the marker is unchanged.
 
 ## `ambykit mcp`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit mcp
 ```
 
@@ -269,7 +269,7 @@ works from files when the server is absent.
 
 ## `ambykit directive`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit directive <feature> <lane> pause|resume|stop [--run=<id>]
 ```
 
@@ -282,7 +282,7 @@ The helper `/amby.run` and its workers call, so every change to a run goes throu
 keeps no state of its own: runs, claims, notes and directives are the fleet state under `.amby/fleet/<run>/`,
 and stall detection is the same one the dashboard uses.
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit fleet start 019 [--new]          # create run 019-...N; refuses when one is unfinished unless --new
 ambykit fleet status 019 [--run=<id>] [--json] [--rebuild]
 ambykit fleet update 019 --worker-start=lane-1-1 --assistant=claude --tasks=T001,T002
@@ -309,7 +309,7 @@ Run a feature's prepared lanes headless, one assistant per lane. Stable from 2.0
 runner. Nothing launches without
 `--yes`, and only a verified runner is ever launched.
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit run 028                         # print the exact command per lane; launch nothing
 ambykit run 028 --yes                   # print, then launch and supervise
 ambykit run 028 --emit-script           # write launch.sh and launch.ps1; launch nothing
@@ -331,7 +331,7 @@ budgets. State is `.amby/fleet/<run>/`, shared with `/amby.run`. See the CLI ref
 
 ## `ambykit update`
 
-```text
+```text frame="terminal" title="Terminal window"
 ambykit update
 ```
 
