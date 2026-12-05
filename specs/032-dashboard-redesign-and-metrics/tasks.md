@@ -207,7 +207,7 @@ verify:
 
 - [x] [T110] [P] Docs: dashboard tabs, keys, filters, metrics and `--metrics`
 - [x] [T111] [P] Changelog entry under [Unreleased] (CHANGELOG.md) (updated when the tab frame landed: "in progress" removed, the tabs, shared filter, FLOW panel and grouped fleet tab described)
-- [ ] [T112] Integration batch after merging: re-record goldens (`UPDATE_GOLDEN=1 npx vitest run test/emitters-golden.test.ts`), `ambykit sync` twice, `npm run typecheck`, `npm test`
+- [x] [T112] Integration batch after merging: re-record goldens (`UPDATE_GOLDEN=1 npx vitest run test/emitters-golden.test.ts`), `ambykit sync` twice, `npm run typecheck`, `npm test`
 - [x] [T113] Dogfood: a keys-only tour of all four tabs with a search and a filter on this repo's own specs and history, record the result under 032 SC-001 and SC-007
 ```yaml
 files:

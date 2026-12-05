@@ -192,7 +192,7 @@ verify:
 - [x] [T090] Docs: fleets in the run guide and `docs/cli-reference.md`, the fleet directory layout, the C-1 and C-2 rules, and the experimental status carried from 028 ↪ DEVIATION: docs are in docs/cli-reference.md, the site CLI page and docs/architecture.md; check-docs-sync passes
 - [x] [T091] Changelog `[Unreleased]` entry with the `Plugins:` line, and the structure line in AGENTS.md if a verb is added ↪ DEVIATION: the [Unreleased] entry (its Plugins line already says not affected); AGENTS.md needs no change because no verb was added (fleets is a subcommand of fleet, and run already lists)
 - [x] [T092] `ambykit trace 031` shows every FR covered; fix any gap; `ambykit analyze` shows no cycles, dangling references or lane conflicts ↪ DEVIATION: trace 031 shows 22/22 covered and 39/39 designed cases matched; analyze shows no cycles, dangling references or lane conflicts
-- [ ] [T093] Integration, once after merging: golden re-record, `ambykit sync` twice, full tests
+- [x] [T093] Integration, once after merging: golden re-record, `ambykit sync` twice, full tests
 - [x] [T094] **Person task, the 2.0 gate (SC-001):** with a verified live runner, build two dependent features with one fleet and no manual start, order or merge; record the run id and result
 - [x] [T095] **Person task:** confirm which runners were verified for T094 and update 028's verified flags only on evidence
 ```yaml
