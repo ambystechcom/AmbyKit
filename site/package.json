@@ -15,17 +15,17 @@
     "icons": "node scripts/build-tool-icons.mjs"
   },
   "dependencies": {
-    "@astrojs/markdown-satteri": "^0.4.10",
-    "@astrojs/starlight": "^0.43.2",
+    "@astrojs/markdown-satteri": "^0.5.0",
+    "@astrojs/starlight": "^0.43.3",
     "@astrojs/starlight-tailwind": "^5.0.0",
-    "@fontsource-variable/inter": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.2",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.13",
-    "mermaid": "^12.4.0",
+    "astro": "^7.5.1",
+    "mermaid": "^12.4.1",
     "tailwindcss": "^4.3.2"
   },
   "devDependencies": {
-    "simple-icons-font": "16.39.0",
+    "simple-icons-font": "16.41.0",
     "subset-font": "^2.10.0"
   }
 }
