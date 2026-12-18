@@ -1,0 +1,189 @@
+---
+title: Upgrading from 1.x to 2.0
+description: Move a project from AmbyKit 1.x to 2.0, step by step.
+sidebar:
+  order: 2
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+This guide takes a project that uses AmbyKit 1.x to 2.0. It covers every change that can need action from you. It usually
+takes a few minutes, nothing is deleted, and every step can be checked before you commit.
+
+## What changes in 2.0
+
+| Change | Who needs to act | What to do |
+|---|---|---|
+| Node 22 or newer | Anyone on Node 20 or older, locally or in CI | Move to Node 22 |
+| Spec format v2 | Every project with specs written by 1.x | Run `ambykit migrate` |
+| Config `schemaVersion` | Every project with `.amby/config.json` | Nothing by hand: `migrate` adds it |
+| Antigravity is an official plugin | Projects that list `antigravity` or `antigravity-cli` | Install the plugin |
+| `ambykit run` is stable | Scripts and CI that call `ambykit run` or read `.amby/fleet/` | Rely only on the stability contract |
+| Plugin API 2.0.0 is stable | Authors of emitter plugins | Declare `"pluginApi": "^2"` |
+
+Your prose, headings, checkboxes, `[P]` and `[US#]` tags, requirement and task IDs, `plan.md`, `tests.md`, `ui.md` and your
+constitution are not touched.
+
+## Upgrade step by step
+
+<Steps>
+
+1. **Move to Node 22.** AmbyKit 2.0 needs Node.js 22 or newer, locally and in CI. On an older Node it exits with a message
+   naming the required version.
+
+   ```bash title="Terminal window"
+   node --version
+   ```
+
+2. **Upgrade AmbyKit everywhere first.** Upgrade every place that reads your specs (your machine, CI and your teammates)
+   before you commit migrated files.
+
+   ```bash title="Terminal window"
+   npm install -g @ambystech/ambykit@2
+   ambykit --version
+   ```
+
+   You can also run `ambykit update`: when your CLI is behind, it installs the latest version and asks you to run it again.
+
+3. **Antigravity users: install the plugin.** Skip this step if `.amby/config.json` does not list `antigravity` or
+   `antigravity-cli`. Both targets now come from an official plugin that writes the same files as 1.x.
+
+   ```bash title="Terminal window"
+   npm install --save-exact @ambystech/ambykit-emitter-antigravity
+   ```
+
+   Then list it in `.amby/config.json`, pinned to the exact version you installed. The target ids do not change:
+
+   ```json
+   {
+     "tools": ["claude", "antigravity", "antigravity-cli"],
+     "plugins": { "@ambystech/ambykit-emitter-antigravity": "1.0.1" }
+   }
+   ```
+
+4. **Preview the migration.** Commit or stash your work first. The preview writes nothing and lists each file it would
+   convert or skip, with the reason. Add `--diff` to see every change.
+
+   ```bash title="Terminal window"
+   ambykit migrate --dry-run
+   ```
+
+   Fix each skipped file as its reason says, then preview again.
+
+5. **Migrate.** Running it again changes nothing. It also adds `"schemaVersion": 2` to `.amby/config.json` and keeps every
+   other setting. Use `ambykit migrate 023` to migrate one feature at a time.
+
+   ```bash title="Terminal window"
+   ambykit migrate
+   ```
+
+6. **Check the result.** `check` lists any feature still on 1.x; `analyze` reads the migrated specs exactly as before.
+
+   ```bash title="Terminal window"
+   git diff
+   ambykit check
+   ambykit analyze
+   ```
+
+7. **Refresh your assistant's files and commit.** The 2.0 prompts write v2 for new features and record statuses, file
+   ownership and Verify results through `ambykit edit`.
+
+   ```bash title="Terminal window"
+   ambykit sync
+   ```
+
+   Commit the migrated specs, `.amby/config.json` and the regenerated files together.
+
+</Steps>
+
+:::caution[A 1.x AmbyKit loses data on a v2 file]
+A 1.x AmbyKit reads a v2 file without an error but loses story statuses, dependencies, file ownership and Verify results.
+Its `analyze` would then list every story as ready to build. Upgrade every reader before you commit migrated files.
+:::
+
+## What moves
+
+A story's priority, status, `depends-on` and `blocked-by` move to the spec's frontmatter. A task's files and a phase's Verify
+result move to one `yaml` block at the end of each phase in `tasks.md`. Both files get `format: 2`.
+
+```markdown
+<!-- before: spec.md -->
+### US-2 — Export the report  (priority: P2)
+- **depends-on:** [US-1]
+- **status:** in-progress
+
+<!-- after -->
+---
+format: 2
+stories:
+  - id: US-2
+    priority: P2
+    status: in-progress
+    depends-on: [US-1]
+---
+### US-2 — Export the report
+```
+
+`migrate` only converts a file it can prove is safe. It reads every conversion back before writing it, writes each file once,
+and leaves anything else untouched and listed with the fix.
+
+From now on, change the `files:` and `verify:` data and a story's status with the writer instead of by hand. The phase prompts
+already use it:
+
+```bash title="Terminal window"
+ambykit edit files <feature> T### <path...>
+ambykit edit verify <feature> <phase> --result=passed|failed|unverified
+ambykit edit status <feature> US-# <status>
+```
+
+## Not everyone can upgrade at once
+
+If a CI job or a teammate has to stay on 1.x for a while, migrate with dual-write. It keeps the 1.x lines and adds the v2
+data, so both versions read the files:
+
+```bash title="Terminal window"
+ambykit migrate --dual-write
+```
+
+Dual-write files are a bridge: they cost more tokens and every manual edit has to be made twice. Run `ambykit migrate`
+without the flag once everyone is on 2.x.
+
+:::note[1.x files are read until 2.1]
+2.0 reads 1.x and v2 files side by side. Each command that finds 1.x files prints one line with the count; silence it with
+`"legacyWarning": false` in `.amby/config.json` or `AMBYKIT_LEGACY_WARNING=0`. 2.1 stops reading 1.x files, so migrate before
+you move to 2.1.
+:::
+
+## Scripts that use `ambykit run`
+
+`ambykit run` and its fleets are stable from 2.0. If a script or CI job calls
+`run` or reads `.amby/fleet/`, rely only on the
+[stability contract](https://github.com/ambystechcom/AmbyKit/blob/main/docs/stability.md): flags, exit codes, printed lines,
+fleet state files and the directive protocol. New in 2.0: `ambykit run 030 031` (or `--all-ready`) runs several features as
+one fleet.
+
+## Plugin authors
+
+The plugin API is stable from 2.0 (`PLUGIN_API_VERSION` is `2.0.0`).
+
+- Declare `"ambykit": { "pluginApi": "^2" }` in your plugin's `package.json`. A `^1` plugin still loads, with a one-line note.
+- The old stability flag export is removed from the API. If your plugin read it, stop; nothing else changes.
+- `MCP_SERVER_NAME` and `MCP_COMMAND` are new. A plugin that uses `MCP_COMMAND` must declare `^2`.
+
+See [Write a plugin](/plugins/writing/).
+
+## If something goes wrong
+
+- **A file was skipped.** Fix it as the skip reason says and run `ambykit migrate` again. Converted files are reported as
+  `already v2`.
+- **A v2 file has an error.** `ambykit analyze` names the file and line and exits non-zero. Fix it, or restore the file from
+  git and use `ambykit edit`.
+- **You need to go back to 1.x.** Restore the spec and task files from before the migration commit, then install 1.x. Both
+  1.6 and 2.0 read those files.
+
+  ```bash title="Terminal window"
+  git checkout <migration-commit>^ -- specs/
+  ```
+
+The full reference, including every skip reason and its fix, is
+[Migrating to the v2 spec format](https://github.com/ambystechcom/AmbyKit/blob/main/docs/migration.md).
