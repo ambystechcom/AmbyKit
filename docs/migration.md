@@ -2,7 +2,8 @@
 
 AmbyKit 2.0 stores a spec's machine-read data in structured form instead of scattered bullets and trailing
 parentheses. `ambykit migrate` converts your existing `spec.md` and `tasks.md` files for you, without rewriting any
-prose. This page says what changes, how to run it safely, and what to do when it skips a file.
+prose. This page says what changes, how to run it safely, and what to do when it skips a file. For a step-by-step
+upgrade of a whole project, see [Upgrading from 1.x to 2.0](./upgrading-to-2.md).
 
 ## Upgrade a 1.x project to 2.0
 
