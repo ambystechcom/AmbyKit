@@ -166,9 +166,14 @@ export async function loadPlugins(
 ): Promise<PluginLoadResult> {
   const result: PluginLoadResult = { loaded: [], failures: [] };
   for (const [name, pin] of Object.entries(listed ?? {})) {
-    const one = await loadOne(root, name, pin, deps);
-    if (typeof one === "string") result.failures.push({ name, reason: one });
-    else result.loaded.push(one);
+    try {
+      const one = await loadOne(root, name, pin, deps);
+      if (typeof one === "string") result.failures.push({ name, reason: one });
+      else result.loaded.push(one);
+    } catch (err) {
+      // Shape validation itself may trigger accessors on the plugin's exported object.
+      result.failures.push({ name, reason: `failed to load: ${message(err)}` });
+    }
   }
   return result;
 }
