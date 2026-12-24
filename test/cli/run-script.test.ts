@@ -16,7 +16,9 @@ describe("emitted launch scripts (feature 028)", () => {
     const text = shellScript(F, plan(), 2);
     expect(text.startsWith("#!/bin/sh")).toBe(true);
     expect(text.match(/&\s*$/gm)).toHaveLength(3);
-    expect(text.match(/^wait$/gm)).toHaveLength(2);
+    expect(text.match(/^for pid in \$pids; do$/gm)).toHaveLength(2);
+    expect(text.match(/wait "\$pid" \|\| status=\$\?/g)).toHaveLength(2);
+    expect(text.match(/pids="\$pids \$!"/g)).toHaveLength(3);
     expect(text).toContain("cd '/w/1'");
     expect(text).toContain("< '/p/lane-1-1.md'");
     expect(text).toContain("nothing has been launched");

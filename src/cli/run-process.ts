@@ -24,6 +24,8 @@ export interface ExitInfo {
   signal: string | null;
   /** The captured stdout, when the spawn asked for it. */
   stdout?: string;
+  /** Direct termination left a pipe open in another process. Do not relaunch into that checkout. */
+  incompleteShutdown?: boolean;
 }
 
 /** A result object is small; the cap only stops a runaway process from growing memory without bound. */
@@ -89,6 +91,7 @@ export interface NodePortOptions {
 class NodeHandle implements ProcessHandle {
   private done = false;
   private killing = false;
+  private childExited = false;
   readonly exited: Promise<ExitInfo>;
   constructor(
     private readonly child: ChildProcess,
@@ -104,15 +107,27 @@ class NodeHandle implements ProcessHandle {
       });
     }
     this.exited = new Promise((resolve) => {
-      child.once("error", () => {
+      let drain: NodeJS.Timeout | undefined;
+      const finish = (code: number | null, signal: NodeJS.Signals | null, incomplete = false): void => {
+        if (this.done) return;
+        clearTimeout(drain);
         this.done = true;
-        resolve({ code: 127, signal: null });
+        resolve({ code, signal, ...(capture ? { stdout: out } : {}), ...(incomplete ? { incompleteShutdown: true } : {}) });
+      };
+      child.on("error", () => {
+        // Failure to signal a live child is not confirmation that it went away.
+        if (child.pid === undefined) finish(127, null);
       });
-      // `close` comes after stdout has ended, so a captured result is complete; without capture `exit` is enough.
-      child.once(capture ? "close" : "exit", (code: number | null, signal: NodeJS.Signals | null) => {
-        this.done = true;
-        resolve({ code, signal, ...(capture ? { stdout: out } : {}) });
+      child.once("exit", (code, signal) => {
+        this.childExited = true;
+        if (!capture) return finish(code, signal);
+        // A descendant of a shim may keep the pipe open even after the recorded process exits.
+        drain = setTimeout(() => {
+          finish(code, signal, true);
+          child.stdout?.destroy();
+        }, this.opts.killGraceMs);
       });
+      if (capture) child.once("close", (code, signal) => finish(code, signal));
     });
   }
   get pid(): number | undefined {
@@ -122,7 +137,7 @@ class NodeHandle implements ProcessHandle {
     return !this.done;
   }
   kill(signal: "SIGTERM" | "SIGKILL" = "SIGTERM"): void {
-    if (this.done || this.child.pid === undefined) return;
+    if (this.done || this.childExited || this.child.pid === undefined) return;
     if (this.opts.platform === "win32") {
       // Windows has no signals: terminate the whole tree, as a shim spawns a child. The helper can fail (it exits
       // nonzero, or cannot start); then, or if the process is still running after the grace period, end the process
@@ -130,7 +145,7 @@ class NodeHandle implements ProcessHandle {
       if (this.killing) return;
       this.killing = true;
       const direct = (): void => {
-        if (this.done) return;
+        if (this.done || this.childExited) return;
         try {
           this.child.kill();
         } catch {
