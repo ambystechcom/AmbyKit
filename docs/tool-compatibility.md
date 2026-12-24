@@ -33,13 +33,13 @@ Several targets share one emitter's output (why `BaseEmitter` + thin subclasses 
 
 | Concern | Claude Code | OpenCode | Copilot (VS Code) | Copilot CLI | Cursor | Cursor CLI | Antigravity | Codex CLI |
 |---|---|---|---|---|---|---|---|---|
-| Rules file | `CLAUDE.md` (+`@AGENTS.md` bridge) | `AGENTS.md` | `.github/copilot-instructions.md` + `AGENTS.md` | same as Copilot VS Code | `.cursor/rules/*.mdc` + `AGENTS.md` | Cursor config + `AGENTS.md` | `AGENTS.md` (+`GEMINI.md`) + `.agents/rules/*.md` | `AGENTS.md` |
-| Commands/prompts | `.claude/commands/amby/*.md` | `.opencode/commands/*.md` | `.github/prompts/*.prompt.md` | **none** → skills | `.cursor/commands/*.md` | none | `.agents/skills/<name>/SKILL.md` (shared with Codex) | `.agents/skills/*/SKILL.md` |
-| Command frontmatter | `description`, `argument-hint`, `allowed-tools`, `model` | `description`, `agent`, `model`, `subtask` | `description`, `name`, `agent`, `model`, `tools` | (skills) `name`, `description`, `allowed-tools` | plain body | — | `name`, `description` | `name`, `description` |
+| Rules file | `CLAUDE.md` (+`@AGENTS.md` bridge) | `AGENTS.md` | `.github/copilot-instructions.md` + `AGENTS.md` | same as Copilot VS Code | `.cursor/rules/*.mdc` + `AGENTS.md` | Cursor config + `AGENTS.md` | `AGENTS.md` | `AGENTS.md` |
+| Commands/prompts | `.claude/commands/amby.*.md` | `.opencode/commands/*.md` | `.github/prompts/*.prompt.md` | **none** → skills | `.cursor/commands/*.md` | none | `.agents/skills/<name>/SKILL.md` (shared with Codex) | `.agents/skills/*/SKILL.md` |
+| Command frontmatter | `description`, `argument-hint`, `allowed-tools`, `model` | `description`, `agent`, `model`, `subtask` | `description`, `name`, `agent`, `model`, `tools` | (skills) `name`, `description` | plain body | — | `name`, `description` | `name`, `description` |
 | Scoped instructions | `.claude/rules/*.md` (`paths:`) | `instructions[]` in `opencode.json` | `.github/instructions/*.instructions.md` (`applyTo`) | same (`applyTo`, `excludeAgent`) | `.mdc` `globs`/`alwaysApply` | via `.mdc` | `.agents/rules/*.md` | nested `AGENTS.md`/`AGENTS.override.md` per directory (no glob key) |
-| Args placeholder | `$ARGUMENTS`, `$N`, `$name` | `$ARGUMENTS`, `$1` | `${input:x}` | — | prompt text | — | none — reworded as prose (as Codex) | none — trailing free text only (AmbyKit reworks `$ARGUMENTS` into prose) |
+| Args placeholder | `$ARGUMENTS`, `$N`, `$name` | `$ARGUMENTS`, `$1` | `${input:x}` | trailing request in prose | trailing request in prose | — | none — reworded as prose (as Codex) | none — trailing free text only (AmbyKit reworks `$ARGUMENTS` into prose) |
 | Agents | `.claude/agents/*.md` | `.opencode/agents/*.md` | `.github/agents/*.agent.md` | `.github/agents/*.agent.md` | UI modes (no file) | — | none (SDK only) | none (skills only) |
-| Agent frontmatter | `name`*, `description`*, `tools`, `model` (body = system prompt) | `description`* (+`mode`, `permission`; filename = id) | `description`*, `name`, `tools` | same as Copilot VS Code | — | — | — | — |
+| Agent frontmatter | `name`*, `description`*, `tools`, `model` (body = system prompt) | `description`* (+`mode`, `permissions`, filename = id) | `description`*, `name`, `tools` | same as Copilot VS Code | — | — | — | — |
 | Subagents for `/amby.run` (019) | **confirmed**: the emitted `amby-*` agents are spawnable in a live Claude Code session (checked 2026-11-16); `amby-worker` is emitted at `.claude/agents/amby-worker.md` with `tools` incl. Write/Edit/Bash and `model` from `fleet.workerModel` | unconfirmed: format documented, `amby-worker` emitted at `.opencode/agents/` (no `model`), not run live | unconfirmed: `amby-worker` emitted at `.github/agents/amby-worker.agent.md`, not run live | unconfirmed (shares the Copilot file) | none (UI modes only) | none | none (SDK only) | none (skills only) |
 | MCP file | `.mcp.json` | `opencode.json` — **not written** (two incompatible schemas; see `specs/025-mcp-server/research.md`) | `.vscode/mcp.json` | `~/.copilot/mcp-config.json` (user) | `.cursor/mcp.json` | reads `.cursor/mcp.json` | **not written** for the IDE (the CLI uses `.agents/mcp_config.json`, project) | `.codex/config.toml` (TOML) — **out of scope**, AmbyKit does not write it |
 | MCP top-level key | `mcpServers` | `mcp` or `mcp.servers` (by version) | `servers` | `mcpServers` | `mcpServers` | `mcpServers` (shared file) | `mcpServers` | `mcp_servers.<id>` (not written) |
@@ -87,8 +87,13 @@ confirmed on a live install counts as supported (Principle 4), every other targe
 `$SUBAGENTS` = `no`, so the lead does the worker, QA and review steps itself in sequence from the same state
 files. Claude Code is confirmed (the `amby-*` agents from feature 013 are spawnable in a live session, and the
 worker uses the same documented frontmatter plus write tools); the first live run of `amby-worker` from
-`/amby.run` is the 019 dogfood gate. Only Claude documents a `model` key for agent files, so
-`fleet.workerModel` is applied there and ignored elsewhere.
+`/amby.run` is the 019 dogfood gate. AmbyKit applies `fleet.workerModel` only to Claude.
+Each worker claims files with `--worker=<lane>` and passes `--run=<run>` to every run-specific
+fleet and activity command. The lead runs authorized checks, passes evidence to QA and records results.
+The generated [Copilot reviewers](https://docs.github.com/en/copilot/reference/custom-agents-configuration)
+use `read` and `search`. [OpenCode reviewers](https://opencode.ai/docs/agents/) use ordered
+[permissions](https://opencode.ai/docs/permissions/) to allow only `read`, `glob` and `grep`.
+The worker retains its own tool set.
 
 ### Status notes (checked 2026-11-04)
 
@@ -125,12 +130,21 @@ worker uses the same documented frontmatter plus write tools); the first live ru
 
 ## Gotchas the emitters encode
 
-- **Claude Code does not read `AGENTS.md`.** Emit a `CLAUDE.md` whose first line is `@AGENTS.md` (or a
-  symlink) so there's a single shared rules source. This bridge line is preserved (re-added if missing)
-  when merging into an existing `CLAUDE.md`.
-- **Rules files are merged, not overwritten.** Every rules file wraps AmbyKit's content in a
-  `### AmbyKit usage` section so it can be spliced into a file the user already authored; only that
-  section is AmbyKit's. (Command/prompt/skill/workflow files remain fully generated and overwritten.)
+- **Metadata uses YAML only.** Neutral prompts, roles and workflow documentation use frontmatter
+  between two lines containing exactly `---`. Language selectors such as `---js`, `---javascript` and
+  `---coffee` are refused. The host's generated command format can still be TOML.
+- **Role names appear in commands.** Keep `name` in `.amby/roles/*.md` on one line. AmbyKit rejects
+  the reserved tokens `@{`, `!{` and `{{args}}` in that value.
+- **Claude Code does not read `AGENTS.md`.** AmbyKit puts `@AGENTS.md` on the first line of
+  a regular `CLAUDE.md` and restores it when merging. If `CLAUDE.md` is already a direct symlink
+  to the project's `AGENTS.md`, sync leaves the link alone and updates `AGENTS.md` once. This avoids
+  making the shared rules file import itself. A different link target or a hard link is refused.
+- **Rules files.** The managed section runs from `### AmbyKit usage` through the fingerprint footer
+  (`<!-- ambykit:fingerprint … -->`). Put your notes after the footer. Sync preserves that text even
+  without a heading and ignores marker examples in fenced code. It skips a hand-edited section and
+  reports ambiguous boundaries or a malformed fingerprint. Commands and workflows are fully generated.
+- **MCP JSON.** When updating its server entry, AmbyKit preserves the original spelling of unrelated
+  numbers, including integers such as `9007199254740993`, `-0` and decimals with trailing zeros.
 - **MCP top-level key differs**: `servers` (Copilot VS Code) vs `mcpServers` (Claude `.mcp.json`, Cursor,
   Copilot CLI, Antigravity) vs `mcp` / `mcp.servers` (OpenCode, version-dependent, not written). Copilot CLI's
   entry needs `type: "local"` and `tools`; the others use `type: "stdio"` (Antigravity has none).
@@ -140,13 +154,16 @@ worker uses the same documented frontmatter plus write tools); the first live ru
   check. Antigravity CLI has a project file, `.agents/mcp_config.json`. Verified shapes and sources are in
   `specs/025-mcp-server/research.md`.
 - **Scoped-instruction key differs**: Copilot `applyTo` vs Cursor `globs` (+ `alwaysApply`).
+- **Skill ownership.** AmbyKit protects existing skills on every skill surface, including Copilot CLI.
+  Move a personal skill aside if you want AmbyKit to generate a skill under the same name.
 - **Command surface differs**: Copilot CLI has no `.prompt.md`; phases map to `SKILL.md`. Antigravity
   now uses skills (`.agents/skills/<name>/SKILL.md`); workflows (`.agents/workflows/*.md`, with a
   `// turbo` line) are retired and only Windsurf still emits `workflows`. Cursor CLI is rules-only.
 - **OpenCode** uses plural dirs (`agents/`, `commands/`) and `provider/model-id` model strings.
 - **Antigravity** dir is `.agents/` (plural); `.agent/` is legacy read-compat.
 - **Codex** shares `.agents/skills/` with Antigravity — the files are identical apart from the
-  self-report id and are written once (see the shared-file note above). Codex's skills
+  self-report ID and are written once. When only `--agent=<id>` differs, Codex takes priority,
+  followed by the Antigravity IDE and then its CLI. Codex's skills
   frontmatter has no argument-placeholder key, so AmbyKit rewrites the neutral `$ARGUMENTS` token into
   prose rather than leaving a literal, un-substituted placeholder in the emitted `SKILL.md`. Codex's
   deprecated, user-level custom-prompts mechanism (`~/.codex/prompts/`, which does support
@@ -184,8 +201,9 @@ target ids above (`src/core/agents.ts`; a test keeps it in step with `TARGETS`):
   prompts run `ambykit activity <feature> --agent=$AGENT --phase=<phase>`. `BaseEmitter` replaces
   `$AGENT` with the emitter's `toolId`, so aliases report their emitter's id (`claude-vscode` →
   `claude`). The marker lands in `<checkout>/.amby/activity/` with a self-ignoring `.gitignore`.
-  Claude Code restricts command tools through `allowed-tools`, so phases without `bash` get only
-  `Bash(ambykit activity:*)` (Claude's documented prefix rule). No other tool emits a tool allowlist.
+  Claude command files scope shell grants to the AmbyKit verbs named in each phase, for example
+  `Bash(ambykit activity:*)`. Repository-defined Verify commands need trusted policy or explicit
+  approval. A person confirms manual checks.
 - **Process detection (fallback, CLI agents only; `--interactive` only).** Executables checked
   2026-10-26 (spec C-2):
 
@@ -299,8 +317,8 @@ describes one target:
 | `frontmatterKeys` | The exact, ordered keys the host documents: YAML `key:` lines, or TOML `key =` lines for `.toml` files. |
 | `sourceUrl` | Where the row was verified. Principle 4: no row, no emit; a row without a source is a guess. |
 
-`checkEmitterContract(target, row)` emits every phase and lists each difference: a wrong `commandSurface`
-or `commandDir`, a missing or unexpected file, frontmatter keys that differ (grouped when many files
-share the difference), a path outside the project, or `emit()` throwing. **A missing row fails.** An
-official plugin ships its row as `matrix-rows.json` in its own repository; this document keeps only the
-human-readable summary.
+`checkEmitterContract(target, row)` compares project-scoped command files against the row.
+A user-scoped file cannot fill a missing project path. The check reports a wrong `commandSurface`
+or `commandDir`, missing or unexpected project files, unclosed YAML frontmatter, different keys or
+key order, invalid scopes, unsafe relative paths in either scope, and errors from `emit()`.
+**A missing row fails.** An official plugin ships its row as `matrix-rows.json` in its own repository.

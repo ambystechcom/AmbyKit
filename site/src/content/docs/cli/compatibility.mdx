@@ -121,13 +121,36 @@ for sources.
 
 | Concern | Claude Code | OpenCode | Copilot (VS Code) | Copilot CLI | Cursor | Cursor CLI | Antigravity | Codex CLI |
 |---|---|---|---|---|---|---|---|---|
-| Rules file | `CLAUDE.md` (+`@AGENTS.md` bridge) | `AGENTS.md` | `.github/copilot-instructions.md` + `AGENTS.md` | same as Copilot | `.cursor/rules/*.mdc` + `AGENTS.md` | Cursor config + `AGENTS.md` | `AGENTS.md` + `.agents/rules/*.md` | `AGENTS.md` |
-| Commands | `.claude/commands/amby/*.md` | `.opencode/commands/*.md` | `.github/prompts/*.prompt.md` | **skills** | `.cursor/commands/*.md` | none | **skills** — `.agents/skills/*/SKILL.md` (shared with Codex) | **skills** — `.agents/skills/*/SKILL.md` |
-| MCP file | `.mcp.json` | `opencode.json` → `mcp` | `.vscode/mcp.json` (`servers`) | `~/.copilot/mcp-config.json` (`mcpServers`, user) | `.cursor/mcp.json` (`mcpServers`) | reads `.cursor/mcp.json` | `mcp_config.json` (`mcpServers`, user) | `.codex/config.toml` — not written (out of scope) |
+| Rules file | `CLAUDE.md` (+`@AGENTS.md` bridge) | `AGENTS.md` | `.github/copilot-instructions.md` + `AGENTS.md` | same as Copilot | `.cursor/rules/*.mdc` + `AGENTS.md` | Cursor config + `AGENTS.md` | `AGENTS.md` | `AGENTS.md` |
+| Commands | `.claude/commands/amby.*.md` | `.opencode/commands/*.md` | `.github/prompts/*.prompt.md` | **skills** | `.cursor/commands/*.md` | none | **skills** — `.agents/skills/*/SKILL.md` (shared with Codex) | **skills** — `.agents/skills/*/SKILL.md` |
+| MCP file | `.mcp.json` | `opencode.json` **not written** | `.vscode/mcp.json` (`servers`) | `~/.copilot/mcp-config.json` (`mcpServers`, user) | `.cursor/mcp.json` (`mcpServers`) | reads `.cursor/mcp.json` | IDE **not written**. CLI uses `.agents/mcp_config.json` (`mcpServers`, project) | `.codex/config.toml` — not written (out of scope) |
 
 :::note
-Claude Code does not read `AGENTS.md` natively — AmbyKit emits a `CLAUDE.md` whose first line is
-`@AGENTS.md` so there is a single shared rules source. User-level MCP files (Copilot CLI, Antigravity)
-are written only with explicit consent. Codex's skills have no argument-placeholder convention, so
-AmbyKit rewrites `$ARGUMENTS` into instruction prose instead of leaving a literal token.
+Claude Code reads `@AGENTS.md` on the first line of a regular `CLAUDE.md`. If `CLAUDE.md` is
+already a direct symlink to the project's `AGENTS.md`, sync preserves the link and updates the
+shared file once, without adding a self-import. A different link target or a hard link is refused.
+
+Only Copilot CLI needs `sync --include-user` for
+its user-level MCP file. For Copilot CLI skills, Codex skills and Cursor commands, AmbyKit describes
+the arguments in plain language.
 :::
+
+## What sync preserves
+
+- In a rules file, put your notes after the fingerprint footer (`<!-- ambykit:fingerprint … -->`)
+  below `### AmbyKit usage`. Sync keeps the text that follows, even without another heading.
+  It ignores markers in fenced examples, skips a hand-edited section and reports ambiguous or
+  malformed markers.
+- When updating its MCP server entry, sync preserves unrelated JSON numbers as written.
+  For example, `9007199254740993`, `1.2300` and `-0` keep their original digits and sign.
+- If shared skills differ only in `--agent=<id>`, Codex takes priority, then the Antigravity IDE,
+  then its CLI.
+
+## Prompt and role metadata
+
+Use YAML only between two lines containing exactly `---` in neutral prompts, roles and workflow
+documentation. Language selectors such as `---js`, `---javascript` and `---coffee` are refused.
+This applies to the source even when the host uses TOML commands.
+
+Keep each role name (`name` in `.amby/roles/*.md`) on one line. It appears in generated commands,
+so AmbyKit rejects the reserved tokens `@{`, `!{` and `{{args}}` there.
