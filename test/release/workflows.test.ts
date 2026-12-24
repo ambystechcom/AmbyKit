@@ -34,7 +34,8 @@ describe("CI (034, US-4)", () => {
     // Nothing that builds, tests or publishes runs after Node 20 is set up: only the one check step.
     expect(after20).not.toMatch(/npm (ci|test|run|publish)/);
     expect(after20.match(/- name:/g)).toHaveLength(1);
-    expect(after20).toContain('grep -q "Node.js 22 or newer"');
+    expect(after20).toContain('grep -Fq "Node.js 22 or newer"');
+    expect(after20).toMatch(/code=\$\?\s+set -e/);
     expect(after20).toContain('test "$code" -ne 0');
   });
 });
@@ -92,7 +93,8 @@ describe("jobs chosen by what changed", () => {
   it("a site change builds the site; a docs change runs the docs-sync check; a plugin change runs that plugin's tests", () => {
     expect(job("site")).toContain("npm run build");
     expect(job("docs")).toContain("node scripts/check-docs-sync.mjs");
-    expect(job("plugins")).toContain("npx vitest run plugins/${{ matrix.plugin }}/");
+    expect(job("plugins")).toContain("PLUGIN_DIR: plugins/${{ matrix.plugin }}");
+    expect(job("plugins")).toContain('npx vitest run "$PLUGIN_DIR/"');
   });
 
   it("ci-ok fails when any job that ran failed or was cancelled", () => {

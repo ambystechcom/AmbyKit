@@ -64,7 +64,7 @@ npm, Run workflow**, with the plugin name). Two jobs:
      `workspaces`, and `repository` points at this repository and the plugin's directory.
   3. `npm run build:plugins`, then the plugin's tests (`npx vitest run plugins/<name>/`, so a plugin needs at least one test).
   4. `npm pack --dry-run`, so the file list is in the log.
-  5. If that exact version is already on npm, it stops here (a manual run of a published version changes nothing).
+  5. If that exact version is already on npm, skip publishing and check for a missing release.
   6. `npm publish --access public` from `plugins/<name>/`, using Trusted Publishing (OIDC). Provenance is automatic.
   7. The `plugin/<name>/v<x.y.z>` tag and GitHub Release (skipped if the Release exists).
 
@@ -101,5 +101,7 @@ So for each new plugin, once:
   merge the fix and the next push publishes the version.
 - **A publish failed after the merge.** Fix the cause (for example the trusted publisher on npm), then re-run the failed job, or run
   the workflow by hand with the plugin name.
-- **The publish worked but the tag or Release is missing.** Run the workflow by hand with the plugin name: it skips the publish
-  and creates them if they are missing.
+- **The publish worked but the Release is missing.** Dispatch the workflow for that plugin and version.
+  It skips publishing, checks npm's `gitHead` against the checked-out history and creates the Release
+  at the original commit. A missing or unverifiable commit or a conflicting tag stops recovery.
+  Check the package provenance and tag history before proceeding. An existing Release is left alone.

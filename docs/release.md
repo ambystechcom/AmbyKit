@@ -8,6 +8,13 @@
 An assistant may prepare a branch, run the checks and fill evidence. **Only the release maintainer** (an npm owner of
 `@ambystech/ambykit` with GitHub release rights) logs in to npm, creates releases and tags, publishes and changes dist-tags.
 
+## Package contents
+
+Build from a clean checkout. The package includes the runtime assets and the public documentation listed
+in `package.json`. Keep local audit reports and evidence outside that list. The `prepack` check refuses
+unexpected files in `dist/`, including compiled modules whose source has been removed. It leaves files
+untouched. If it fails, inspect the named paths and rebuild in a fresh checkout before packaging.
+
 ## Release checklist
 
 Follow it in order. Stop at the first step that fails; nothing is waived.

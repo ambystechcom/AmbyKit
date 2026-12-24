@@ -53,7 +53,32 @@
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
-    "docs"
+    "docs/architecture.md",
+    "docs/artifacts/decision-record.md",
+    "docs/artifacts/plan.md",
+    "docs/artifacts/spec.md",
+    "docs/artifacts/tasks.md",
+    "docs/artifacts/tests.md",
+    "docs/artifacts/ui-design.md",
+    "docs/cli-reference.md",
+    "docs/concepts/constitution.md",
+    "docs/concepts/mcp-server.md",
+    "docs/concepts/spec-driven-development.md",
+    "docs/contributing.md",
+    "docs/getting-started.md",
+    "docs/index.md",
+    "docs/migration.md",
+    "docs/plugin-api.md",
+    "docs/plugin-split.md",
+    "docs/plugin-trust.md",
+    "docs/plugins-release.md",
+    "docs/plugins.md",
+    "docs/release.md",
+    "docs/stability.md",
+    "docs/tool-compatibility.md",
+    "docs/upgrading-to-2.md",
+    "docs/workflow.md",
+    "docs/writing-a-plugin.md"
   ],
   "engines": {
     "node": ">=22"
@@ -66,6 +91,7 @@
     "release:check": "node scripts/release-gate.mjs --version 2.0.0",
     "test": "vitest run",
     "test:watch": "vitest",
+    "prepack": "node scripts/check-pack.mjs",
     "prepublishOnly": "npm run build"
   },
   "publishConfig": {

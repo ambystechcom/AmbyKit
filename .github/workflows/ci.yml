@@ -76,9 +76,10 @@ jobs:
           set +e
           out=$(node dist/cli/index.js --version 2>&1)
           code=$?
+          set -e
           echo "$out"
           test "$code" -ne 0
-          echo "$out" | grep -q "Node.js 22 or newer"
+          grep -Fq "Node.js 22 or newer" <<< "$out"
 
   site:
     needs: changes
@@ -161,7 +162,9 @@ jobs:
       - name: Build plugins
         run: npm run build:plugins
       - name: Test ${{ matrix.plugin }}
-        run: npx vitest run plugins/${{ matrix.plugin }}/
+        env:
+          PLUGIN_DIR: plugins/${{ matrix.plugin }}
+        run: npx vitest run "$PLUGIN_DIR/"
 
   # One stable check name for branch protection: green when every job that ran passed (skipped jobs count as passed).
   ci-ok:
