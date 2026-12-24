@@ -6,6 +6,7 @@ import { parsePhases } from "../markers.js";
 import { detectSpecFormat, detectTasksFormat } from "./detect.js";
 import { LEGACY_REFUSED_KIND, activeTally, legacyRefusedMessage, refuseLegacy } from "./legacy.js";
 import type { Format, FormatIssue, ReadCtx, SpecRead, TasksRead } from "./model.js";
+import { readFrontmatter } from "./frontmatter.js";
 import { readSpecMeta } from "./meta.js";
 import { readSpecV2 } from "./read-spec.js";
 import { readTasksV2 } from "./read-tasks.js";
@@ -25,29 +26,33 @@ const refused = (file: string): FormatIssue => ({ file, line: 1, severity: "erro
 
 /** Read a spec.md: stories, feature meta, feature-level depends-on and the issues found. */
 export function readSpec(feature: string, text: string, ctx?: ReadCtx): SpecRead {
-  const detected = detectSpecFormat(text);
+  const file = ctx?.file ?? "spec.md";
+  const issues: FormatIssue[] = [];
+  const fm = readFrontmatter(text, file, issues);
+  const detected = detectSpecFormat(text, fm);
   if (detected.format === 2) {
-    const v2 = readSpecV2(feature, text, ctx?.file ?? "spec.md", detected.marker);
+    const v2 = readSpecV2(feature, text, file, detected.marker, fm, issues);
     tally(ctx, 2);
     return v2;
   }
   tally(ctx, 1);
   if (refusesLegacy(ctx)) return { format: 1, stories: [], meta: {}, dependsOn: [], issues: [refused(ctx?.file ?? "spec.md")] };
-  const issues: FormatIssue[] = [];
-  return { format: 1, stories: parseStories(text, feature), meta: readSpecMeta(text), dependsOn: [], issues };
+  return { format: 1, stories: parseStories(text, feature), meta: readSpecMeta(text, fm.data), dependsOn: [], issues };
 }
 
 /** Read a tasks.md: task lines, phase Verify data and the issues found. */
 export function readTasks(text: string, ctx?: ReadCtx): TasksRead {
-  const detected = detectTasksFormat(text);
+  const file = ctx?.file ?? "tasks.md";
+  const issues: FormatIssue[] = [];
+  const fm = readFrontmatter(text, file, issues);
+  const detected = detectTasksFormat(text, fm);
   if (detected.format === 2) {
-    const v2 = readTasksV2(text, ctx?.file ?? "tasks.md", detected.marker);
+    const v2 = readTasksV2(text, file, detected.marker, issues);
     tally(ctx, 2);
     return v2;
   }
   tally(ctx, 1);
   if (refusesLegacy(ctx)) return { format: 1, tasks: [], phases: [], issues: [refused(ctx?.file ?? "tasks.md")] };
-  const issues: FormatIssue[] = [];
   return { format: 1, tasks: parseTasks(text), phases: parsePhases(text), issues };
 }
 

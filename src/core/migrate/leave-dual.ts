@@ -3,15 +3,15 @@
 // and `**Verify:**` lines in tasks.md. Running migrate without --dual-write removes those copies, but only when each one
 // agrees with the v2 data (the readers' own drift warnings decide), and only when the v2 reading is unchanged afterwards.
 // A file whose copies disagree is left untouched with the fix: reconcile it first. Pure: text in, text out.
-import { parseDeclaredPaths } from "../dashboard.js";
-import { VERIFY_LINE, parseMarkers } from "../markers.js";
+import { VERIFY_LINE } from "../markers.js";
+import { extractTaskGroup } from "./convert-tasks.js";
+import { scanBlocks } from "../spec-format/blocks.js";
 import { readSpec, readTasks } from "../spec-format/dispatch.js";
 import type { FormatIssue } from "../spec-format/model.js";
+import { BULLET, HEADING, fencedLines, scanSpec, scanTasks } from "./safety.js";
 
-const HEADING = /^#{2,4}\s+(US-?\d+)\s*[—–-]\s*(.+?)\s*$/;
-const BULLET = /^\s*[-*]\s+\*\*(status|depends-on|blocked-by|priority):\*\*/i;
 const PRIORITY_NOTE = /\s*\(priority:\s*P\d\)/i;
-const TASK = /^(\s*-\s*\[[ xX]\]\s*\[(T\d+)\]\s*)(.*)$/;
+const TASK = /^\s*-\s*\[[ xX]\]\s*\[(T\d+)\]/;
 
 export type LeaveDual =
   /** Nothing of 1.x is left: a plain v2 file. */
@@ -44,18 +44,24 @@ function disagree(found: FormatIssue[]): LeaveDual {
 export function leaveDualSpec(text: string, feature: string): LeaveDual {
   const read = readSpec(feature, text, { file: "spec.md" });
   if (read.format !== 2) return { status: "unchanged" };
+  const error = read.issues.find((issue) => issue.severity === "error");
+  if (error) return { status: "skipped", reason: error.message, fix: "repair the structured data before migrating" };
   const found = drift(read.issues);
   if (found.length > 0) return disagree(found);
 
   const eol = /\r\n/.test(text) ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
+  const unsafe = scanSpec(text, true);
+  if (unsafe) return { status: "skipped", reason: unsafe.reason, fix: unsafe.fix };
+  const fenced = fencedLines(lines);
+  const fmEnd = frontmatterEnd(lines);
   const out: string[] = [];
   let inStory = false;
   let removed = 0;
   let afterRun = false;
   lines.forEach((raw, i) => {
     let line = raw;
-    if (i > frontmatterEnd(lines)) {
+    if (i > fmEnd && !fenced.has(i)) {
       if (/^#{1,4}\s+/.test(line)) inStory = HEADING.test(line);
       if (inStory && BULLET.test(line)) {
         removed += 1;
@@ -87,45 +93,40 @@ export function leaveDualSpec(text: string, feature: string): LeaveDual {
 export function leaveDualTasks(text: string): LeaveDual {
   const read = readTasks(text, { file: "tasks.md" });
   if (read.format !== 2) return { status: "unchanged" };
+  const error = read.issues.find((issue) => issue.severity === "error");
+  if (error) return { status: "skipped", reason: error.message, fix: "repair the structured data before migrating" };
   const found = drift(read.issues);
   if (found.length > 0) return disagree(found);
 
   const eol = /\r\n/.test(text) ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);
-  const byId = new Map(read.tasks.map((t) => [t.id, t]));
-  // The phases (by `##` ordinal) that have a verify block: only there is a Verify line a 1.x copy rather than the check.
-  const blockVerify = new Set<number>();
-  let ordinal = 0;
-  let fence = false;
-  lines.forEach((l) => {
-    if (/^```/.test(l.trim())) fence = !fence;
-    if (!fence && /^##\s+/.test(l)) ordinal += 1;
-    if (fence && /^\s*verify\s*:/.test(l)) blockVerify.add(ordinal);
-  });
-
+  const unsafe = scanTasks(text);
+  if (unsafe) return { status: "skipped", reason: unsafe.reason, fix: unsafe.fix };
+  const blockVerify = new Set(scanBlocks(text).blocks.filter((b) => b.ours && /^verify\s*:/m.test(b.src)).map((b) => b.ordinal));
   const out: string[] = [];
+  const fenced = fencedLines(lines);
+  const fmEnd = frontmatterEnd(lines);
   let removed = 0;
-  ordinal = 0;
-  fence = false;
+  let taskIndex = 0;
+  let ordinal = 0;
   lines.forEach((line, i) => {
-    if (i <= frontmatterEnd(lines)) return void out.push(line);
-    if (/^```/.test(line.trim())) fence = !fence;
-    if (!fence && /^##\s+/.test(line)) ordinal += 1;
-    if (!fence && VERIFY_LINE.test(line) && blockVerify.has(ordinal)) {
+    if (i <= fmEnd || fenced.has(i)) return void out.push(line);
+    if (/^##\s+/.test(line)) ordinal += 1;
+    if (VERIFY_LINE.test(line) && blockVerify.has(ordinal)) {
       removed += 1;
       return;
     }
-    const m = fence ? null : TASK.exec(line);
-    const task = m ? byId.get(m[2] ?? "") : undefined;
-    if (m && task) {
-      const rest = m[3] ?? "";
-      const pm = parseMarkers(rest);
-      const group = /\(([^()]*)\)\s*$/.exec(pm.body);
-      const declared = parseDeclaredPaths(pm.body);
-      // strip the group only when it is the 1.x copy of the task's block files (the reader's own `same` test)
-      if (group && declared.paths.length > 0 && declared.paths.join() === task.paths.join() && declared.pathIssue === task.pathIssue) {
-        const tail = pm.body === rest ? "" : rest.slice(pm.body.length).trimStart();
-        out.push(`${m[1]}${pm.body.slice(0, group.index).trimEnd()}${tail ? ` ${tail}` : ""}`);
+    const m = TASK.exec(line);
+    // The reader returns tasks in line order. IDs alone are not unique across phases.
+    const task = m ? read.tasks[taskIndex++] : undefined;
+    if (m && task && task.id === m[1]) {
+      const group = extractTaskGroup(line);
+      // Remove the 1.x copy only when its declared paths match the block.
+      if (
+        group && group.ownership.paths.length > 0 && group.ownership.pathIssue === task.pathIssue &&
+        JSON.stringify(group.ownership.paths) === JSON.stringify(task.paths)
+      ) {
+        out.push(...group.stripped);
         removed += 1;
         return;
       }

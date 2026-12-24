@@ -1,7 +1,7 @@
 // v2 task reader (030:FR-002, FR-003). Per-phase fenced yaml blocks (and the per-task layout) carry `files` and `verify`;
 // everything else stays markdown, and BLOCKED / DEVIATION markers stay on the task line (026:D-5). Returns the same
 // `TaskLine` and `PhaseVerify` the 1.x parsers return.
-import { parseDeclaredPaths, parseTasks, type TaskLine } from "../dashboard.js";
+import { declaredPaths, parseTasks, type TaskLine } from "../dashboard.js";
 import { parsePhases, type PhaseVerify } from "../markers.js";
 import { scanBlocks } from "./blocks.js";
 import { parseYaml } from "./frontmatter.js";
@@ -14,8 +14,7 @@ function stripGroup(desc: string): string {
   return desc.replace(/\s*\([^()]*\)\s*$/, "").trim();
 }
 
-export function readTasksV2(text: string, file: string, marker: boolean): TasksRead {
-  const issues: FormatIssue[] = [];
+export function readTasksV2(text: string, file: string, marker: boolean, issues: FormatIssue[]): TasksRead {
   const err = (line: number, kind: string, message: string): void => void issues.push({ file, line, severity: "error", kind, message });
   const warn = (line: number, kind: string, message: string): void => void issues.push({ file, line, severity: "warning", kind, message });
   if (!marker) warn(1, "missing-format-marker", "yaml blocks found without `format: 2` in the frontmatter; read as format 2 (add the marker)");
@@ -34,8 +33,8 @@ export function readTasksV2(text: string, file: string, marker: boolean): TasksR
       return;
     }
     assigned.add(t);
-    const declared = parseDeclaredPaths(`(${(items as string[]).join(", ")})`);
-    const same = t.paths.join() === declared.paths.join() && t.pathIssue === declared.pathIssue;
+    const declared = declaredPaths(items);
+    const same = JSON.stringify(t.paths) === JSON.stringify(declared.paths) && t.pathIssue === declared.pathIssue;
     if (t.paths.length > 0 && !same) warn(line, "trailing-group-disagrees", `${t.id}: trailing group on the line disagrees with the block; block wins`);
     t.paths = declared.paths;
     if (declared.pathIssue) t.pathIssue = declared.pathIssue;
@@ -111,7 +110,8 @@ export function readTasksV2(text: string, file: string, marker: boolean): TasksR
         continue;
       }
       verifySeen.add(b.ordinal);
-      if (ph.check !== undefined && (ph.check !== v["check"] || ph.result !== result)) {
+      const reasonChanged = result === "failed" && (ph.why ?? "").trim() !== String(v["why"] ?? "").trim();
+      if (ph.check !== undefined && (ph.check !== v["check"] || ph.result !== result || reasonChanged)) {
         warn(b.start, "verify-line-disagrees", `phase ${ph.phase}: the Verify line disagrees with the block; block wins`);
       }
       ph.check = v["check"];

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ParseIssue } from "./overview-types.js";
+import { fencedLines } from "./markdown.js";
 import { normalizePath } from "./lanes.js";
 import { parseMarkers, phaseNumber } from "./markers.js";
 import { readSpec, readTasks } from "./spec-format/dispatch.js";
@@ -59,13 +60,33 @@ export interface TaskLine {
 
 const GLOB_CHARS = /[*?[\]{}]/;
 
+/** A 1.x trailing group can mix file declarations and annotations. Keep the latter for edits and migration. */
+export function legacyPathGroup(rest: string) {
+  const group = /\(([^()]*)\)\s*$/.exec(rest);
+  if (!group) return null;
+  const items: string[] = [];
+  const notes: string[] = [];
+  for (const raw of (group[1] ?? "").split(",")) {
+    const item = raw.replace(/`/g, "").trim();
+    if (!item) continue;
+    // A spaced legacy filename needs a directory before the space and a final extension (src/a b.ts).
+    // An annotation after a filename (src/a.ts removed) is prose. YAML lists need no such inference.
+    const looksLikePath = /\s/.test(item) ? /^[^\s/]*\/.*\.[^./\s]+$/.test(item) : /[/.]/.test(item);
+    if (looksLikePath) items.push(item);
+    else notes.push(raw.trim());
+  }
+  const ownership = declaredPaths(items);
+  return ownership.pathIssue === "missing" ? null : { index: group.index, items, notes, ownership };
+}
+
 /** Paths from the trailing parenthesized group of a task line (feature 015 FR-001/002/016). */
 export function parseDeclaredPaths(rest: string): { paths: string[]; pathIssue?: "missing" | "glob" } {
-  const group = /\(([^()]*)\)\s*$/.exec(rest);
-  const items = (group?.[1] ?? "")
-    .split(",")
-    .map((x) => x.replace(/`/g, "").trim())
-    .filter((x) => x.length > 0 && !/\s/.test(x) && /[/.]/.test(x));
+  return legacyPathGroup(rest)?.ownership ?? { paths: [], pathIssue: "missing" };
+}
+
+/** A structured list is already tokenized. Keep spaces and commas inside individual filenames. */
+export function declaredPaths(items: readonly string[]): { paths: string[]; pathIssue?: "missing" | "glob" } {
+  if (items.some((x) => !normalizePath(x) || /[\r\n\0]/.test(x))) return { paths: [], pathIssue: "missing" };
   if (items.some((x) => GLOB_CHARS.test(x))) return { paths: [], pathIssue: "glob" };
   const paths = Array.from(new Set(items.map(normalizePath).filter((x) => x.length > 0)));
   return paths.length > 0 ? { paths } : { paths: [], pathIssue: "missing" };
@@ -93,7 +114,9 @@ export function parseStories(content: string, feature: string): StoryProgress[] 
 
   const headingRe = /^#{2,4}\s+(US-?\d+)\s*[—–-]\s*(.+?)\s*$/;
 
-  for (const line of lines) {
+  const fenced = fencedLines(lines);
+  for (const [i, line] of lines.entries()) {
+    if (fenced.has(i)) continue;
     const heading = headingRe.exec(line);
     if (heading) {
       if (current) stories.push(current);
@@ -125,7 +148,8 @@ export function parseStories(content: string, feature: string): StoryProgress[] 
     }
     if (!current) continue;
 
-    const status = /\*\*status:\*\*\s*([a-z-]+)/i.exec(line);
+    // An annotated legacy bullet still carries a status, though the writer must not remove its annotation.
+    const status = /^\s*[-*]\s+\*\*status:\*\*\s*([a-z-]+)/i.exec(line);
     if (status) current.status = (status[1] ?? "").toLowerCase();
     const dep = /\*\*depends-on:\*\*\s*(.+)$/i.exec(line);
     if (dep) current.dependsOn = listValues(dep[1] ?? "");
