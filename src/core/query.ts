@@ -4,6 +4,7 @@ import { analyzeProject, type AnalysisReport } from "./analyze.js";
 import { primaryRoot } from "./checkouts.js";
 import { canonicalStoryId, type TaskLine } from "./dashboard.js";
 import { readTasks } from "./spec-format/dispatch.js";
+import { matchFeature } from "./feature-match.js";
 import { readFeatures } from "./features.js";
 import { buildGraph } from "./graph.js";
 import { blockersOf } from "./graph-paths.js";
@@ -48,8 +49,12 @@ export function loadProject(root: string): Project {
 
 /** Find a feature by number (`025`), directory name, or display ref; the error names the choices. */
 export function findFeature(project: Project, ref: string): FeatureSnapshot | Failed {
-  const hit = project.features.find((f) => f.dir === ref) ?? project.features.find((f) => f.ref === ref || f.displayRef === ref);
-  if (hit) return hit;
+  try {
+    const hit = matchFeature(ref, project.features);
+    if (hit) return hit;
+  } catch (err) {
+    return failed((err as Error).message);
+  }
   const known = project.features.map((f) => f.dir);
   return failed(`feature '${ref}' not found${known.length ? `; known: ${known.slice(-8).join(", ")}` : ""}`);
 }

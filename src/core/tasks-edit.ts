@@ -5,6 +5,7 @@ import { readSpec, readTasks } from "./spec-format/dispatch.js";
 import { setStoryStatus as writeStoryStatus } from "./spec-format/write.js";
 import { releaseTaskClaims } from "./fleet/claims.js";
 import { withLock, writeFileAtomic } from "./fleet/lock.js";
+import { matchFeature } from "./feature-match.js";
 import { featureIds } from "./worktree.js";
 
 /**
@@ -24,8 +25,16 @@ const fail = (error: string): { ok: false; error: string } => ({ ok: false, erro
 
 /** The feature directory for a number (`025`) or name, among this checkout's `specs/`. */
 export function featureDirOf(root: string, ref: string): string | null {
-  const ids = featureIds(root);
-  return ids.find((id) => id === ref) ?? ids.find((id) => featureRefOf(id) === ref) ?? null;
+  const features = featureIds(root).map((dir) => ({ dir, ref: featureRefOf(dir) }));
+  return matchFeature(ref, features)?.dir ?? null;
+}
+
+function editFeature(root: string, ref: string): string | { ok: false; error: string } {
+  try {
+    return featureDirOf(root, ref) ?? fail(`feature '${ref}' not found`);
+  } catch (err) {
+    return fail((err as Error).message);
+  }
 }
 
 /** Keep the file's line endings: split on `\n`, remember whether it was CRLF. */
@@ -45,15 +54,18 @@ export interface TickResult {
  * unfinished runs (FR-015); that never fails the tick.
  */
 export function tickTask(root: string, featureRef: string, taskId: string): EditResult<TickResult> {
-  const feature = featureDirOf(root, featureRef);
-  if (!feature) return fail(`feature '${featureRef}' not found`);
+  const feature = editFeature(root, featureRef);
+  if (typeof feature !== "string") return feature;
   const file = join(root, "specs", feature, "tasks.md");
   if (!existsSync(file)) return fail(`${feature} has no tasks.md`);
   const id = taskId.trim().toUpperCase();
 
   const locked = withLock(root, `tasks-${feature}`, (): EditResult<TickResult> => {
     const text = readFileSync(file, "utf8");
-    const before = readTasks(text).tasks;
+    const read = readTasks(text);
+    const issue = read.issues.find((i) => i.severity === "error");
+    if (issue) return fail(`tasks.md:${issue.line}: ${issue.message}`);
+    const before = read.tasks;
     const target = before.find((t) => t.id === id);
     if (!target) return fail(`task '${taskId}' not found in ${feature}${before.length ? `; it has ${before[0]!.id}..${before[before.length - 1]!.id}` : ""}`);
     if (target.done) return fail(`task ${id} is already checked`);
@@ -93,8 +105,8 @@ export function setStoryStatus(root: string, featureRef: string, storyRef: strin
   if (!(STORY_STATUSES as readonly string[]).includes(status)) {
     return fail(`invalid status '${status}'; allowed: ${STORY_STATUSES.join(", ")}`);
   }
-  const feature = featureDirOf(root, featureRef);
-  if (!feature) return fail(`feature '${featureRef}' not found`);
+  const feature = editFeature(root, featureRef);
+  if (typeof feature !== "string") return feature;
   const file = join(root, "specs", feature, "spec.md");
   if (!existsSync(file)) return fail(`${feature} has no spec.md`);
   const wanted = canonicalStoryId(storyRef.includes(":") ? storyRef.slice(storyRef.lastIndexOf(":") + 1) : storyRef);
@@ -102,45 +114,17 @@ export function setStoryStatus(root: string, featureRef: string, storyRef: strin
   const locked = withLock(root, `spec-${feature}`, (): EditResult<StatusResult> => {
     const text = readFileSync(file, "utf8");
     const read = readSpec(feature, text);
+    const issue = read.issues.find((i) => i.severity === "error");
+    if (issue) return fail(`spec.md:${issue.line}: ${issue.message}`);
     const before = read.stories;
     const target = before.find((s) => s.id === wanted);
     if (!target) return fail(`story '${storyRef}' not found in ${feature}${before.length ? `; stories: ${before.map((s) => s.displayId).join(", ")}` : ""}`);
 
-    if (read.format === 2) {
-      const out = writeStoryStatus(text, feature, target.displayId, status);
-      if (!out.ok) return fail(out.error);
-      writeFileAtomic(file, out.text);
-      return { ok: true, story: target.displayId, status: status as StoryStatus, feature };
-    }
-
-    const { rows, eol } = lines(text);
-    const heading = /^#{2,4}\s+(US-?\d+)\s*[—–-]\s*/;
-    let start = -1;
-    for (let i = 0; i < rows.length; i++) {
-      const m = heading.exec(rows[i]!);
-      if (m && canonicalStoryId(m[1]!) === wanted) {
-        start = i;
-        break;
-      }
-    }
-    let at = -1;
-    for (let i = start + 1; i < rows.length && !/^#{2,4}\s/.test(rows[i]!); i++) {
-      if (/\*\*status:\*\*\s*[a-z-]+/i.test(rows[i]!)) {
-        at = i;
-        break;
-      }
-    }
-    if (start < 0 || at < 0) return fail(`story ${target.displayId} has no **status:** line to change`);
-    rows[at] = rows[at]!.replace(/(\*\*status:\*\*\s*)[a-z-]+/i, `$1${status}`);
-    const next = rows.join(eol);
-
-    const after = readSpec(feature, next).stories;
-    const same =
-      after.length === before.length &&
-      after.every((s, i) => (s.id === wanted ? s.status === status && JSON.stringify({ ...s, status: "" }) === JSON.stringify({ ...before[i], status: "" }) : JSON.stringify(s) === JSON.stringify(before[i])));
-    if (!same) return fail(`refused: that edit would change how ${feature}/spec.md parses`);
-
-    writeFileAtomic(file, next);
+    // The MCP status operation requires an existing bullet in a legacy spec.
+    if (read.format === 1 && !target.status) return fail(`story ${target.displayId} has no **status:** line to change`);
+    const out = writeStoryStatus(text, feature, target.displayId, status);
+    if (!out.ok) return fail(out.error);
+    writeFileAtomic(file, out.text);
     return { ok: true, story: target.displayId, status: status as StoryStatus, feature };
   });
   return locked.ok ? locked.value : fail(locked.warning);
