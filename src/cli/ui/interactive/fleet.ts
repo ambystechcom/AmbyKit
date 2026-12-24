@@ -21,6 +21,8 @@ export interface FleetTuiState {
   gateCursor: number;
   /** An action waiting for `y`; any other key cancels it and nothing is written (FR-008). */
   confirm: FleetIntent | null;
+  /** Snapshot of the feature, run and lanes the user saw at confirmation time. */
+  confirmScope?: string;
   /** A confirmed action for the wrapper to perform, then clear with `clearIntent`. */
   intent: FleetIntent | null;
   /** One line of feedback ("lane-1-2 is already paused"), cleared by the next key. */
@@ -75,7 +77,12 @@ export function reduceFleet(view: FleetView | null, current: FleetTuiState, key:
   const state = clampFleet(view, current, rows);
   const base: FleetTuiState = { ...state, notice: null };
 
+  const scope = view && JSON.stringify([view.run.feature, view.run.run, view.lanes.map((l) => l.lane)]);
   if (state.confirm) {
+    delete base.confirmScope;
+    if (!scope || scope !== state.confirmScope) {
+      return { ...base, confirm: null, intent: null, notice: "The run or lanes changed. Select the action again." };
+    }
     // Only `y` confirms; every other key cancels and writes nothing (FR-008).
     // The sequence wins over the name: Shift+Y reports name `y` but sequence `Y`, and a destructive action
     // needs a deliberate lowercase `y`.
@@ -129,5 +136,5 @@ export function reduceFleet(view: FleetView | null, current: FleetTuiState, key:
   }
   const intent: FleetIntent = { kind: action, target };
   // Stop and every whole-run action ask first (FR-008, D8); a plain lane pause or continue does not.
-  return action === "stop" || target.kind === "run" ? { ...base, confirm: intent } : { ...base, intent };
+  return action === "stop" || target.kind === "run" ? { ...base, confirm: intent, confirmScope: scope ?? undefined } : { ...base, intent };
 }

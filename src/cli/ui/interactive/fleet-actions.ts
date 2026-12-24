@@ -37,6 +37,9 @@ export function performFleetIntent(root: string, view: FleetView, intent: FleetI
       ? { ok: true, lanes: [], message: `Approved ${intent.gate}.` }
       : { ok: false, lanes: [], message: out.error };
   }
+  if (intent.target.kind === "run" && intent.target.run !== view.run.run) {
+    return { ok: false, lanes: [], message: "The selected run has changed. Select the action again." };
+  }
   const lanes = intent.target.kind === "lane" ? [intent.target.lane] : view.lanes.map((l) => l.lane);
   const action = ACTION[intent.kind];
   const wrote: string[] = [];

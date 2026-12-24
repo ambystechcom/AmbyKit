@@ -109,6 +109,10 @@ export class DashboardCommand extends BaseCommand {
     }
     const meta = this.meta(root);
     // Opt-in interactive view — only on a real terminal; otherwise fall back to one-shot (FR-016).
+    if (flag(opts, "interactive") && this.dryRun) {
+      this.error("Interactive dashboard controls cannot be used with --dry-run.", "Omit --interactive to inspect the dashboard.");
+      return 1;
+    }
     if (flag(opts, "interactive") && this.caps.isTTY) {
       return this.interactive(root, { features, issues, meta, upNextCap }, filters, checkouts);
     }
