@@ -31,6 +31,8 @@ const ICONS: Record<Icon, [string, string]> = {
 const TINTS: Tint[] = ["fuchsia", "purple", "blue"];
 ---
 
+<!-- The cards' h3 titles need an h2 above them (audit E04); it is for screen readers and heading navigation only. -->
+<h2 class="sr-only">Why AmbyKit</h2>
 <div class="ak-features not-content">
   {
     items.map((it, i) => {

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import { z } from "zod";
 import { primaryRoot } from "../checkouts.js";
 import { fleetSettings, loadConfig } from "../config.js";
 import { withLock, writeFileAtomic } from "./lock.js";
@@ -81,11 +82,25 @@ export function ensureFleetRoot(root: string): string {
   return dir;
 }
 
+const lanesSchema = z.array(z.object({
+  lane: z.string().min(1), assistant: z.string(), tasks: z.array(z.string()),
+  restarts: z.number().int().nonnegative().optional(), done: z.boolean().optional(),
+  overlap: z.object({
+    mode: z.enum(["serialized", "squad"]), with: z.array(z.string()),
+    writers: z.record(z.string(), z.string()).optional(), mergeOrder: z.array(z.string()).optional(),
+  }).optional(),
+}));
+const gatesSchema = z.array(z.object({ id: z.string(), after: z.string(), state: z.enum(["pending", "approved"]) }));
+
 /** The run record, or null when it is missing or unreadable (a missing record means "no run"). */
 export function readRun(root: string, run: string): RunRecord | null {
   try {
+    if (!isRunId(run)) return null;
     const raw = JSON.parse(readFileSync(join(runDir(root, run), "run.json"), "utf8")) as Partial<RunRecord>;
     if (!raw || typeof raw !== "object" || typeof raw.run !== "string" || typeof raw.feature !== "string") return null;
+    if (raw.run !== run || raw.feature !== run.slice(0, run.lastIndexOf("."))) return null;
+    if (raw.lanes !== undefined && !lanesSchema.safeParse(raw.lanes).success) return null;
+    if (raw.gates !== undefined && !gatesSchema.safeParse(raw.gates).success) return null;
     if (!(RUN_STATUSES as readonly string[]).includes(raw.status as string)) return null;
     return {
       run: raw.run,
@@ -124,6 +139,11 @@ function runNames(root: string): string[] {
   return names;
 }
 
+/** Every reserved ID, including damaged runs whose unscoped legacy activity may still be present. */
+export function reservedRunIds(root: string, feature: string): string[] {
+  return runNames(root).filter((name) => name.slice(0, name.lastIndexOf(".")) === feature);
+}
+
 /** Every readable run, optionally one feature's, oldest first (by run number). A fleet's nested runs are included. */
 export function listRuns(root: string, feature?: string): RunRecord[] {
   const runs: RunRecord[] = [];
@@ -135,6 +155,12 @@ export function listRuns(root: string, feature?: string): RunRecord[] {
 }
 
 export type RunResult = { ok: true; run: RunRecord } | { ok: false; warning: string };
+
+/** The id `createRun` would give the next run of `feature` (one past the highest number, finished runs included). */
+export function nextRunId(root: string, feature: string): string {
+  const reserved = reservedRunIds(root, feature);
+  return `${feature}.${Math.max(0, ...reserved.map(runNumber)) + 1}`;
+}
 
 /**
  * Create run `<feature>.<n>` on explicit request (019 FR-014). `n` is one past the highest existing number
@@ -148,9 +174,8 @@ export function createRun(
   const primary = primaryRoot(root);
   ensureFleetRoot(root);
   const locked = withLock(primary, "fleet-runs", () => {
-    const n = Math.max(0, ...listRuns(root, feature).map((r) => runNumber(r.run))) + 1;
     const record: RunRecord = {
-      run: `${feature}.${n}`,
+      run: nextRunId(root, feature),
       feature,
       status: "active",
       phase: init.phase ?? 0,
@@ -164,11 +189,21 @@ export function createRun(
       escalations: [],
       createdAt: new Date().toISOString(),
     };
-    const where = init.fleet ? join(fleetDir(root, init.fleet), record.run) : runDir(root, record.run);
+    const parent = init.fleet ? fleetDir(root, init.fleet) : fleetRoot(root);
+    mkdirSync(parent, { recursive: true });
+    const where = join(parent, record.run);
+    try {
+      mkdirSync(where); // Exclusive even if another process created a damaged directory after the scan.
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code === "EEXIST") return null;
+      throw err;
+    }
     writeFileAtomic(join(where, "run.json"), JSON.stringify(record, null, 2) + "\n");
     return record;
   });
-  return locked.ok ? { ok: true, run: locked.value } : { ok: false, warning: locked.warning };
+  if (!locked.ok) return { ok: false, warning: locked.warning };
+  if (!locked.value) return { ok: false, warning: "run directory already exists, try again" };
+  return { ok: true, run: locked.value };
 }
 
 /** Merge `patch` into a run record under the lock; the id, feature and creation time never change. */
@@ -193,6 +228,7 @@ export function resolveRun(root: string, feature: string, requested?: string): R
   try {
     if (requested) {
       const rec = readRun(root, requested);
+      if (rec && rec.feature !== feature) return { ok: false, warning: `run '${requested}' belongs to ${rec.feature}, not ${feature}` };
       return rec ? { ok: true, run: rec } : { ok: false, warning: `run '${requested}' not found` };
     }
     const open = listRuns(root, feature).filter((r) => UNFINISHED.includes(r.status));
@@ -210,8 +246,7 @@ export function resolveRun(root: string, feature: string, requested?: string): R
  */
 export function damagedRuns(root: string, feature: string): string[] {
   const out: string[] = [];
-  for (const name of runNames(root)) {
-    if (name.slice(0, name.lastIndexOf(".")) !== feature) continue;
+  for (const name of reservedRunIds(root, feature)) {
     if (!readRun(root, name)) out.push(name);
   }
   return out.sort();
@@ -222,7 +257,8 @@ export function damagedRuns(root: string, feature: string): string[] {
  * never overwritten; `updateRun` is the only way to change one. The record's run id must be a run id.
  */
 export function restoreRun(root: string, record: RunRecord): RunResult {
-  if (!isRunId(record.run)) return { ok: false, warning: `'${record.run}' is not a run id` };
+  const planned = planRestoreRun(root, record);
+  if (!planned.ok) return planned;
   const locked = withLock(primaryRoot(root), "fleet-runs", () => {
     if (readRun(root, record.run)) return false;
     ensureFleetRoot(root);
@@ -231,5 +267,12 @@ export function restoreRun(root: string, record: RunRecord): RunResult {
   });
   if (!locked.ok) return { ok: false, warning: locked.warning };
   if (!locked.value) return { ok: false, warning: `run '${record.run}' is readable; nothing to restore` };
+  return { ok: true, run: record };
+}
+
+/** Whether `restoreRun` would write `record`, writing nothing: the `fleet status --rebuild --dry-run` preview (audit B40f). */
+export function planRestoreRun(root: string, record: RunRecord): RunResult {
+  if (!isRunId(record.run)) return { ok: false, warning: `'${record.run}' is not a run id` };
+  if (readRun(root, record.run)) return { ok: false, warning: `run '${record.run}' is readable; nothing to restore` };
   return { ok: true, run: record };
 }

@@ -28,6 +28,7 @@ export const REPOSITORY_URL = "git+https://github.com/ambystechcom/AmbyKit.git";
 
 /** A plugin directory name: lowercase letters, digits and dashes only, so a tag or an input can never name a path. */
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
+const isVersion = (value) => typeof value === "string" && /^\d+\.\d+\.\d+$/.test(value);
 const TAG = /^plugin\/([^/]+)\/v(\d+\.\d+\.\d+)$/;
 
 /** `plugin/antigravity/v1.2.3` -> `{ ok: true, name: "antigravity", version: "1.2.3" }`; anything else is refused with a reason. */
@@ -71,10 +72,11 @@ export function verifyPackage(dir, tagVersion, core, fs = { existsSync, readFile
   } catch {
     return { ok: false, name: null, version: null, errors: [`${file} is not valid JSON`] };
   }
+  if (!pkg || typeof pkg !== "object") return { ok: false, name: null, version: null, errors: ["expected a package.json object"] };
   const dirName = basename(resolve(dir));
   const expectedName = `${PLUGIN_SCOPE}/${PLUGIN_PREFIX}${dirName}`;
   if (pkg.name !== expectedName) errors.push(`package name is '${pkg.name}', expected '${expectedName}' for plugins/${dirName}`);
-  if (typeof pkg.version !== "string" || !/^\d+\.\d+\.\d+$/.test(pkg.version)) {
+  if (!isVersion(pkg.version)) {
     errors.push(`package version '${pkg.version}' is not x.y.z`);
   } else if (tagVersion !== null && pkg.version !== tagVersion) {
     errors.push(`release tag version '${tagVersion}' does not match package version '${pkg.version}'`);
@@ -105,14 +107,18 @@ export function verifyPackage(dir, tagVersion, core, fs = { existsSync, readFile
 export function pendingPlugins(root, isPublished, fs = { readFileSync }) {
   const pending = [];
   for (const name of listPlugins(root)) {
+    const dir = pluginDir(root, name);
     let pkg;
     try {
-      pkg = JSON.parse(fs.readFileSync(join(pluginDir(root, name), "package.json"), "utf8"));
+      pkg = JSON.parse(fs.readFileSync(join(dir, "package.json"), "utf8"));
     } catch {
       pending.push(name);
       continue;
     }
-    if (typeof pkg.name !== "string" || typeof pkg.version !== "string" || !isPublished(pkg.name, pkg.version)) pending.push(name);
+    // Send invalid metadata to verify for a diagnostic, never to npm.
+    if (pkg?.name !== `${PLUGIN_SCOPE}/${PLUGIN_PREFIX}${name}` || !isVersion(pkg.version) || !isPublished(pkg.name, pkg.version)) {
+      pending.push(name);
+    }
   }
   return pending;
 }
@@ -121,7 +127,10 @@ export function pendingPlugins(root, isPublished, fs = { readFileSync }) {
 function npmHasVersion(pkg, version) {
   try {
     const win = process.platform === "win32";
-    const out = execFileSync(win ? "npm.cmd" : "npm", ["view", `${pkg}@${version}`, "version"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], shell: win });
+    // On Windows use the JS entry point bundled with Node. Never parse manifest data as shell source.
+    const args = ["view", `${pkg}@${version}`, "version"];
+    if (win) args.unshift(join(dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js"));
+    const out = execFileSync(win ? process.execPath : "npm", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     return out.trim() !== "";
   } catch {
     return false;

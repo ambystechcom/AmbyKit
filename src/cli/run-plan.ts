@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { readTasks } from "../core/spec-format/dispatch.js";
 import type { FleetSettings } from "../core/config.js";
-import { listRuns, runDir } from "../core/fleet/index.js";
+import { runDir } from "../core/fleet/index.js";
 import { assignAssistants, launchPlan, type LaunchEntry } from "../core/run-launch-plan.js";
 import { buildLanePrompt } from "../core/run-prompt.js";
 import { RUNNERS, type RunnerSpec } from "../core/runners.js";
@@ -12,11 +12,8 @@ import { DIRECTIVE_PROTOCOL, REPORT_CADENCE } from "../mcp/tools/fleet.js";
 /** The protocol wording spec 019's worker persona carries; one source (025), so the two cannot drift. */
 export const PROTOCOL = `${REPORT_CADENCE} ${DIRECTIVE_PROTOCOL}`;
 
-/** The id the next run of a feature will get: one past the highest existing number (025's rule). */
-export function nextRunId(root: string, feature: string): string {
-  const nums = listRuns(root, feature).map((r) => Number(r.run.slice(r.run.lastIndexOf(".") + 1)));
-  return `${feature}.${Math.max(0, ...nums) + 1}`;
-}
+// Preview and creation must reserve the same IDs, including runs with damaged state.
+export { nextRunId } from "../core/fleet/index.js";
 
 /** Task IDs a lane still has to do, read from the lane's own checkout. */
 export function laneOpenTasks(lane: LaneRef): string[] {

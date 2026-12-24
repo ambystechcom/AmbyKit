@@ -7,17 +7,20 @@ sidebar:
 
 import { Steps } from "@astrojs/starlight/components";
 
-AmbyKit runs as a CLI (`ambykit`) and as slash commands inside your AI coding assistant. Four steps take you from install to your
-first spec. You need Node.js 22 or newer.
+AmbyKit runs as a CLI (`ambykit`) and as slash commands inside your AI coding assistant. You need Node.js 22 or newer.
+Choose **one** way to run the CLI, initialize your project once, then write your first spec. The examples set up Claude
+Code and Cursor; [tool compatibility](/cli/compatibility/) lists every assistant and its `--tools` id.
+
+## Option A: install the CLI
+
+Install once, then use `ambykit` for every command.
 
 <Steps>
 
-1. **Install the CLI.** Install it globally, or run it on demand with `npx`.
+1. **Install the CLI.**
 
    ```bash title="Terminal window"
    npm install -g @ambystech/ambykit
-   # or run without installing:
-   npx @ambystech/ambykit init
    ```
 
 2. **Initialize your project.** Name the assistants you use. AmbyKit emits each one's command files plus a shared `AGENTS.md`.
@@ -26,13 +29,32 @@ first spec. You need Node.js 22 or newer.
    ambykit init --tools=claude,cursor
    ```
 
-3. **Create the constitution.** Run it in your assistant. It writes `.amby/constitution.md`, your first artifact.
+</Steps>
+
+Continue with [your first spec](#your-first-spec).
+
+## Option B: run with npx
+
+Nothing to install: one command downloads the CLI and initializes the project.
+
+```bash title="Terminal window"
+npx @ambystech/ambykit init --tools=claude,cursor
+```
+
+For every later command use the same prefix, for example `npx @ambystech/ambykit check`.
+Continue with [your first spec](#your-first-spec).
+
+## Your first spec
+
+<Steps>
+
+1. **Create the constitution.** Run it in your assistant. It writes `.amby/constitution.md`, your first artifact.
 
    ```text frame="terminal" title="Your assistant"
    /amby.constitution
    ```
 
-4. **Start a feature.** Describe what you want to build.
+2. **Start a feature.** Describe what you want to build.
 
    ```text frame="terminal" title="Your assistant"
    /amby.specify Add a password reset flow
@@ -42,7 +64,9 @@ first spec. You need Node.js 22 or newer.
 
 :::tip[Existing projects]
 `init` is non-destructive. It backs up `CLAUDE.md` and `AGENTS.md` to `.amby/backups/` and only updates its own
-`### AmbyKit usage` section. Use `ambykit restore` to roll one back, and add `.amby/backups/` to `.gitignore`.
+`### AmbyKit usage` section; if a backup cannot be written it leaves the file unchanged and exits with an error. Running
+`init` again keeps every setting in `.amby/config.json` and changes only the tool selection you pass. Preview any run
+with `--dry-run`, use `ambykit restore AGENTS.md` to roll a file back, and add `.amby/backups/` to `.gitignore`.
 :::
 
 :::note[Upgrading from 1.x]
@@ -51,5 +75,5 @@ AmbyKit 2.0 moves specs and task lists to format v2. Run `ambykit migrate --dry-
 [upgrade guide](/start/upgrading/).
 :::
 
-Keep the CLI and prompts current with `ambykit update`, and diagnose a setup with `ambykit check`. Next, read the
-[workflow overview](/workflow/).
+Keep the CLI and prompts current with `ambykit update`, and diagnose a setup with `ambykit check` (with npx:
+`npx @ambystech/ambykit check`). Next, read the [workflow overview](/workflow/).

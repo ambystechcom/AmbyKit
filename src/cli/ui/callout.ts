@@ -49,8 +49,8 @@ export function versionWarning(
  * Shared by `BaseCommand.run()` and the no-arg/help path so both show the warning consistently.
  * Callers gate on `caps.isTTY` / `--json` before calling.
  */
-export async function outdatedWarning(caps: Capabilities): Promise<string> {
+export async function outdatedWarning(caps: Capabilities, opts: { writeCache?: boolean } = {}): Promise<string> {
   let latest = latestFromCache();
-  if (cacheIsStale()) latest = (await refreshLatest()) ?? latest;
+  if (cacheIsStale()) latest = (await refreshLatest(undefined, opts)) ?? latest;
   return versionWarning(caps, packageVersion(), latest);
 }

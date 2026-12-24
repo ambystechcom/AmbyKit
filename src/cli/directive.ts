@@ -1,5 +1,5 @@
 import { BaseCommand, stringFlag, type CliOptions } from "./base-command.js";
-import { writeDirective } from "../core/fleet/directives.js";
+import { planDirective, writeDirective } from "../core/fleet/directives.js";
 import type { DirectiveAction } from "../core/fleet/types.js";
 import { findProjectRoot } from "../core/paths.js";
 import { featureDirOf } from "../core/tasks-edit.js";
@@ -35,10 +35,16 @@ export class DirectiveCommand extends BaseCommand {
       return 1;
     }
     const run = stringFlag(opts, "run");
-    const out = writeDirective(root, { feature, lane: laneArg, action, ...(run ? { run } : {}) });
+    const input = { feature, lane: laneArg, action, ...(run ? { run } : {}) };
+    // --dry-run validates exactly what the real write would and writes nothing (audit B35).
+    const out = this.dryRun ? planDirective(root, input) : writeDirective(root, input);
     if (!out.ok) {
       this.error(out.error);
       return 1;
+    }
+    if (this.dryRun) {
+      this.info(`Dry run, nothing written. Would send ${verb} (${out.directive.action}) to ${out.lane} of ${out.run}.`);
+      return 0;
     }
     this.success(`${verb} sent to ${out.lane} of ${out.run}; the worker obeys at its next report.`);
     return 0;

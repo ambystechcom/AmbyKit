@@ -34,7 +34,8 @@ describe("CI (034, US-4)", () => {
     // Nothing that builds, tests or publishes runs after Node 20 is set up: only the one check step.
     expect(after20).not.toMatch(/npm (ci|test|run|publish)/);
     expect(after20.match(/- name:/g)).toHaveLength(1);
-    expect(after20).toContain('grep -q "Node.js 22 or newer"');
+    expect(after20).toContain('grep -Fq "Node.js 22 or newer"');
+    expect(after20).toMatch(/code=\$\?\s+set -e/);
     expect(after20).toContain('test "$code" -ne 0');
   });
 });
@@ -92,11 +93,62 @@ describe("jobs chosen by what changed", () => {
   it("a site change builds the site; a docs change runs the docs-sync check; a plugin change runs that plugin's tests", () => {
     expect(job("site")).toContain("npm run build");
     expect(job("docs")).toContain("node scripts/check-docs-sync.mjs");
-    expect(job("plugins")).toContain("npx vitest run plugins/${{ matrix.plugin }}/");
+    expect(job("plugins")).toContain("PLUGIN_DIR: plugins/${{ matrix.plugin }}");
+    expect(job("plugins")).toContain('npx vitest run "$PLUGIN_DIR/"');
   });
 
   it("ci-ok fails when any job that ran failed or was cancelled", () => {
     expect(job("ci-ok")).toContain("if: always()");
     expect(job("ci-ok")).toContain("contains(needs.*.result, 'failure')");
+  });
+});
+
+describe("supply chain and least privilege (audit 2026-12-23, S03)", () => {
+  const all = ["ci.yml", "publish.yml", "publish-plugins.yml", "site.yml"].map((n) => [n, wf(n)] as const);
+
+  it("S03: every action is pinned to a full commit SHA, with its version in a comment", () => {
+    for (const [name, text] of all) {
+      const uses = [...text.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)(.*)$/gm)];
+      expect(uses.length, name).toBeGreaterThan(0);
+      for (const [, ref, rest] of uses) {
+        expect(ref, `${name}: ${ref}`).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
+        expect(rest, `${name}: ${ref}`).toMatch(/# v\d+\.\d+\.\d+/);
+      }
+    }
+  });
+
+  it("S03: npm is installed at a pinned version, never @latest", () => {
+    for (const [name, text] of all) {
+      expect(text, name).not.toMatch(/npm@latest/);
+      for (const m of text.matchAll(/npm install -g npm@(\S+)/g)) expect(m[1], name).toMatch(/^\d+\.\d+\.\d+$/);
+    }
+  });
+
+  it("S03: the Pages workflow builds read-only; only the deploy job may write Pages or mint an identity token", () => {
+    const site = wf("site.yml");
+    const top = site.slice(0, site.indexOf("\njobs:"));
+    expect(top).not.toMatch(/pages: write|id-token: write/);
+    const build = site.slice(site.indexOf("\n  build:"), site.indexOf("\n  deploy:"));
+    expect(build).not.toMatch(/: write/);
+    expect(site.slice(site.indexOf("\n  deploy:"))).toMatch(/permissions:\n\s+pages: write\n\s+id-token: write/);
+  });
+
+  it("S03: publish.yml grants the identity token to its job, not to the whole workflow", () => {
+    const top = publish.slice(0, publish.indexOf("\njobs:"));
+    expect(top).not.toMatch(/id-token: write/);
+  });
+});
+
+describe("the built site is checked (audit 2026-12-23, E01-E13)", () => {
+  it("both site builds run scripts/check-site-dist.mjs after building, and a change to it triggers the site job", async () => {
+    for (const [name, text] of [["ci.yml", ci], ["site.yml", wf("site.yml")]] as const) {
+      const build = text.indexOf("run: npm run build", text.indexOf("Build site"));
+      const check = text.indexOf("run: node scripts/check-site-dist.mjs");
+      expect(check, name).toBeGreaterThan(build);
+      expect(build, name).toBeGreaterThan(0);
+    }
+    expect(wf("site.yml")).toContain('- "scripts/check-site-dist.mjs"');
+    const { classify } = (await import("../../scripts/ci-changes.mjs")) as { classify: (f: string[]) => { site: boolean } };
+    expect(classify(["scripts/check-site-dist.mjs"]).site).toBe(true);
   });
 });

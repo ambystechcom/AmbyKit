@@ -51,8 +51,11 @@ const COMMANDS: BaseCommand[] = [
 export function parseArgs(argv: string[]): { positionals: string[]; flags: Record<string, string | boolean> } {
   const positionals: string[] = [];
   const flags: Record<string, string | boolean> = {};
+  let literal = false;
   for (const token of argv) {
-    if (token.startsWith("--")) {
+    if (literal) positionals.push(token);
+    else if (token === "--") literal = true;
+    else if (token.startsWith("--")) {
       const body = token.slice(2);
       const eq = body.indexOf("=");
       if (eq === -1) flags[body] = true;

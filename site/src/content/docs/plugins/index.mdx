@@ -70,12 +70,19 @@ read [plugin trust](https://github.com/ambystechcom/AmbyKit/blob/main/docs/plugi
 
 ## Trust and limits
 
-A plugin is JavaScript that runs inside `ambykit sync` with your permissions. **There is no sandbox.** AmbyKit never installs a
-plugin for you and never writes a user-level file without `--include-user`. It also keeps a plugin in its lane:
+A plugin is JavaScript that runs inside `ambykit sync` with your permissions. **There is no sandbox.**
+AmbyKit never installs a plugin for you. The following limits apply to the files it writes on a plugin's behalf.
 
-- A target id that clashes with a built-in or another plugin is reported and **not registered**; nothing is overridden.
-- Project files must stay inside the project root, or the whole sync fails and names the plugin.
-- A plugin that fails to load is reported with a reason; the other targets still sync, and `sync` exits 1.
+- Every path needs `scope: "project"` under the project root or `scope: "user"` under your home directory.
+  Missing or unknown scopes fail. Only `ambykit sync --include-user` authorizes user files for that run.
+  `sync --check` excludes them.
+- Both scopes refuse absolute paths, drive prefixes and `..`. AmbyKit refuses symlinks and junctions in
+  the output path, including the final file, and files with multiple hard links.
+- A plugin cannot take over a target ID. Aliases sharing a `toolId` must use the same emitter instance.
+- Within a scope, sync normalizes path separators and `.` components and ignores case on Windows.
+  It writes matching files once. Conflicting contents or merge settings stop sync and identify both owners.
+  Shared skills can differ in the `--agent=<id>` they report.
+- If a plugin fails to load, sync reports why, continues with other targets and exits 1.
 
 Roles, phases and templates are not extensible by plugins in 2.0; a plugin adds targets only. Full details:
 [plugin API](https://github.com/ambystechcom/AmbyKit/blob/main/docs/plugin-api.md) and

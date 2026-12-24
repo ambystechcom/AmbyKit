@@ -5,7 +5,7 @@ import { fleetSettings, loadConfig } from "../config.js";
 import { failed, laneRefs, resolveLane, isFailed, type Failed } from "../query.js";
 import { WORKTREES_DIR } from "../worktree.js";
 import { directiveAction, directiveStatus, knownLanes, readDirective } from "./directives.js";
-import { resolveRun } from "./runs.js";
+import { reservedRunIds, resolveRun } from "./runs.js";
 import type { DirectiveAction, DirectiveStatus } from "./types.js";
 
 /**
@@ -33,13 +33,16 @@ export interface LaneStatus {
 }
 
 /** The latest marker of a lane, looked for in the lane's own checkout, the given checkout and the primary one. */
-export function latestLaneMarker(root: string, feature: string, lane: string): { marker: ActivityMarker; at: number } | null {
+export function latestLaneMarker(root: string, feature: string, lane: string, run?: string): { marker: ActivityMarker; at: number } | null {
   const short = shortLane(lane);
+  const ids = reservedRunIds(root, feature);
+  const allowLegacy = ids.length === 0 || (ids.length === 1 && run === ids[0]);
   const roots = new Set([root, primaryRoot(root), ...laneRefs(root, feature).filter((l) => l.short === short).map((l) => l.root)]);
   let best: { marker: ActivityMarker; at: number } | null = null;
   for (const r of roots) {
     for (const m of readMarkers(r)) {
       if (m.feature !== feature || !m.lane || shortLane(m.lane) !== short) continue;
+      if (m.run ? m.run !== run : !allowLegacy) continue;
       const at = Date.parse(m.at);
       if (!best || at > best.at) best = { marker: m, at };
     }
@@ -59,8 +62,9 @@ export function laneStatus(root: string, input: { feature: string; lane?: string
   if (!lane) return failed(`no lane given for ${input.feature} and this server is not running in a lane`);
 
   const run = resolveRun(root, input.feature, input.run);
+  if (!run.ok && input.run) return failed(run.warning);
   const known = knownLanes(root, input.feature, run.ok ? run.run.lanes : []);
-  const found = latestLaneMarker(root, input.feature, lane);
+  const found = latestLaneMarker(root, input.feature, lane, run.ok ? run.run.run : undefined);
   if (!known.includes(lane) && !found) {
     return failed(`lane '${input.lane ?? lane}' not found for ${input.feature}${known.length ? `; lanes: ${known.join(", ")}` : "; it has no lanes"}`);
   }

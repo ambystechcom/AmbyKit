@@ -10,7 +10,7 @@ const { reads, writes } = Astro.props;
 
 <div class="ak-artifacts">
   <div class="ak-art-col">
-    <h4>Reads</h4>
+    <h3>Reads</h3>
     {
       reads.length > 0 ? (
         <ul>{reads.map((r) => (<li><code>{r}</code></li>))}</ul>
@@ -20,7 +20,7 @@ const { reads, writes } = Astro.props;
     }
   </div>
   <div class="ak-art-col">
-    <h4>Writes</h4>
+    <h3>Writes</h3>
     {
       writes.length > 0 ? (
         <ul>{writes.map((w) => (<li><code>{w}</code></li>))}</ul>
@@ -49,8 +49,12 @@ const { reads, writes } = Astro.props;
   .ak-artifacts .ak-art-col > * {
     margin-top: 0;
   }
-  .ak-art-col h4 {
+  /* h3 under the page's h2 (no skipped level, audit E04), drawn as the h4 it replaced. */
+  .ak-art-col h3 {
     margin: 0 0 0.4rem;
+    font-size: var(--sl-text-h4);
+    font-weight: 600;
+    letter-spacing: normal;
     color: var(--ak-brand);
   }
   .ak-art-col ul {

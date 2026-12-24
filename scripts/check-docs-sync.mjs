@@ -30,11 +30,26 @@ const errors = [];
 const fail = (assertion, msg) => errors.push(`[${assertion}] ${msg}`);
 const eqArr = (a, b) => JSON.stringify(a ?? []) === JSON.stringify(b ?? []);
 
+// This check runs before a build. Match parseMetadata's fences and call only the YAML reader.
+function readMetadata(file) {
+  const lines = readFileSync(file, "utf8").replace(/^\uFEFF/, "").split(/\r?\n/);
+  const end = lines.indexOf("---", 1);
+  try {
+    if (lines[0] !== "---" || end < 1) throw new Error("expected opening and closing --- lines");
+    const data = matter.engines.yaml.parse(lines.slice(1, end).join("\n"));
+    if (Object.prototype.toString.call(data) !== "[object Object]") throw new Error("expected a mapping");
+    return data;
+  } catch (error) {
+    console.error(`${file}: invalid YAML frontmatter (${error.message})`);
+    process.exit(1);
+  }
+}
+
 // --- source of truth: CommandSpecs from src/prompts ---
 const specs = readdirSync(PROMPTS)
   .filter((f) => f.endsWith(".md"))
   .map((f) => {
-    const { data } = matter(readFileSync(join(PROMPTS, f), "utf8"));
+    const data = readMetadata(join(PROMPTS, f));
     return { id: data.id, name: data.name, reads: data.reads ?? [], writes: data.writes ?? [] };
   });
 const specById = new Map(specs.map((s) => [s.id, s]));
@@ -62,7 +77,7 @@ const nonAliasTargets = targetsBlock
 // --- site facts: phase pages ---
 const pages = readdirSync(WORKFLOW)
   .filter((f) => f.endsWith(".mdx") && f !== "index.mdx")
-  .map((f) => ({ file: f, ...matter(readFileSync(join(WORKFLOW, f), "utf8")).data }));
+  .map((f) => ({ file: f, ...readMetadata(join(WORKFLOW, f)) }));
 
 // A1 — every CommandSpec id has exactly one page; no page references an unknown id.
 for (const s of specs) {

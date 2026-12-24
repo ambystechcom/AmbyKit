@@ -14,6 +14,10 @@ export class CursorEmitter extends BaseEmitter {
   readonly commandSurface: CommandSurface = "commands";
   readonly commandDir: string = join(".cursor", "commands");
 
+  protected override transformBody(spec: CommandSpec): string {
+    return spec.body.replaceAll("$ARGUMENTS", "the user's request following this command");
+  }
+
   /** Cursor commands are plain markdown — no frontmatter. */
   protected override commandFrontmatter(_spec: CommandSpec): Array<[string, string]> {
     return [];

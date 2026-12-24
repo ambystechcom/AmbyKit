@@ -2,11 +2,11 @@
 // `(file/path)` groups and its Verify line move into one fenced yaml block (`files:` and `verify:`), `format: 2` is added,
 // and checkboxes, markers, headings, checkpoints and every other byte stay as they were, in the file's own line endings.
 // The caller scans the file first (safety.ts) and reads the result back (FR-024); this assumes a scanned, safe input.
-import { parseDeclaredPaths } from "../dashboard.js";
+import { legacyPathGroup } from "../dashboard.js";
 import { VERIFY_LINE, parseMarkers, splitResult } from "../markers.js";
 import { detectTasksFormat } from "../spec-format/detect.js";
 
-const TASK = /^\s*-\s*\[([ xX])\]\s*\[(T\d+)\]\s*(.*)$/;
+const TASK = /^\s*-\s*\[[ xX]\]\s*\[(T\d+)\]/;
 const q = (s: string): string => JSON.stringify(s);
 
 export interface ConvertTasksOptions {
@@ -29,9 +29,8 @@ export interface ConvertedTasks {
 interface TaskInfo {
   index: number;
   id: string;
-  extract: boolean;
   items: string[];
-  stripped: string;
+  stripped: string[];
 }
 
 interface Phase {
@@ -39,6 +38,20 @@ interface Phase {
   end: number;
   tasks: TaskInfo[];
   verify: number[];
+}
+
+/** Move only recognized ownership. Keep annotations as a continuation of the task, after any markers. */
+export function extractTaskGroup(line: string) {
+  const { body } = parseMarkers(line);
+  const group = legacyPathGroup(body);
+  if (!group) return null;
+  const tail = line.slice(body.length).trimStart();
+  const stripped = [body.slice(0, group.index).trimEnd() + (tail ? ` ${tail}` : "")];
+  if (group.notes.length) {
+    const indent = /^\s*/.exec(line)?.[0] ?? "";
+    stripped.push(`${indent}  (${group.notes.join(", ")})`);
+  }
+  return { items: group.items, ownership: group.ownership, stripped };
 }
 
 export function convertTasks(text: string, opts: ConvertTasksOptions = {}): ConvertedTasks {
@@ -65,24 +78,8 @@ export function convertTasks(text: string, opts: ConvertTasksOptions = {}): Conv
     if (!cur) continue;
     const tm = TASK.exec(l);
     if (tm) {
-      const rest = tm[3] ?? "";
-      const pm = parseMarkers(rest);
-      const own = parseDeclaredPaths(pm.body);
-      const extract = own.paths.length > 0 || own.pathIssue === "glob";
-      const info: TaskInfo = { index: i, id: tm[2] ?? "", extract, items: [], stripped: l };
-      if (extract) {
-        const g = /\(([^()]*)\)\s*$/.exec(pm.body);
-        if (g) {
-          info.items = (g[1] ?? "")
-            .split(",")
-            .map((x) => x.replace(/`/g, "").trim())
-            .filter(Boolean);
-          const prefix = l.slice(0, l.length - rest.length);
-          const tail = pm.body === rest ? "" : rest.slice(pm.body.length).trimStart();
-          info.stripped = prefix + pm.body.slice(0, g.index).trimEnd() + (tail ? ` ${tail}` : "");
-        } else info.extract = false;
-      }
-      cur.tasks.push(info);
+      const group = extractTaskGroup(l);
+      if (group) cur.tasks.push({ index: i, id: tm[1] ?? "", items: group.items, stripped: group.stripped });
     } else if (VERIFY_LINE.test(l)) cur.verify.push(i);
   }
   for (const p of phases) if (p.verify.length > 1) return unchanged("a phase has more than one Verify line");
@@ -102,7 +99,7 @@ export function convertTasks(text: string, opts: ConvertTasksOptions = {}): Conv
       if (result === "failed") verifyLines.push(`  why: ${q(why ?? "")}`);
       verifyMoved += 1;
     }
-    const owned = p.tasks.filter((t) => t.extract);
+    const owned = p.tasks;
     const body: string[] = [];
     if (owned.length > 0) body.push("files:", ...owned.map((t) => `  ${t.id}: [${t.items.map(q).join(", ")}]`));
     body.push(...verifyLines);
@@ -116,10 +113,8 @@ export function convertTasks(text: string, opts: ConvertTasksOptions = {}): Conv
       while (last > p.start && (lines[last] ?? "").trim() === "") last--;
       insertAfter.set(last, ["", ...block]);
     }
-    if (!dual) {
-      for (const t of owned) replace.set(t.index, [t.stripped]);
-      filesMoved += owned.length;
-    } else filesMoved += owned.length;
+    if (!dual) for (const t of owned) replace.set(t.index, t.stripped);
+    filesMoved += owned.length;
   }
 
   const body: string[] = [];

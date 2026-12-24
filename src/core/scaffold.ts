@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { referenceDir, rolesDir, templatesDir } from "./paths.js";
+import { loadRoles, parseRole, ROLES_DIR } from "./roles.js";
 
 /** Artifact templates installed into a consumer's `.amby/templates/` (referenced by the prompts). */
 export const ARTIFACT_TEMPLATES = [
@@ -57,4 +58,15 @@ export function installArtifactTemplates(projectRoot: string, dryRun = false): I
     copy(join(rolesDir(), name), posix.join(".amby", "roles", name));
   }
   return result;
+}
+
+/** Overlay only missing defaults. Existing custom definitions belong to the project. */
+export function plannedRoles(root: string, created: string[]) {
+  const missing = SHIPPED_ROLES.filter((name) => created.includes(posix.join(ROLES_DIR, name)));
+  if (!missing.length) return undefined;
+  const roles = loadRoles(root);
+  for (const name of missing) {
+    roles.push(parseRole(readFileSync(join(rolesDir(), name), "utf8"), posix.join(ROLES_DIR, name)));
+  }
+  return roles.sort((a, b) => a.id.localeCompare(b.id));
 }

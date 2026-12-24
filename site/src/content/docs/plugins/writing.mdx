@@ -68,8 +68,19 @@ documentation for where it reads commands. A working example with three targets 
    For a host that reads one `SKILL.md` per command, extend `api.SkillsEmitter`; for TOML commands, `api.TomlCommandEmitter`.
    Both need only `toolId`, `displayName` and `commandDir`. Keep the output deterministic: no timestamps or random values.
 
+   Give each target a unique ID. A `toolId` belongs to one emitter. For aliases, reuse the same emitter instance.
+   Set `scope: "project"` or `scope: "user"` on every file. Paths must be relative to the project root or home
+   directory respectively. User files require `ambykit sync --include-user`. Both scopes reject absolute paths,
+   drive prefixes, `..`, symlinks, junctions and files with multiple hard links.
+
+   Sync normalizes both slash styles and `.` components within a scope and ignores case on Windows.
+   If two targets share a destination, match the bytes, merge mode, prefix and protection settings.
+   Sync writes one file or reports both owners on conflict. Only the `--agent=<id>` self-report can differ.
+
 4. **Test it against the row.** With AmbyKit installed as a dev dependency, the test kit emits every phase and lists every
-   difference from your row in one error:
+   difference from your row in one error. Each expected path must have a project-scoped command file.
+   A same-named user file cannot satisfy the row. Close YAML frontmatter with a second `---` line
+   and list YAML or TOML keys in order.
 
    ```js
    // contract.test.mjs

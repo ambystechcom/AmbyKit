@@ -5,12 +5,14 @@
 // Edits are targeted line edits on the text, never a re-serialization, so diffs stay minimal, comments and prose survive,
 // and the file's own line endings are kept. Every edit is read back through the real readers: the new text must differ
 // from the old only in the one field that was asked for, otherwise the edit is refused and nothing is written.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { canonicalStoryId, parseDeclaredPaths } from "../dashboard.js";
+import { existsSync, readFileSync } from "node:fs";
+import { writeFileAtomic } from "../fleet/lock.js";
+import { canonicalStoryId, legacyPathGroup, parseDeclaredPaths } from "../dashboard.js";
+import { fencedLines, STATUS_BULLET } from "../markdown.js";
 import { VERIFY_LINE, parseMarkers, splitResult } from "../markers.js";
 import { scanBlocks, type Block } from "./blocks.js";
 import { detectSpecFormat, detectTasksFormat } from "./detect.js";
-import { readFrontmatter } from "./frontmatter.js";
+import { parseYaml, readFrontmatter } from "./frontmatter.js";
 import { readSpec, readTasks } from "./dispatch.js";
 import type { FormatIssue, StoryProgress, TaskLine } from "./model.js";
 
@@ -53,7 +55,7 @@ interface TaskCtx {
 
 function findTask(text: string, taskId: string): TaskCtx | string {
   const r = readTasks(text, { file: "tasks.md" });
-  if (r.format === 2 && errorsOf(r.issues).length > 0) return `fix the file first: ${describeErrors(r.issues)}`;
+  if (errorsOf(r.issues).length > 0) return `fix the file first: ${describeErrors(r.issues)}`;
   const id = taskId.toUpperCase();
   const hits = r.tasks.filter((t) => t.id === id);
   if (hits.length === 0) return `unknown task ${taskId}`;
@@ -83,9 +85,14 @@ function checkFilesEdit(before: string, after: string, taskId: string, paths: st
   const b = readTasks(after, { file: "tasks.md" });
   if (errorsOf(b.issues).length > 0) return `the result would not read back: ${describeErrors(b.issues)}`;
   const diffs: string[] = [];
-  const mask = (t: TaskLine): unknown => ({ ...t, paths: undefined, pathIssue: undefined, description: undefined });
-  sameModel("other tasks", a.tasks.filter((t) => t.id !== taskId).map(mask), b.tasks.filter((t) => t.id !== taskId).map(mask), diffs);
-  sameModel("the task's other fields", a.tasks.filter((t) => t.id === taskId).map(mask), b.tasks.filter((t) => t.id === taskId).map(mask), diffs);
+  const rest = (t: TaskLine): unknown => {
+    const description = a.format === 1 && (t.paths.length || t.pathIssue === "glob")
+      ? t.description.replace(/\s*\([^()]*\)\s*$/, "").trim()
+      : t.description;
+    return { ...t, paths: undefined, pathIssue: undefined, description };
+  };
+  sameModel("other tasks", a.tasks.filter((t) => t.id !== taskId), b.tasks.filter((t) => t.id !== taskId), diffs);
+  sameModel("the task's other fields", a.tasks.filter((t) => t.id === taskId).map(rest), b.tasks.filter((t) => t.id === taskId).map(rest), diffs);
   sameModel("phases", a.phases, b.phases, diffs);
   const want = parseDeclaredPaths(`(${paths.join(", ")})`).paths;
   const got = b.tasks.find((t) => t.id === taskId)?.paths ?? [];
@@ -107,30 +114,30 @@ export function setTaskFiles(text: string, taskId: string, paths: string[]): Edi
   let next: string[] | null = null;
 
   if (found.format === 1) {
-    const re = new RegExp(`^(\\s*-\\s*\\[[ xX]\\]\\s*\\[${id}\\]\\s*)(.*)$`);
-    const i = lines.findIndex((l) => re.test(l));
-    if (i === -1) return refuse(`unknown task ${taskId}`);
-    const m = re.exec(lines[i] as string) as RegExpExecArray;
-    const rest = m[2] ?? "";
-    const pm = parseMarkers(rest);
-    const tail = pm.body === rest ? "" : rest.slice(pm.body.length).trimStart();
-    const group = /\(([^()]*)\)\s*$/.exec(pm.body);
-    const body = group ? pm.body.slice(0, group.index).trimEnd() : pm.body;
-    const line = `${m[1]}${body} (${paths.join(", ")})${tail ? ` ${tail}` : ""}`;
+    const group = trailingGroup(lines, id);
+    if (!group) return refuse(`unknown task ${taskId}`);
     next = [...lines];
-    next[i] = line;
+    next[group.at] = group.withPaths(paths);
   } else {
     const task = found.task;
     const { blocks, ordinal } = blocksOfPhase(text, task.phase);
     const taskLine = lines.findIndex((l) => new RegExp(`^\\s*-\\s*\\[[ xX]\\]\\s*\\[${id}\\]`).test(l));
     const entry = `${id}: [${paths.map(q).join(", ")}]`;
-    const perTask = blocks.find((b) => b.followsTask === id && /^files\s*:\s*\[/m.test(b.src));
-    const phaseBlock = blocks.find((b) => /^files\s*:\s*$/m.test(b.src));
+    // Both layouts can spell the key as a bare "files:" followed by an indented value.
+    const taskBlocks = new Set(blocks.filter((block) => {
+      const data = parseYaml(block.src, block.start + 1, "tasks block", "tasks.md", []);
+      return data && typeof data === "object" && "files" in data && Array.isArray(data.files);
+    }));
+    const perTask = blocks.find((b) => taskBlocks.has(b) && b.followsTask === id);
+    const phaseBlock = blocks.find((b) => !taskBlocks.has(b) && /^files\s*:\s*$/m.test(b.src));
     if (perTask) {
       const [from, to] = bodyRange(perTask);
       const at = lines.findIndex((l, k) => k >= from && k <= to && /^\s*files\s*:/.test(l));
+      if (at === -1 || lines.slice(at, to + 1).some((line) => /(?:^|\s)#/.test(line))) {
+        return refuse("cannot safely replace a task file list containing comments or unsupported syntax");
+      }
       next = [...lines];
-      next[at] = `${perTask.indent}files: [${paths.map(q).join(", ")}]`;
+      next.splice(at, to - at + 1, `${perTask.indent}files: [${paths.map(q).join(", ")}]`);
     } else if (phaseBlock) {
       const [from, to] = bodyRange(phaseBlock);
       const ind = phaseBlock.indent;
@@ -158,7 +165,7 @@ export function setTaskFiles(text: string, taskId: string, paths: string[]): Edi
       next = [...lines.slice(0, from), ...out, ...lines.slice(to + 1)];
     } else {
       // no files block yet: add `files:` to the phase's block (before `verify:`), or create a block after the phase's last line
-      const anyBlock = blocks[0];
+      const anyBlock = blocks.find((b) => !/^files\s*:/m.test(b.src) && /^verify\s*:/m.test(b.src));
       if (anyBlock) {
         const [from, to] = bodyRange(anyBlock);
         const ind = anyBlock.indent;
@@ -175,10 +182,48 @@ export function setTaskFiles(text: string, taskId: string, paths: string[]): Edi
       }
     }
   }
+  // A dual-write file (audit B31b) still carries the 1.x trailing group on the task line: keep it in step with the block.
+  // Only a group that was an exact copy of the block is one; any other parenthetical is prose in v2 (030 C-6) and stays.
+  const original = found.format === 2 ? trailingGroup(lines, id) : null;
+  const dualCopy = original !== null && original.has && JSON.stringify(original.paths) === JSON.stringify(found.task.paths);
+  if (dualCopy) {
+    const group = trailingGroup(next as string[], id);
+    if (group) (next as string[])[group.at] = group.withPaths(paths);
+  }
   const after = (next as string[]).join(eol);
-  const bad = checkFilesEdit(text, after, id, paths);
+  const bad =
+    checkFilesEdit(text, after, id, paths) ??
+    (dualCopy ? dualWriteDrift(readTasks(after, { file: "tasks.md" }).issues, "trailing-group-disagrees", `${id}:`) : null);
   if (bad) return refuse(bad);
   return { ok: true, text: after, summary: `${id} files set: ${paths.join(", ")}` };
+}
+
+/** A task line's 1.x trailing `(paths)` group: where the line is, whether it has a group, and the line with new paths. */
+function trailingGroup(lines: string[], id: string): { at: number; has: boolean; paths: string[]; withPaths: (paths: string[]) => string } | null {
+  const re = new RegExp(`^(\\s*-\\s*\\[[ xX]\\]\\s*\\[${id}\\]\\s*)(.*)$`);
+  const at = lines.findIndex((l) => re.test(l));
+  if (at === -1) return null;
+  const m = re.exec(lines[at] as string) as RegExpExecArray;
+  const rest = m[2] ?? "";
+  const pm = parseMarkers(rest);
+  const tail = pm.body === rest ? "" : rest.slice(pm.body.length).trimStart();
+  const group = legacyPathGroup(pm.body);
+  const body = group ? pm.body.slice(0, group.index).trimEnd() : pm.body;
+  return {
+    at,
+    has: group !== null,
+    paths: group?.ownership.paths ?? [],
+    withPaths: (paths) => `${m[1]}${body} (${[...paths, ...(group?.notes ?? [])].join(", ")})${tail ? ` ${tail}` : ""}`,
+  };
+}
+
+/**
+ * Dual-write files (030:FR-023) carry each field twice; after an edit the reader must see both copies agree for the item
+ * that was edited (audit B31b), otherwise the edit is refused and nothing is written.
+ */
+function dualWriteDrift(issues: FormatIssue[], kind: string, prefix: string): string | null {
+  const hit = issues.find((i) => i.kind === kind && i.message.startsWith(prefix));
+  return hit ? `refused: this dual-write file would disagree with itself (${hit.message}); nothing was written. Run \`ambykit migrate\` to leave dual-write first` : null;
 }
 
 function checkVerifyEdit(before: string, after: string, phase: number, result: WriterResult, why: string): string | null {
@@ -201,7 +246,7 @@ export function setVerifyResult(text: string, phase: number, result: string, why
   if (!(WRITER_RESULTS as readonly string[]).includes(result)) return refuse(`invalid result \`${result}\` (use ${WRITER_RESULTS.join(", ")})`);
   const res = result as WriterResult;
   const r = readTasks(text, { file: "tasks.md" });
-  if (r.format === 2 && errorsOf(r.issues).length > 0) return refuse(`fix the file first: ${describeErrors(r.issues)}`);
+  if (errorsOf(r.issues).length > 0) return refuse(`fix the file first: ${describeErrors(r.issues)}`);
   const ph = r.phases.find((p) => p.phase === phase);
   if (!ph) return refuse(`unknown phase ${phase}`);
   if (ph.check === undefined) return refuse(`phase ${phase} has no Verify check to record a result against`);
@@ -210,26 +255,10 @@ export function setVerifyResult(text: string, phase: number, result: string, why
   let next: string[];
 
   if (r.format === 1) {
-    let current = 0;
-    let at = -1;
-    let seen = -1;
-    for (let k = 0; k < lines.length; k++) {
-      if (/^##\s+/.test(lines[k] as string)) {
-        current += 1;
-        continue;
-      }
-      if (VERIFY_LINE.test(lines[k] as string) && r.phases[current - 1]?.phase === phase && seen === -1) {
-        seen = k;
-        at = k;
-      }
-    }
+    const at = verifyLineOf(lines, r.phases, phase);
     if (at === -1) return refuse(`phase ${phase} has no Verify line`);
-    const line = lines[at] as string;
-    const m = /^(\s*(?:-\s*)?\*\*Verify:\*\*\s*)(.*?)\s*$/.exec(line) as RegExpExecArray;
-    const check = splitResult(m[2] ?? "").check;
-    const suffix = res === "passed" ? "✓ passed" : res === "failed" ? `✗ failed${reason ? `: ${reason}` : ""}` : "? unverified";
     next = [...lines];
-    next[at] = `${m[1]}${check} ${suffix}`;
+    next[at] = verifyLineWith(lines[at] as string, res, reason);
   } else {
     const { blocks } = blocksOfPhase(text, phase);
     const vb = blocks.find((b) => /^verify\s*:/m.test(b.src));
@@ -250,10 +279,36 @@ export function setVerifyResult(text: string, phase: number, result: string, why
     const out = [...body.slice(0, vAt + 1), ...kept, ...body.slice(vEnd)];
     next = [...lines.slice(0, from), ...out, ...lines.slice(to + 1)];
   }
+  // A dual-write file (audit B31b) still carries the 1.x Verify line in the phase: keep its result in step with the block.
+  if (r.format === 2) {
+    const at = verifyLineOf(next, r.phases, phase);
+    if (at !== -1) next[at] = verifyLineWith(next[at] as string, res, reason);
+  }
   const after = next.join(eol);
-  const bad = checkVerifyEdit(text, after, phase, res, reason);
+  const bad = checkVerifyEdit(text, after, phase, res, reason) ?? dualWriteDrift(readTasks(after, { file: "tasks.md" }).issues, "verify-line-disagrees", `phase ${phase}:`);
   if (bad) return refuse(bad);
   return { ok: true, text: after, summary: `phase ${phase} Verify ${res}${reason ? `: ${reason}` : ""}` };
+}
+
+/** The 1.x `**Verify:**` line of the phase numbered `phase` (the first one in its `##` section), or -1. */
+function verifyLineOf(lines: string[], phases: { phase: number }[], phase: number): number {
+  let current = 0;
+  for (let k = 0; k < lines.length; k++) {
+    if (/^##\s+/.test(lines[k] as string)) {
+      current += 1;
+      continue;
+    }
+    if (VERIFY_LINE.test(lines[k] as string) && phases[current - 1]?.phase === phase) return k;
+  }
+  return -1;
+}
+
+/** A 1.x Verify line with its result suffix replaced; the check text is kept as written. */
+function verifyLineWith(line: string, res: WriterResult, reason: string): string {
+  const m = /^(\s*(?:-\s*)?\*\*Verify:\*\*\s*)(.*?)\s*$/.exec(line) as RegExpExecArray;
+  const check = splitResult(m[2] ?? "").check;
+  const suffix = res === "passed" ? "✓ passed" : res === "failed" ? `✗ failed${reason ? `: ${reason}` : ""}` : "? unverified";
+  return `${m[1]}${check} ${suffix}`;
 }
 
 // ── spec.md: story status ────────────────────────────────────────────────────────────────────────
@@ -280,7 +335,7 @@ export function setStoryStatus(text: string, feature: string, storyRef: string, 
   if (!(WRITER_STATUSES as readonly string[]).includes(status)) return refuse(`invalid status \`${status}\` (use ${WRITER_STATUSES.join(", ")})`);
   const id = canonicalStoryId(storyRef);
   const before = storiesOf(text, feature);
-  if (before.format === 2 && errorsOf(before.issues).length > 0) return refuse(`fix the file first: ${describeErrors(before.issues)}`);
+  if (errorsOf(before.issues).length > 0) return refuse(`fix the file first: ${describeErrors(before.issues)}`);
   const story = before.stories.find((s) => s.id === id);
   if (!story) return refuse(`unknown story ${storyRef}`);
   const { lines, eol } = split(text);
@@ -307,21 +362,24 @@ export function setStoryStatus(text: string, feature: string, storyRef: string, 
     while (entryEnd > entryAt + 1 && (lines[entryEnd - 1] as string).trim() === "") entryEnd--;
     next = [...lines];
     const sAt = lines.findIndex((l, k) => k > entryAt && k < entryEnd && /^\s*status\s*:/.test(l));
-    if (sAt !== -1) next[sAt] = `${/^(\s*)/.exec(lines[sAt] as string)?.[1] ?? keyIndent}status: ${status}`;
-    else next.splice(entryEnd, 0, `${keyIndent}status: ${status}`);
-  } else {
-    const headRe = new RegExp(`^#{2,4}\\s+${story.displayId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
-    const h = lines.findIndex((l) => headRe.test(l));
-    if (h === -1) return refuse(`story ${storyRef} has no heading`);
-    let end = lines.length;
-    for (let k = h + 1; k < lines.length; k++) {
-      if (/^#{2,4}\s+/.test(lines[k] as string)) {
-        end = k;
-        break;
-      }
+    if (sAt !== -1) {
+      const scalar = /^(\s*status\s*:\s*)(["']?)[a-z-]+\2(\s*(?:#.*)?)$/i;
+      const line = lines[sAt]!;
+      if (!scalar.test(line)) return refuse("cannot safely edit this story status value");
+      next[sAt] = line.replace(scalar, (_, prefix: string, quote: string, suffix: string) => prefix + quote + status + quote + suffix);
     }
+    else next.splice(entryEnd, 0, `${keyIndent}status: ${status}`);
+    // A dual-write file (audit B31b) still carries the 1.x `**status:**` bullet under the heading: keep it in step.
+    const section = storySection(next, story.displayId);
+    if (section?.ambiguous) return refuse(`ambiguous status bullets for ${story.displayId}`);
+    if (section && section.status !== -1) next[section.status] = (next[section.status] as string).replace(/(\*\*status:\*\*\s*)[a-z-]+/i, `$1${status}`);
+  } else {
+    const section = storySection(lines, story.displayId);
+    if (!section) return refuse(`story ${storyRef} has no heading`);
+    if (section.ambiguous) return refuse(`ambiguous status bullets for ${story.displayId}`);
+    const { heading: h, end } = section;
     next = [...lines];
-    const sAt = lines.findIndex((l, k) => k > h && k < end && /\*\*status:\*\*\s*[a-z-]+/i.test(l));
+    const sAt = section.status;
     if (sAt !== -1) next[sAt] = (lines[sAt] as string).replace(/(\*\*status:\*\*\s*)[a-z-]+/i, `$1${status}`);
     else {
       let last = h;
@@ -330,30 +388,61 @@ export function setStoryStatus(text: string, feature: string, storyRef: string, 
     }
   }
   const after = next.join(eol);
-  const bad = checkStatusEdit(text, after, feature, id, status);
+  const bad =
+    checkStatusEdit(text, after, feature, id, status) ??
+    (before.format === 2 ? dualWriteDrift(storiesOf(after, feature).issues, "v1-data-disagrees", `${story.displayId}:`) : null);
   if (bad) return refuse(bad);
   return { ok: true, text: after, summary: `${story.displayId} status set: ${status}` };
+}
+
+/** A story's section: its heading line, the line after the section, and its 1.x `**status:**` bullet (-1 when none). */
+function storySection(lines: string[], displayId: string): { heading: number; end: number; status: number; ambiguous: boolean } | null {
+  const fenced = fencedLines(lines);
+  const headRe = new RegExp(`^#{2,4}\\s+${displayId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+  const heading = lines.findIndex((l, i) => !fenced.has(i) && headRe.test(l));
+  if (heading === -1) return null;
+  let end = lines.length;
+  for (let k = heading + 1; k < lines.length; k++) {
+    if (!fenced.has(k) && /^#{1,4}\s+/.test(lines[k] as string)) {
+      end = k;
+      break;
+    }
+  }
+  let status = -1;
+  for (let i = heading + 1; i < end; i++) {
+    if (fenced.has(i) || !/^\s*[-*]\s+\*\*status:\*\*/i.test(lines[i]!)) continue;
+    if (status !== -1 || !STATUS_BULLET.test(lines[i]!)) return { heading, end, status, ambiguous: true };
+    status = i;
+  }
+  return { heading, end, status, ambiguous: false };
 }
 
 export function formatOf(kind: "spec" | "tasks", text: string): 1 | 2 {
   return kind === "spec" ? detectSpecFormat(text).format : detectTasksFormat(text).format;
 }
 
-// ── applying to a file, with read-back and restore ─────────────────────────────────────────────────
+// ── applying to a file with a snapshot check ─────────────────────────────────────────────────
 
 /**
- * Read `file`, apply `edit` to its text, write the result, then read the file back from disk; if what is on disk is not
- * exactly the edited text (an editor or a concurrent writer got in between), put the original text back and refuse.
+ * Read `file` and apply `edit` to its text without writing anything: the preview `--dry-run` prints (audit B03). It runs the
+ * same edit and read-back checks as `applyEdit`, so a preview refuses exactly what the real edit would refuse.
  */
+export function planEdit(file: string, edit: (text: string) => EditOutcome): EditOutcome {
+  if (!existsSync(file)) return refuse(`${file} not found`);
+  return edit(readFileSync(file, "utf8"));
+}
+
+/** Replace only the snapshot we planned. A later editor save must never be rolled back. */
 export function applyEdit(file: string, edit: (text: string) => EditOutcome): EditOutcome {
   if (!existsSync(file)) return refuse(`${file} not found`);
   const original = readFileSync(file, "utf8");
   const out = edit(original);
   if (!out.ok || out.text === original) return out;
-  writeFileSync(file, out.text, "utf8");
-  if (readFileSync(file, "utf8") !== out.text) {
-    writeFileSync(file, original, "utf8");
-    return refuse(`${file} changed while it was being written; the original was restored, nothing was changed`);
+  try {
+    writeFileAtomic(file, out.text, { expected: original });
+    if (readFileSync(file, "utf8") !== out.text) return refuse(`${file} changed during the edit; check the latest contents`);
+    return out;
+  } catch (err) {
+    return refuse(`could not apply the edit: ${(err as Error).message}`);
   }
-  return out;
 }

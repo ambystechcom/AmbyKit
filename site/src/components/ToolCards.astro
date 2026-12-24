@@ -6,7 +6,9 @@
 //   - Antigravity and Codex are not in Simple Icons, so they are inline SVG from Lobe Icons (MIT).
 import "../styles/tool-icons.css";
 
-const href = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/cli/compatibility/`;
+// Each card opens its own setup section on the compatibility page (audit E03); the anchors are the slugs of its headings.
+const page = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/cli/compatibility/`;
+const anchor = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 type Tool = { name: string; desc: string; glyph?: string; path?: string };
 const tools: Tool[] = [
@@ -31,7 +33,7 @@ const tools: Tool[] = [
   {
     tools.map((t) => (
       <li>
-        <a class="ak-toolcard" href={href}>
+        <a class="ak-toolcard" href={`${page}#${anchor(t.name)}`}>
           <span class="ak-toolmark" aria-hidden="true">
             {t.glyph ? (
               <i class={`ti ti-${t.glyph}`} />

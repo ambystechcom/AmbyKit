@@ -1,3 +1,5 @@
+import { stringifyUpdate } from "./json-numbers.js";
+
 // Config schema version (030:FR-014, C-4). `.amby/config.json` carries `schemaVersion`; a config without one is read as
 // version 1 and never modified by any command except `migrate`, which upgrades it with every setting preserved, unknown
 // fields included. A newer or unparseable config is left alone and reported. Everything here is pure.
@@ -26,7 +28,7 @@ export interface UpgradeResult {
 export function upgradeConfig(raw: Record<string, unknown>): UpgradeResult {
   const from = readSchemaVersion(raw);
   if (from >= CONFIG_SCHEMA_VERSION) return { config: { ...raw }, changed: false, from, to: from };
-  const config: Record<string, unknown> = {};
+  const config: Record<string, unknown> = Object.create(null);
   let placed = false;
   for (const [k, v] of Object.entries(raw)) {
     if (k === "schemaVersion") continue;
@@ -75,5 +77,5 @@ export function planConfigUpgrade(text: string | null, file = ".amby/config.json
   }
   const up = upgradeConfig(parsed as Record<string, unknown>);
   if (!up.changed) return { action: "current", reason: `${file} already has schemaVersion ${from}` };
-  return { action: "write", text: JSON.stringify(up.config, null, 2) + "\n", from: up.from, to: up.to };
+  return { action: "write", text: stringifyUpdate(text, up.config, 2) + "\n", from: up.from, to: up.to };
 }

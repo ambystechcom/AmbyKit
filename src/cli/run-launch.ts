@@ -60,6 +60,8 @@ export function startJob(s: Session, rt: LaneRuntime, job: JobKind, opts: { find
     return false;
   }
   rt.job = job;
+  if (job === "worker") delete rt.file.review;
+  else rt.file.review = { stage: job, round: rt.round };
   rt.startedMs = s.now();
   delete rt.exit;
   delete rt.exitedMs;

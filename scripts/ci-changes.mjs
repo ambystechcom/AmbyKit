@@ -14,11 +14,12 @@
  * A file can be in two groups (src/prompts/ is code and site). With no usable base (a new branch), everything is code.
  */
 import { execFileSync } from "node:child_process";
+import { parsePluginName } from "./plugin-release.mjs";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const SITE = [/^site\//, /^src\/prompts\//, /^src\/emitters\/index\.ts$/, /^scripts\/check-docs-sync\.mjs$/];
+const SITE = [/^site\//, /^src\/prompts\//, /^src\/emitters\/index\.ts$/, /^scripts\/check-docs-sync\.mjs$/, /^scripts\/check-site-dist\.mjs$/];
 const DOCS = [/^docs\//, /^public\//, /^[^/]+\.md$/, /^LICENSE$/];
 const SELFHOST = [/^specs\//, /^\.amby\//, /^AGENTS\.md$/, /^CLAUDE\.md$/];
 const PLUGIN = /^plugins\/([^/]+)\//;
@@ -37,7 +38,7 @@ export function classify(paths) {
   for (const p of paths) {
     const plugin = PLUGIN.exec(p);
     if (any(SITE, p)) out.site = true;
-    if (plugin) {
+    if (plugin && parsePluginName(plugin[1]).ok) {
       if (!out.plugins.includes(plugin[1])) out.plugins.push(plugin[1]);
     } else if (any(SELFHOST, p)) {
       out.selfhost = true;
@@ -54,7 +55,7 @@ export function classify(paths) {
 function changedFiles(base, head) {
   if (!base || /^0+$/.test(base)) return null;
   try {
-    return execFileSync("git", ["diff", "--name-only", `${base}...${head}`], { encoding: "utf8" }).split("\n").filter(Boolean);
+    return execFileSync("git", ["diff", "--name-only", "-z", `${base}...${head}`], { encoding: "utf8" }).split("\0").filter(Boolean);
   } catch {
     return null;
   }

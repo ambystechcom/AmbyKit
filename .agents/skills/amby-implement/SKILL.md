@@ -24,7 +24,8 @@ Run `ambykit activity <feature> --agent=codex --phase=implement` first, with tha
    `ambykit edit status <feature> US-# in-progress`. Never edit story data, files or Verify results by hand: use
    `ambykit edit status|files|verify`. After each checked task, run
    `ambykit activity <feature> --agent=codex --phase=implement --task=T###` (ignore errors).
-5. At a phase checkpoint, run that phase's Verify check (its `**Verify:**` line or `verify:` block) before passing it
+5. Verify commands require trusted policy or explicit approval. Ask a person for manual checks.
+   At a phase checkpoint, run that phase's Verify check (its `**Verify:**` line or `verify:` block) before passing it
    (none: say so and continue). Record the result with
    `ambykit edit verify <feature> <phase> --result=passed|failed|unverified [--why=<why>]`, replacing any earlier one.
    Never pass the checkpoint on a failure: fix it and run again. If you cannot run the check, ask a person to run or

@@ -16,18 +16,39 @@ import { withStability } from "../core/run-stability.js";
 const sh = (s: string): string => `'${s.replace(/'/g, `'\\''`)}'`;
 const ps = (s: string): string => `'${s.replace(/'/g, "''")}'`;
 
+/** Start-Process joins arrays with spaces. Supply a single Windows command line with each value quoted. */
+function nativeArg(value: string): string {
+  const escaped = value.replace(/(\\*)"/g, (_, slashes: string) => slashes + slashes + '\\"')
+    .replace(/\\+$/, (slashes) => slashes + slashes);
+  return '"' + escaped + '"';
+}
+
+const waitShell = [
+  'status=0',
+  'for pid in $pids; do',
+  '  wait "$pid" || status=$?',
+  'done',
+  'if [ "$status" -ne 0 ]; then exit "$status"; fi',
+  'pids=""',
+];
+const waitPowerShell = [
+  "$jobs | Wait-Process",
+  "foreach ($job in $jobs) { if ($job.ExitCode -ne 0) { exit $job.ExitCode } }",
+  "$jobs = @()",
+];
+
 export function shellScript(feature: string, plan: LaunchEntry[], batch: number): string {
-  const lines = ["#!/bin/sh", `# ${withStability(`ambykit run --emit-script for ${feature}`)}. Review before running; nothing has been launched.`, "set -e"];
+  const lines = ["#!/bin/sh", `# ${withStability(`ambykit run --emit-script for ${feature}`)}. Review before running; nothing has been launched.`, "set -e", 'pids=""'];
   let n = 0;
   for (const e of plan) {
     if (!e.command) continue;
     const cmd = [e.command.exe, ...e.command.args].map(sh).join(" ");
     const stdin = e.command.stdin !== undefined ? ` < ${sh(e.promptFile)}` : "";
-    lines.push(`(cd ${sh(e.cwd)} && ${cmd}${stdin}) &`);
+    lines.push(`(cd ${sh(e.cwd)} && ${cmd}${stdin}) &`, 'pids="$pids $!"');
     n += 1;
-    if (n % batch === 0) lines.push("wait");
+    if (n % batch === 0) lines.push(...waitShell);
   }
-  if (n % batch !== 0) lines.push("wait");
+  if (n % batch !== 0) lines.push(...waitShell);
   return lines.join("\n") + "\n";
 }
 
@@ -36,13 +57,13 @@ export function powershellScript(feature: string, plan: LaunchEntry[], batch: nu
   let n = 0;
   for (const e of plan) {
     if (!e.command) continue;
-    const args = e.command.args.map(ps).join(", ");
+    const args = e.command.args.length ? " -ArgumentList " + ps(e.command.args.map(nativeArg).join(" ")) : "";
     const stdin = e.command.stdin !== undefined ? ` -RedirectStandardInput ${ps(e.promptFile)}` : "";
-    lines.push(`$jobs += Start-Process -FilePath ${ps(e.command.exe)} -ArgumentList @(${args}) -WorkingDirectory ${ps(e.cwd)}${stdin} -NoNewWindow -PassThru`);
+    lines.push(`$jobs += Start-Process -FilePath ${ps(e.command.exe)}${args} -WorkingDirectory ${ps(e.cwd)}${stdin} -NoNewWindow -PassThru`);
     n += 1;
-    if (n % batch === 0) lines.push("$jobs | Wait-Process", "$jobs = @()");
+    if (n % batch === 0) lines.push(...waitPowerShell);
   }
-  if (n % batch !== 0) lines.push("$jobs | Wait-Process");
+  if (n % batch !== 0) lines.push(...waitPowerShell);
   return lines.join("\r\n") + "\r\n";
 }
 

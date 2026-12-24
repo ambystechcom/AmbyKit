@@ -30,6 +30,12 @@ export class UpdateCommand extends BaseCommand {
     const latest = await this.latestVersion();
 
     if (latest !== null && isOutdated(installed, latest)) {
+      if (this.dryRun) {
+        // A preview never runs the global installer (audit B39).
+        this.info(`Dry run, nothing installed. Would update AmbyKit ${installed} → ${latest} with: npm install -g ${PACKAGE}@latest`);
+        this.info("After the update, `ambykit update` refreshes this project's prompts.");
+        return 0;
+      }
       return this.updateCli(installed, latest);
     }
     // CLI is current (or latest unknown) → refresh the project's prompts (US-3) and report (US-4).
@@ -76,18 +82,18 @@ export class UpdateCommand extends BaseCommand {
     const files = buildEmittedFiles(root, config, session?.registry);
     const result = applyFiles(root, files, { dryRun: this.dryRun, includeUser: false });
     const changed = this.dryRun ? result.wouldChange.length : result.written.length;
-    if (changed === 0) {
+    if (changed === 0 && this.writeStatus(result) === 0) {
       this.success("Everything is up to date.");
       return failed;
     }
-    this.success(`${this.dryRun ? "Would refresh" : "Refreshed"} ${changed} prompt file(s).`);
+    if (this.writeStatus(result) === 0) this.success(`${this.dryRun ? "Would refresh" : "Refreshed"} ${changed} prompt file(s).`);
     this.printSummary(result);
-    return failed;
+    return Math.max(failed, this.writeStatus(result));
   }
 
   /** The latest published version (awaited, since the user explicitly asked). Overridable in tests. */
   protected async latestVersion(): Promise<string | null> {
-    return refreshLatest(3000);
+    return refreshLatest(3000, { writeCache: !this.dryRun });
   }
 
   /** Run the global install; return whether it succeeded. Overridable in tests. */

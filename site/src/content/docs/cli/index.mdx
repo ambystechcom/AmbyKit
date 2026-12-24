@@ -11,8 +11,18 @@ Run via `npx @ambystech/ambykit <command>` or install globally and use `ambykit 
 ## Global flags
 
 - `--verbose` — detailed logging.
-- `--dry-run` — show what would change without writing files.
+- `--dry-run` — show what would change without writing files. Every command honors it: nothing is written, no lock or
+  state directory is created, no installer runs and nothing is launched. Commands that change state print a preview of
+  the change (`edit`, `directive`, `activity`, `update`, `fleet start|update|claim|release|note`, `fleet status --rebuild`,
+  `ambykit run <feature>`).
+  Commands that reject the flag before starting include `lane merge`, `mcp`, `dashboard --interactive`, `run approve|reject`, `run pause|stop|resume`,
+  multi-feature fleet runs, `--continue-run` and `--continue-fleet`.
+- `--` ends option parsing. Use `ambykit edit files 001-alpha T001 -- -notes.md src/main.ts` to pass a name beginning with a hyphen.
 - `--yes` — assume yes for prompts; skips interactive tool selection.
+
+Use the full directory name under `specs/` when features share a number. For example, if both
+`001-alpha` and `001-beta` exist, use `ambykit graph 001-alpha`. An ambiguous number in an edit,
+graph query or fleet selection produces a list of candidates.
 
 Output adapts to your terminal — color + glyphs when interactive, plain text when piped or under
 `NO_COLOR`, ASCII fallback where glyphs are unsupported, and byte-stable `--json`.
@@ -23,14 +33,21 @@ Output adapts to your terminal — color + glyphs when interactive, plain text w
 ambykit init [dir] [--tools=claude,…] [--yes] [--dry-run]
 ```
 
-Scaffold AmbyKit into a project: creates `.amby/` (constitution + `config.json`), detects installed
+Scaffolding creates `.amby/` (constitution + `config.json`) and `specs/`, detects installed
 assistants, emits their native files, and writes the shared `AGENTS.md` (+ `CLAUDE.md` bridge for
-Claude). With no `--tools` on an interactive terminal it opens a tool picker.
+Claude). With no `--tools` on an interactive terminal it opens a tool picker. Write `--tools=<ids>` with `=`;
+`--tools codex` is refused. Running `init` again keeps every setting in `.amby/config.json` and changes only the tool
+selection. Without `--tools`, a new project is set up for the assistants its files show (`.cursor/` selects `cursor`,
+`.claude/` selects `claude`); with none, the default is `claude` and `init` says so. In scripts and CI, pass
+`--tools=<ids>`, for example `--tools=cursor`.
 
 **Brownfield-safe.** `init` detects an existing project (a rules file, source files, or git history)
 and merges rather than overwrites: existing `CLAUDE.md`/`AGENTS.md` content is preserved and only
 AmbyKit's `### AmbyKit usage` section is added/updated. The file is backed up to `.amby/backups/`
 first, a section you hand-edited is left untouched, and `--dry-run` previews the change.
+
+An empty `--tools=` or a list with no IDs fails before any files are created. The interactive picker retains
+configured aliases such as `pi`. A dry run includes output from the default roles that initialization would install.
 
 ## `ambykit add <tool…>`
 
@@ -41,16 +58,33 @@ ambykit add <tool…> [--dry-run]
 Add or refresh one or more targets (see [tool compatibility](/cli/compatibility/)). With no target on
 a TTY it opens a multi-select picker; non-interactively it errors with the available targets.
 
+When you confirm a selection, `add` merges it with the tools currently in `.amby/config.json`, including
+tools added while the picker was open. If the file changes again before the update is saved, check the
+latest configuration and retry. A newer unsupported schema requires a CLI upgrade.
+
 ## `ambykit sync`
 
+A malformed managed section that prevents a safe merge makes `sync`, `sync --check` and `check` exit 1 and
+name the affected file. AmbyKit still preserves deliberately edited sections.
+
 ```text frame="terminal" title="Terminal window"
-ambykit sync [--check] [--include-user] [--dry-run]
+ambykit sync [--check] [--include-user] [--prune-legacy] [--dry-run]
 ```
 
 Re-emit all configured tools from the neutral source. `--check` exits non-zero if anything is out of
-date (used in CI). User-level MCP files are opt-in via `--include-user`. `sync` is also the
+date (used in CI), a missing artifact template under `.amby/templates/` included, and lists each path. User-level MCP files are opt-in via `--include-user`. `sync` is also the
 **update path** for existing docs — it merges AmbyKit's section into each tool's rules file
 non-destructively (preserve, back up, skip hand-edits), keeping your agent docs current.
+
+Use `ambykit sync --include-user --dry-run` to preview home-directory files, then
+`ambykit sync --include-user` to include them. `sync --check` always excludes them. Every output must
+declare `project` or `user` scope and a relative path inside that root. AmbyKit rejects invalid paths
+even when you omit `--include-user`. It refuses to read or replace an output through a symbolic link,
+junction or hard link. The same checks protect backups, restores and legacy workflow removal.
+
+With `--prune-legacy`, sync backs up generated Antigravity workflows before removing them.
+For protected skills and legacy workflows, AmbyKit recognizes its generated notice only on the first
+body line, after any frontmatter. Quoting the notice in your own instructions leaves the file protected.
 
 ## `ambykit dashboard [story-id]`
 
@@ -171,12 +205,22 @@ Claude Code, OpenCode, and Copilot.
 
 ## `ambykit restore [file]`
 
+Project backups preserve literal underscores in path names. Legacy filenames containing `__` are ambiguous.
+AmbyKit leaves those backups on disk and omits them from automatic restore. Check the original destination
+before manually recovering an older copy.
+
+When `sync --include-user` changes a home-directory file, its backup stays in `~/.ambykit/user-backups/`.
+Use `ambykit restore --user` to list these copies or `ambykit restore --user .copilot/mcp-config.json` to
+restore one in your home directory. Without `--user`, restore only accesses project backups.
+
 ```text frame="terminal" title="Terminal window"
-ambykit restore [file]   # no file → list available backups
+ambykit restore [file] [--user]   # no file → list available backups
 ```
 
 Recover an agent-doc file (`AGENTS.md`, `CLAUDE.md`, …) from the timestamped backup AmbyKit writes to
 `.amby/backups/` before it modifies an existing file. With no argument it lists what can be restored.
+Restoring a file that has no backup exits 1. If a backup cannot be written and verified, `init`, `add`, `sync` and `update`
+leave that file unchanged and exit 1.
 
 ## `ambykit worktree`
 
@@ -217,6 +261,10 @@ listed). The report lists covered and uncovered requirements, orphans (tests cit
 uncited tests. `--json` prints a versioned shape; `--gate` exits 1 when a requirement is uncovered. A
 requirement left untested on purpose is recorded as `uncovered: FR-### — reason` in `tests.md`.
 
+A qualified citation such as `019:FR-004` can still match more than one feature if two directories
+share the number and define the same requirement. `trace` lists the candidate directories under
+`ambiguous` and credits neither feature. Resolve the numbering conflict and update the citation.
+
 ## `ambykit migrate`
 
 ```text frame="terminal" title="Terminal window"
@@ -241,7 +289,13 @@ ambykit edit status <feature> <US-#> <status>
 
 Sets a task's files, a phase's Verify result or a story's status in the right place for the file's format, in v2 and 1.x alike,
 so nobody hand-edits YAML. It changes only that one field, reads the file back and refuses (changing nothing) if anything else
-would change, or on an unknown task, story or phase, an invalid status or result, or a glob path.
+would change, or on an unknown task, story or phase, an invalid status or result, or a glob path. `<phase>` is a whole
+number (`2` or `phase-2`). In a dual-write file it updates the 1.x copy too, and refuses if they would disagree.
+
+If AmbyKit cannot identify the field safely, for example when a story has duplicate status entries,
+it leaves the file alone. Fix any format error at the reported file and line before retrying. If another
+writer holds the lock or saves a change after the file was read, wait for the writer to finish, review
+the latest file and retry. This also protects edits made during migration.
 
 ## `ambykit activity`
 
@@ -252,8 +306,12 @@ ambykit activity <feature> --agent=<tool-id> --phase=<phase> [--task=T###] [--la
 Records that an assistant started a phase on a feature, for the dashboard's agent presence. The
 phase prompts run it for you; it writes `.amby/activity/<feature>.<agent>.json` (git-ignored) and
 never fails: problems are warnings and it always exits 0. For a fleet lane, `--lane`, `--state`
-(`working`, `waiting`, `blocked`, `paused` or `done`) and `--run` add the lane to the file name and
-the fleet fields to the marker; without them the marker is unchanged.
+(`working`, `waiting`, `blocked`, `paused` or `done`) and `--run` record the lane, state and run.
+
+A report for a run and lane goes to `.amby/activity/<run>~<feature>.<agent>~<lane>.json`. The run
+prefix keeps two runs of the same lane separate. A legacy marker with no run ID can count toward
+lane status only when there are no recorded runs or the selected run is the feature's only one.
+Damaged run directories count toward this limit.
 
 ## `ambykit mcp`
 
@@ -266,6 +324,8 @@ blockers, a validated tick, a report that returns a pause or stop directive, fil
 The assistant starts it; you do not run it by hand. It is opt-in: set `"mcp": { "enabled": true }` in
 `.amby/config.json`, then `ambykit sync` writes the verified assistants' MCP config. Every phase still
 works from files when the server is absent.
+
+For the MCP `set_story_status` tool, a qualified story ID such as `025:US-1` must match the selected feature.
 
 ## `ambykit directive`
 
@@ -292,10 +352,33 @@ ambykit fleet update 019 --overlap=squad --lanes=a,b --shared=<path> --writer=<p
 ambykit fleet claim 019 T012 src/a.ts [--worker=<id>]   # refused, naming the owner, when held
 ambykit fleet release 019 T012
 ambykit fleet note 019 T012 --files=src/a.ts "one-line note"
-ambykit fleet directive 019 lane-1-1     # prints continue, pause or stop
+ambykit fleet directive 019 lane-1-1 [--run=<id>]  # prints continue, pause or stop on success
 ```
 
 `start` creates nothing for a feature that is already done or whose spec, plan or tasks are missing or draft.
+
+Pass `--run=<id>` to select a run when several are unfinished. `fleet directive` exits 1 without
+printing an action if the run is missing, invalid or ambiguous. Stop and resolve the run before taking
+another task. When the run is known and the lane has no directive, the answer is `continue`.
+
+Both preview and launch reserve IDs in single-run and nested fleet directories, even if `run.json`
+is missing or corrupt. Use `fleet status <feature> --run=<id> --rebuild` to recover a damaged record.
+If a malformed Verify entry prevents a phase decision, `fleet start` reports the file and line.
+Correct the entry before starting again. You can omit an optional check.
+
+Use `--pause=lane-1-1`, `--resume=lane-1-1` or `--stop=lane-1-1` to target a lane. A bare flag applies to all
+unfinished lanes. An extra positional argument fails before any directives are written. Combined updates are
+validated before a restart can pause a lane. Explicit `--run` and `--continue-run` IDs must belong to the selected feature.
+Dashboard confirmations expire if the selected run or its lanes change.
+
+A claim without `--worker` uses a task-specific owner, so a second task must wait for the first to release its files.
+Claims, notes and directives share locks across checkouts. If a lock is busy, wait for the writer to
+finish and retry. A busy `fleet release` exits 1 and leaves the claim in place. A successful release
+that reports no claims means the task held none.
+
+`fleet status --rebuild --json` returns
+`feature`, `dryRun` and a `rebuilt` array, which is empty when there is nothing to rebuild.
+
 `status` prints the run, the next phase, each lane (state, idle time, directive, restarts left), free slots
 under `fleet.concurrency`, and warnings: damaged state, a checked task that still holds claims, a lane edit
 with no claim. `--rebuild` rewrites a missing or corrupt `run.json` from `tasks.md` and never touches checked
@@ -309,14 +392,21 @@ Run a feature's prepared lanes headless, one assistant per lane. Stable from 2.0
 runner. Nothing launches without
 `--yes`, and only a verified runner is ever launched.
 
+Preview first. This prints the exact command for each lane and launches nothing:
+
 ```text frame="terminal" title="Terminal window"
-ambykit run 028                         # print the exact command per lane; launch nothing
-ambykit run 028 --yes                   # print, then launch and supervise
-ambykit run 028 --emit-script           # write launch.sh and launch.ps1; launch nothing
-ambykit run --continue-run=<run> --yes  # continue a stopped or interrupted run
-ambykit run --runners                   # which headless runners are verified
-ambykit run approve|reject <run>        # a story checkpoint
+ambykit run 028
 ```
+
+Each of the following is a separate decision. Run one only when you mean it:
+
+| To | Run |
+|---|---|
+| Launch the lanes and supervise them | `ambykit run 028 --yes` |
+| Write `launch.sh` and `launch.ps1`, launching nothing | `ambykit run 028 --emit-script` |
+| Continue a stopped or interrupted run | `ambykit run --continue-run=<run> --yes` |
+| See which headless runners are verified | `ambykit run --runners` |
+| Approve or reject a story checkpoint | `ambykit run approve <run>` or `ambykit run reject <run>` |
 
 Name several features (`ambykit run 030 031 032`) or pass `--all-ready` to run them as **one fleet**: lanes
 are planned across features by file ownership and feature dependencies, a feature waits for the one it depends on
@@ -325,9 +415,24 @@ budgets apply to the whole fleet, and a failing lane pauses only its feature and
 `ambykit run --continue-fleet=<fleet>` resumes a stopped fleet, `ambykit run pause|stop|resume <fleet>` steers it, and
 `ambykit fleet fleets` shows every feature's lanes. A single feature is the run below, unchanged.
 
+If a selected feature has an unresolved feature or story dependency, planning stops before launch.
+Fix the reference or select only unrelated features.
+
 Prepare lanes first with `ambykit lane`. The run restarts stalled lanes, reviews each finished lane (QA, then the
 architect) before merging it, merges one at a time, stops at story checkpoints, and enforces wall-clock and task
 budgets. State is `.amby/fleet/<run>/`, shared with `/amby.run`. See the CLI reference for every flag.
+
+### Running and resuming safely
+
+- `run --emit-script` accepts a single feature. A fleet request with that flag is rejected even with `--yes`.
+  Both launch scripts wait for the batch and exit nonzero if a worker fails.
+- With no prepared lanes, `run <feature> --yes --dry-run --json` returns an empty `lanes` array,
+  `wouldPrepare: true` and `launched: false`.
+- Only one supervisor can claim a run. A stalled worker must exit before a replacement starts.
+  If the output pipe remains open after shutdown, check the lane before resuming.
+- Nonzero worker exits fail the lane even after the last checkoff. Each review needs a fresh verdict.
+  Continuation tracks the active review role and round. Review tokens and completed features count toward
+  the saved budgets on continuation.
 
 ## `ambykit update`
 

@@ -81,6 +81,10 @@ export class CheckCommand extends BaseCommand {
 
     const files = buildEmittedFiles(root, config, registry);
     const result = applyFiles(root, files, { dryRun: true, includeUser: false });
+    if (this.writeStatus(result) !== 0) {
+      this.printRegionOutcomes(result);
+      ok = false;
+    }
     if (result.skippedForeign.length > 0) {
       this.warn(`${result.skippedForeign.length} file(s) AmbyKit did not generate block its own output:`);
       for (const p of result.skippedForeign) this.info(`  ! ${p}`);

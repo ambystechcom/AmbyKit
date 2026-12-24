@@ -2,13 +2,13 @@ import { join } from "node:path/posix";
 import type { CommandSpec, CommandSurface, EmittedFile, RulesContext } from "../core/types.js";
 import { MCP_COMMAND } from "./base-emitter.js";
 import { CopilotEmitter } from "./copilot.js";
-import { skillFrontmatter, skillPath } from "./skills-emitter.js";
+import { skillBody, skillFrontmatter, skillPath } from "./skills-emitter.js";
 
 /**
  * GitHub Copilot CLI (`copilot`) emitter. Reuses Copilot's `.github/` rules/instructions, but the
  * CLI has no prompt-file surface — its file-based extension point is **skills**. Each phase becomes
  * a skill at `.github/skills/amby-<id>/SKILL.md`. MCP for the CLI is a user-level file
- * (`~/.copilot/mcp-config.json`), which AmbyKit only writes with explicit consent (not emitted here).
+ * (`~/.copilot/mcp-config.json`), which AmbyKit only writes with explicit consent.
  */
 export class CopilotCliEmitter extends CopilotEmitter {
   override readonly toolId = "copilot-cli";
@@ -25,7 +25,11 @@ export class CopilotCliEmitter extends CopilotEmitter {
     return [this.mcpFile(join(".copilot", "mcp-config.json"), "mcpServers", { type: "local", ...MCP_COMMAND, tools: ["*"] }, "user")];
   }
 
-  // Inherits Copilot (rules, personas, `${input:args}`), so it reuses the skills helpers, not the class.
+  // Share rules and personas with VS Code, but use the skill convention for arguments.
+  protected override transformBody(spec: CommandSpec): string {
+    return skillBody(spec);
+  }
+
   protected override commandFilePath(spec: CommandSpec): string {
     return skillPath(this.commandDir, spec);
   }

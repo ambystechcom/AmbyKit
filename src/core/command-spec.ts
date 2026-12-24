@@ -1,9 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import matter from "gray-matter";
 import { z } from "zod";
 import type { CommandSpec } from "./types.js";
 import { promptsDir } from "./paths.js";
+import { parseMetadata } from "./spec-format/frontmatter.js";
 
 const abstractTool = z.enum(["read", "write", "edit", "bash"]);
 
@@ -22,7 +22,7 @@ const frontmatterSchema = z.object({
 
 /** Parse a single prompt file's raw contents into a CommandSpec. */
 export function parseCommandSpec(raw: string, sourceName: string): CommandSpec {
-  const parsed = matter(raw);
+  const parsed = parseMetadata(raw, sourceName);
   const fm = frontmatterSchema.safeParse(parsed.data);
   if (!fm.success) {
     throw new Error(`Invalid prompt frontmatter in ${sourceName}: ${fm.error.message}`);
@@ -38,7 +38,7 @@ export function parseCommandSpec(raw: string, sourceName: string): CommandSpec {
     writes: data.writes,
     allowedTools: data.allowedTools,
     ...(data.role ? { role: data.role } : {}),
-    body: parsed.content.trim(),
+    body: parsed.content.replaceAll("\r\n", "\n").trim(),
   };
 }
 

@@ -1,8 +1,8 @@
 # The AmbyKit workflow
 
 Thirteen phases, each a slash command in your assistant, each producing or updating one artifact. The
-happy path is **specify → design → plan → tasks → implement**, with `constitution` once up front and
-`clarify`/`revise`/`analyze`/`converge`/`review`/`decide`/`run` when you need them.
+happy path is **specify → design → plan → tasks → implement**, where design runs when the feature has a user interface,
+with `constitution` once up front and `clarify`/`revise`/`analyze`/`converge`/`review`/`decide`/`run` when you need them.
 
 | Phase | Command | Reads | Writes |
 |---|---|---|---|
@@ -30,7 +30,8 @@ Durable, project-wide principles that constrain every feature. Written once, rev
 Describe the feature in business terms. The spec contains **no technology choices**. It defines user
 stories with priorities, EARS functional requirements, Given/When/Then acceptance criteria, and
 measurable success criteria. Unknowns become `[NEEDS CLARIFICATION: …]` markers rather than
-guesses. See [the spec artifact](./artifacts/spec.md).
+guesses. In the template, put the one-line title below `title: |-` and keep the indentation so punctuation
+such as a colon or `#` stays in the title. See [the spec artifact](./artifacts/spec.md).
 
 ## 3. Clarify
 
@@ -49,7 +50,8 @@ also extend an existing `ui.md`.
 
 Produces `ui.md` (layout/wireframe, component inventory with props and states, interaction criteria)
 and `design-tokens.json` (primitive → semantic → component tokens). A **sign-off gate** makes the
-approved UI binding for `plan`/`tasks`/`implement`. See [UI design](./artifacts/ui-design.md).
+approved UI binding for `plan`/`tasks`/`implement`. See [UI design](./artifacts/ui-design.md). Design runs when the feature
+has a user interface; for a feature without one, go from specify straight to plan.
 
 ## 6. Plan — the HOW
 
@@ -82,7 +84,9 @@ A task that cannot proceed gets a trailing `⚠ BLOCKED: <reason>` marker (and `
 was done differently than planned); the implementer moves on to another unblocked task. Each phase ends
 with one Verify check (a `verify:` entry in the phase block, or a `**Verify:**` line in a 1.x file) that is run
 before the checkpoint, and its result (`passed`, `failed` with a reason, `unverified`) is recorded with
-`ambykit edit verify`; a failed Verify keeps the checkpoint closed. `ambykit dashboard` and `ambykit analyze` surface both at zero model tokens. Syntax:
+`ambykit edit verify`. A failed Verify keeps the checkpoint closed. Run a command from the task file only
+when a trusted policy allows it or you explicitly approve it. A person confirms manual checks.
+`ambykit dashboard` and `ambykit analyze` surface both at zero model tokens. Syntax:
 [tasks artifact](./artifacts/tasks.md).
 
 ## 10. Converge
@@ -111,9 +115,11 @@ settle, and `--supersede ADR-###` marks the old record superseded on both sides.
 ## 13. Run
 
 `/amby.run <feature>` works a feature through its tasks as a team. The assistant you call it from is the
-**lead**: it gives worker subagents only their task IDs, file ownership and artifact references, then runs a
-QA step (the phase's `**Verify:**` line and acceptance criteria, with the `tests.md` cases when present) and an
-architect review before a phase passes. A failing Verify never passes a checkpoint; a failed review returns only
+**lead**. It supplies each worker with a run ID, lane, task IDs, file ownership and artifact references.
+Workers claim files with `--worker=<lane>` and keep `--run=<run>` on subsequent fleet commands.
+The lead runs the authorized Verify check and records the result. Read-only QA reviews the evidence
+against the acceptance criteria and `tests.md` cases before architect review.
+A failing Verify keeps the checkpoint closed. A failed review returns only
 finding IDs to the same worker, and at the round limit (default 3) the lead stops and asks you. State lives in
 `.amby/fleet/<feature>.<n>/`, so a run resumes in a new session; pause, resume and stop are directives that
 workers obey at their next report. Defaults (`stallMinutes`, `restartLimit`, `concurrency`, `roundLimit`,

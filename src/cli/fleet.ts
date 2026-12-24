@@ -24,6 +24,12 @@ import {
   laneStatus,
   listRuns,
   nextRoundAction,
+  nextRunId,
+  planClaim,
+  planDirective,
+  planNote,
+  planRelease,
+  planRestoreRun,
   postNote,
   readClaims,
   readDirective,
@@ -61,6 +67,8 @@ import {
  *   fleet fleets [<fleet>] [--json]          (031) every fleet of several features: its features, runs and lanes
  */
 const SUBCOMMANDS = ["start", "status", "update", "claim", "release", "note", "directive"] as const;
+/** The first line of every `--dry-run` preview: the global flag writes nothing in any fleet command (audit B40). */
+const DRY = "Dry run, nothing written.";
 /** Feature 031: `fleets` is the overview of multi-feature fleets; it takes no feature, so it is not in SUBCOMMANDS. */
 
 export class FleetCommand extends BaseCommand {
@@ -87,12 +95,17 @@ export class FleetCommand extends BaseCommand {
       this.error(`Feature '${featureArg}' not found.`, "Use a feature number or directory name from specs/.");
       return 1;
     }
+    const explicit = stringFlag(opts, "run");
+    if (explicit && explicit.slice(0, explicit.lastIndexOf(".")) !== feature) {
+      return this.fail(`'${explicit}' is not a run of ${feature}.`);
+    }
     switch (sub) {
       case "start":
         return this.start(root, feature, opts);
       case "status":
         return this.status(root, feature, opts);
       case "update":
+        if (rest.length) return this.fail("Unexpected argument to fleet update. Use --pause=<lane>, --resume=<lane> or --stop=<lane> to target one lane.");
         return this.update(root, feature, opts);
       case "claim":
         return this.claim(root, feature, rest, opts);
@@ -139,6 +152,11 @@ export class FleetCommand extends BaseCommand {
     if (open.length > 0 && !flag(opts, "new")) {
       this.error(`${feature} already has an unfinished run (${open.map((r) => r.run).join(", ")}).`, "Resume it, or pass --new to start another run on request.");
       return 1;
+    }
+    if (this.dryRun) {
+      const limit = fleetSettings(loadConfig(primaryRoot(root))).roundLimit;
+      console.log(`${DRY} Would start ${nextRunId(root, feature)}  phase ${step.phase} ${step.stage}  limit ${limit}`);
+      return 0;
     }
     const created = createRun(root, feature, { phase: step.phase, stage: step.stage });
     if (!created.ok) {
@@ -213,8 +231,12 @@ export class FleetCommand extends BaseCommand {
   private rebuild(root: string, feature: string, opts: CliOptions): number {
     const requested = stringFlag(opts, "run");
     const targets = requested ? [requested] : damagedRuns(root, feature);
+    const json = flag(opts, "json");
+    const rebuilt: { run: string; phase: number; stage: string; status: string; checked: number }[] = [];
+    const printJson = () => console.log(JSON.stringify({ feature, rebuilt, dryRun: this.dryRun }));
     if (targets.length === 0) {
-      console.log(`No run of ${feature} has missing or corrupt state; nothing to rebuild.`);
+      if (json) printJson();
+      else console.log(`No run of ${feature} has missing or corrupt state; nothing to rebuild.`);
       return 0;
     }
     const settings = fleetSettings(loadConfig(primaryRoot(root)));
@@ -227,15 +249,17 @@ export class FleetCommand extends BaseCommand {
         continue;
       }
       const record = rebuildFromTasks(input, { run: id, feature, limit: settings.roundLimit }, salvage(root, id));
-      const out = restoreRun(root, record);
+      const out = this.dryRun ? planRestoreRun(root, record) : restoreRun(root, record);
       if (!out.ok) {
         this.error(out.warning);
         failures += 1;
         continue;
       }
       const checked = input.tasks.filter((t) => t.done).length;
-      console.log(`rebuilt ${id} from tasks.md: phase ${record.phase} ${record.stage}, ${record.status}; ${checked} checked task(s) kept`);
+      if (json) rebuilt.push({ run: id, phase: record.phase, stage: record.stage, status: record.status, checked });
+      else console.log(`${this.dryRun ? `${DRY} Would rebuild` : "rebuilt"} ${id} from tasks.md: phase ${record.phase} ${record.stage}, ${record.status}; ${checked} checked task(s) kept`);
     }
+    if (json) printJson();
     return failures ? 1 : 0;
   }
 
@@ -314,22 +338,6 @@ export class FleetCommand extends BaseCommand {
       out.push(`${shortLane(hit.lane)} done`);
     }
 
-    const restart = stringFlag(opts, "restart");
-    if (restart !== undefined) {
-      const hit = lanes.find((l) => shortLane(l.lane) === shortLane(restart.startsWith("lane-") ? restart : `lane-${restart}`));
-      if (!hit) return this.fail(`lane '${restart}' is not in run ${run.run}`);
-      const used = hit.restarts ?? 0;
-      if (used >= settings.restartLimit) {
-        // FR-026: after the restarts are spent the lane pauses and a person decides.
-        const w = writeDirective(root, { feature, lane: shortLane(hit.lane), action: "pause", run: run.run });
-        updateRun(root, run.run, { needsDecision: true, status: "waiting-person" });
-        this.error(`${shortLane(hit.lane)} has used its ${settings.restartLimit} restarts${w.ok ? "; paused" : ""}.`, "Ask a person: only they may move it to another assistant or mark its task BLOCKED.");
-        return 1;
-      }
-      lanes = lanes.map((l) => (l === hit ? { ...l, restarts: used + 1 } : l));
-      out.push(`${shortLane(hit.lane)} restart ${used + 1} of ${settings.restartLimit}`);
-    }
-
     const overlap = stringFlag(opts, "overlap");
     if (overlap !== undefined) {
       if (overlap !== "serialized" && overlap !== "squad") return this.fail("--overlap must be serialized or squad");
@@ -346,14 +354,18 @@ export class FleetCommand extends BaseCommand {
       out.push(`${overlap} recorded for ${list("lanes").join(", ")}`);
     }
 
+    // Directives are validated here and written only once the whole request is valid (audit B41): a refused update
+    // (for example --pause with a --done that fails) leaves every directive and the run as they were.
+    const directives: { lane: string; action: DirectiveAction }[] = [];
     const verbs: [string, DirectiveAction][] = [["pause", "pause"], ["resume", "continue"], ["stop", "stop"]];
     for (const [name, action] of verbs) {
       const value = opts.flags[name];
       if (value === undefined) continue;
       const targets = typeof value === "string" ? [value] : lanes.filter((l) => !l.done).map((l) => shortLane(l.lane));
       for (const lane of targets) {
-        const w = writeDirective(root, { feature, lane, action, run: run.run });
+        const w = planDirective(root, { feature, lane, action, run: run.run });
         if (!w.ok) return this.fail(w.error);
+        directives.push({ lane: w.lane, action });
         out.push(`${name} sent to ${w.lane}; the worker obeys at its next report`);
       }
       if (typeof value !== "string") patch.status = name === "resume" ? "active" : "paused";
@@ -366,12 +378,46 @@ export class FleetCommand extends BaseCommand {
       out.push("run done");
     }
 
+    // Exhaustion pauses the lane immediately, so every other option must already be valid.
+    const restart = stringFlag(opts, "restart");
+    if (restart !== undefined) {
+      const hit = lanes.find((l) => shortLane(l.lane) === shortLane(restart.startsWith("lane-") ? restart : `lane-${restart}`));
+      if (!hit) return this.fail(`lane '${restart}' is not in run ${run.run}`);
+      const used = hit.restarts ?? 0;
+      if (used >= settings.restartLimit) {
+        // FR-026: after the restarts are spent the lane pauses and a person decides.
+        if (this.dryRun) {
+          const w = planDirective(root, { feature, lane: shortLane(hit.lane), action: "pause", run: run.run });
+          this.error(`${DRY} ${shortLane(hit.lane)} has used its ${settings.restartLimit} restarts; this would ${w.ok ? "pause it and " : ""}mark ${run.run} as waiting for a person.`);
+          return 1;
+        }
+        const w = writeDirective(root, { feature, lane: shortLane(hit.lane), action: "pause", run: run.run });
+        updateRun(root, run.run, { needsDecision: true, status: "waiting-person" });
+        this.error(`${shortLane(hit.lane)} has used its ${settings.restartLimit} restarts${w.ok ? "; paused" : ""}.`, "Ask a person: only they may move it to another assistant or mark its task BLOCKED.");
+        return 1;
+      }
+      lanes = lanes.map((l) => (l === hit ? { ...l, restarts: used + 1 } : l));
+      out.push(`${shortLane(hit.lane)} restart ${used + 1} of ${settings.restartLimit}`);
+    }
+
     if (lanes.length !== run.lanes.length || lanes.some((l, i) => l !== run.lanes[i])) patch.lanes = lanes;
+    if (Object.keys(patch).length === 0 && out.length === 0) {
+      return this.fail("nothing to update; see `ambykit fleet` usage in docs/cli-reference.md");
+    }
+    if (this.dryRun) {
+      console.log(`${DRY} Would update ${run.run}:`);
+      for (const line of describePatch(run, patch)) console.log(`  ${line}`);
+      for (const line of out) console.log(`  ${line}`);
+      return 0;
+    }
+    // Every check has passed: now write, directives first so a worker that reads the run sees them.
+    for (const d of directives) {
+      const w = writeDirective(root, { feature, lane: d.lane, action: d.action, run: run.run });
+      if (!w.ok) return this.fail(w.error);
+    }
     if (Object.keys(patch).length > 0) {
       const res = updateRun(root, run.run, patch);
       if (!res.ok) return this.fail(res.warning);
-    } else if (out.length === 0) {
-      return this.fail("nothing to update; see `ambykit fleet` usage in docs/cli-reference.md");
     }
     for (const line of out) console.log(line);
     return 0;
@@ -384,13 +430,14 @@ export class FleetCommand extends BaseCommand {
     const run = resolveRun(root, feature, stringFlag(opts, "run"));
     if (!run.ok) return this.fail(run.warning);
     if (!task) return this.fail("usage: ambykit fleet claim <feature> T### <file>... [--worker=<id>]");
-    const res = claimFiles(root, run.run.run, { task: task.toUpperCase(), files, worker: stringFlag(opts, "worker") ?? "worker" });
+    const input = { task: task.toUpperCase(), files, worker: stringFlag(opts, "worker")?.trim() || `task-${task.toUpperCase()}` };
+    const res = this.dryRun ? planClaim(root, run.run.run, input) : claimFiles(root, run.run.run, input);
     if ("refused" in res) {
       this.error(`${res.refused.file} is held by ${res.refused.owner} (${res.refused.task}); do not edit it.`, "Post a note and tell the lead you are blocked.");
       return 1;
     }
     if (!res.ok) return this.fail(res.error);
-    console.log(`claimed ${res.claimed.join(", ")} for ${task.toUpperCase()}`);
+    console.log(`${this.dryRun ? `${DRY} Would claim` : "claimed"} ${res.claimed.join(", ")} for ${task.toUpperCase()}`);
     return 0;
   }
 
@@ -399,8 +446,10 @@ export class FleetCommand extends BaseCommand {
     const run = resolveRun(root, feature, stringFlag(opts, "run"));
     if (!run.ok) return this.fail(run.warning);
     if (!task) return this.fail("usage: ambykit fleet release <feature> T###");
-    const freed = releaseClaims(root, run.run.run, task.toUpperCase());
-    console.log(freed.length ? `released ${freed.join(", ")}` : `${task.toUpperCase()} held no claims`);
+    const freed = this.dryRun ? planRelease(root, run.run.run, task.toUpperCase()) : releaseClaims(root, run.run.run, task.toUpperCase());
+    if ("error" in freed) return this.fail(String(freed.error));
+    const prefix = this.dryRun ? `${DRY} ` : "";
+    console.log(freed.length ? `${prefix}${this.dryRun ? "Would release" : "released"} ${freed.join(", ")}` : `${prefix}${task.toUpperCase()} held no claims`);
     return 0;
   }
 
@@ -410,18 +459,22 @@ export class FleetCommand extends BaseCommand {
     if (!run.ok) return this.fail(run.warning);
     if (!task) return this.fail("usage: ambykit fleet note <feature> T### <text> [--files=a,b]");
     const files = (stringFlag(opts, "files") ?? "").split(",").map((f) => f.trim()).filter(Boolean);
-    const res = postNote(root, run.run.run, { task: task.toUpperCase(), files, text: words.join(" ") });
+    const note = { task: task.toUpperCase(), files, text: words.join(" ") };
+    const res = this.dryRun ? planNote(note) : postNote(root, run.run.run, note);
     if (!res.ok) return this.fail(res.error);
-    console.log(res.line);
+    console.log(this.dryRun ? `${DRY} Would post: ${res.line}` : res.line);
     return 0;
   }
 
   private directive(root: string, feature: string, rest: string[], opts: CliOptions): number {
     const [lane] = rest;
     if (!lane) return this.fail("usage: ambykit fleet directive <feature> <lane>");
-    const run = resolveRun(root, feature, stringFlag(opts, "run"));
-    // No run, or no directive, means continue: a worker must never stop because the state is missing.
-    console.log(run.ok ? directiveAction(readDirective(root, run.run.run, shortLane(lane.startsWith("lane-") ? lane : `lane-${lane}`))) : "continue");
+    const requested = stringFlag(opts, "run");
+    if (opts.flags.run !== undefined && !requested) return this.fail("Expected --run=<run-id>.");
+    const run = resolveRun(root, feature, requested);
+    if (!run.ok) return this.fail(run.warning);
+    // Only a resolved run can default to continue when the lane has no directive.
+    console.log(directiveAction(readDirective(root, run.run.run, shortLane(lane.startsWith("lane-") ? lane : `lane-${lane}`))));
     return 0;
   }
 
@@ -444,6 +497,16 @@ function describeStep(step: ReturnType<typeof determinePhase>): string {
     default:
       return `phase ${step.phase} (${step.stage}): ${step.pending.length ? `${step.pending.join(", ")} pending` : "no pending task"}${step.blocked.length ? `; blocked: ${step.blocked.join(", ")}` : ""}`;
   }
+}
+
+/** One line per scalar field a `fleet update` would change, for the `--dry-run` preview (lanes and decisions are in `out`). */
+function describePatch(run: RunRecord, patch: Partial<RunRecord>): string[] {
+  const lines: string[] = [];
+  for (const key of ["status", "phase", "stage", "round", "needsDecision"] as const) {
+    if (patch[key] === undefined || patch[key] === run[key]) continue;
+    lines.push(`${key}: ${String(run[key])} -> ${String(patch[key])}`);
+  }
+  return lines;
 }
 
 /** A lane counts as running while it is not done and its directive is not pause or stop. */

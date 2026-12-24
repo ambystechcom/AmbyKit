@@ -1,3 +1,5 @@
+import { lstatSync, readlinkSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import type {
   AbstractTool,
   CommandSpec,
@@ -89,7 +91,15 @@ ${this.workerBody(worker)}
     ];
   }
 
-  protected override rulesFiles(_ctx: RulesContext): EmittedFile[] {
+  protected override rulesFiles(ctx: RulesContext & { projectRoot?: string }): EmittedFile[] {
+    // A direct link imports the shared rules already. A pointer merge would overwrite its own target.
+    if (ctx.projectRoot) {
+      const bridge = join(ctx.projectRoot, "CLAUDE.md");
+      if (lstatSync(bridge, { throwIfNoEntry: false })?.isSymbolicLink()) {
+        const target = resolve(ctx.projectRoot, readlinkSync(bridge));
+        if (relative(ctx.projectRoot, target) === "AGENTS.md") return [];
+      }
+    }
     // The `@AGENTS.md` import must stay on line 1 (Claude does not read AGENTS.md natively). It is
     // the `requiredPrefix` so a brownfield merge re-adds it if missing (FR-011); the AmbyKit body is
     // a pointer region spliced non-destructively into any existing CLAUDE.md (FR-001).

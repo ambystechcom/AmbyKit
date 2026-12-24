@@ -1,6 +1,6 @@
 import { posix } from "node:path";
 import { loadCommandSpecs } from "../core/command-spec.js";
-import { escapesProject } from "../core/path-guard.js";
+import { escapesProject, validScope } from "../core/path-guard.js";
 import type { CommandSpec, CommandSurface, EmittedFile, RulesContext } from "../core/types.js";
 import type { TargetDef } from "../emitters/index.js";
 
@@ -74,7 +74,7 @@ export function frontmatterKeys(path: string, contents: string): string[] {
     const m = /^([A-Za-z0-9_-]+):/.exec(line);
     if (m) keys.push(m[1]!);
   }
-  return keys;
+  return []; // An opening delimiter without a closing delimiter is not a header.
 }
 
 /**
@@ -107,10 +107,13 @@ export function checkEmitterContract(target: TargetDef, row: MatrixRow | null | 
   }
 
   for (const f of files) {
-    if (f.scope === "project" && escapesProject(f.path)) failures.push({ kind: "escapes", message: `'${f.path}' is outside the project.` });
+    if (!validScope(f?.scope) || escapesProject(f.path)) {
+      failures.push({ kind: "escapes", message: `'${f?.path}' has an invalid scope or escapes its destination root.` });
+    }
   }
 
   const expected = row.commandSurface === "none" ? [] : specs.map((s) => posix.join(norm(row.commandDir), row.fileTemplate.replaceAll("<phase>", s.id)));
+  files = files.filter((f) => f?.scope === "project" && typeof f.path === "string");
   const emitted = new Set(files.map((f) => norm(f.path)));
   for (const path of expected) {
     if (!emitted.has(norm(path))) failures.push({ kind: "missing-file", message: `Expected file '${path}' (from the row's fileTemplate) was not emitted.` });
@@ -123,6 +126,11 @@ export function checkEmitterContract(target: TargetDef, row: MatrixRow | null | 
   const groups = new Map<string, string[]>();
   for (const f of files) {
     if (!expectedSet.has(norm(f.path))) continue;
+    if (!f.path.endsWith(".toml") && /^---[ \t]*(?:\r?\n|$)/.test(f.contents) &&
+        !f.contents.split(/\r?\n/).slice(1).some((line) => line.trim() === "---")) {
+      failures.push({ kind: "frontmatter", message: `Unclosed YAML frontmatter in '${f.path}'.` });
+      continue;
+    }
     const actual = frontmatterKeys(f.path, f.contents);
     if (actual.join("\0") === row.frontmatterKeys.join("\0")) continue;
     const label = JSON.stringify(actual);

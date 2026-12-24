@@ -38,9 +38,8 @@ jobs:
     outputs:
       plugins: ${{ steps.pending.outputs.plugins }}
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -70,17 +69,19 @@ jobs:
       matrix:
         plugin: ${{ fromJSON(needs.plan.outputs.plugins) }}
     steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # Verify published commits and existing tags on a manual retry.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           registry-url: "https://registry.npmjs.org"
           cache: npm
 
-      # Trusted Publishing (OIDC) needs npm >= 11.5.1, newer than what ships with Node 22.
+      # Trusted Publishing (OIDC) needs npm >= 11.5.1, newer than what ships with Node 22. Pinned to a reviewed release
+      # (engines: node ^20.17.0 || >=22.9.0); raise it deliberately.
       - name: Upgrade npm for OIDC
-        run: npm install -g npm@latest
+        run: npm install -g npm@11.21.3
 
       - name: Install
         run: npm ci
@@ -112,7 +113,7 @@ jobs:
         working-directory: ${{ steps.plugin.outputs.dir }}
         run: npm pack --dry-run
 
-      # A manual run for a version that is already on npm skips the publish (and the tag, which exists already).
+      # A retry can still need a tag or Release after npm publish succeeded.
       - name: Check whether this version is already on npm
         id: published
         env:
@@ -132,11 +133,11 @@ jobs:
         working-directory: ${{ steps.plugin.outputs.dir }}
         run: npm publish --access public
 
-      # Record the published version: tag plugin/<name>/v<x.y.z> on this commit and a GitHub Release for it. Created with
+      # Record the published commit with a tag and GitHub Release. Created with
       # GITHUB_TOKEN, so it starts no other workflow run (no skipped publish.yml run).
       - name: Tag and release
-        if: steps.published.outputs.exists != 'true'
         env:
+          PUBLISHED: ${{ steps.published.outputs.exists }}
           GH_TOKEN: ${{ github.token }}
           NAME: ${{ steps.plugin.outputs.name }}
           PKG: ${{ steps.plugin.outputs.package }}
@@ -146,6 +147,18 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "::notice::release $TAG already exists"
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "$PKG $VER" \
+            TARGET="$GITHUB_SHA"
+            if [ "$PUBLISHED" = true ]; then
+              TARGET="$(npm view "$PKG@$VER" gitHead)"
+              if [[ ! "$TARGET" =~ ^[0-9a-f]{40}$ ]] || ! git merge-base --is-ancestor "$TARGET" "$GITHUB_SHA"; then
+                echo "::error::Cannot verify the published commit for $PKG@$VER"
+                exit 1
+              fi
+            fi
+            if TAG_SHA=$(git rev-parse --quiet --verify "refs/tags/$TAG^{commit}") && [ "$TAG_SHA" != "$TARGET" ]; then
+              echo "::error::Existing tag $TAG does not match the published commit"
+              exit 1
+            fi
+            gh release create "$TAG" --target "$TARGET" --title "$PKG $VER" \
               --notes "Published to npm as $PKG@$VER. Changes: plugins/$NAME/CHANGELOG.md"
           fi

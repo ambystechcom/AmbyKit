@@ -2,7 +2,7 @@
 // Errors carry file:line and are never guessed around; warnings flag drift and legacy leftovers. The result is the same
 // `StoryProgress` the 1.x parser returns, so nothing downstream changes shape (026:D-1).
 import { canonicalStoryId, parseStories, type StoryProgress } from "../dashboard.js";
-import { readFrontmatter } from "./frontmatter.js";
+import type { Frontmatter } from "./frontmatter.js";
 import { readSpecMeta } from "./meta.js";
 import type { FormatIssue, SpecRead } from "./model.js";
 
@@ -18,12 +18,10 @@ interface Entry {
   id: string;
 }
 
-export function readSpecV2(feature: string, text: string, file: string, marker: boolean): SpecRead {
-  const issues: FormatIssue[] = [];
+export function readSpecV2(feature: string, text: string, file: string, marker: boolean, fm: Frontmatter, issues: FormatIssue[]): SpecRead {
   const warn = (line: number, kind: string, message: string): void => void issues.push({ file, line, severity: "warning", kind, message });
   const err = (line: number, kind: string, message: string): void => void issues.push({ file, line, severity: "error", kind, message });
 
-  const fm = readFrontmatter(text, file, issues);
   const lines = fm.lines;
   // headings (and any leftover 1.x bullets of a dual-written file) via the shipped parser
   const heads = parseStories(text, feature);
@@ -38,6 +36,10 @@ export function readSpecV2(feature: string, text: string, file: string, marker: 
   };
 
   const entries = new Map<string, Entry>();
+  if ("stories" in fm.data && !Array.isArray(fm.data["stories"])) {
+    const at = lines.findIndex((line) => /^stories\s*:/.test(line));
+    err(at < 0 ? fm.start : at + 1, "not-a-list", "stories must be a list");
+  }
   const list = Array.isArray(fm.data["stories"]) ? (fm.data["stories"] as unknown[]) : [];
   list.forEach((raw, i) => {
     const e = raw as Record<string, unknown> | null;
@@ -106,5 +108,5 @@ export function readSpecV2(feature: string, text: string, file: string, marker: 
     }
   }
 
-  return { format: 2, stories, meta: readSpecMeta(text), dependsOn, issues };
+  return { format: 2, stories, meta: readSpecMeta(text, fm.data), dependsOn, issues };
 }

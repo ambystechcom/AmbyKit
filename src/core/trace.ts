@@ -58,7 +58,8 @@ export function buildMatrix(input: MatrixInput): TraceReport {
     for (const q of cite.qualified) {
       const targets = (byRef.get(q.ref) ?? []).filter((f) => f.requirements.some((r) => r.id === q.id));
       if (targets.length === 0) unknown.push(q.qid);
-      for (const f of targets) known.push({ f, id: q.id });
+      else if (targets.length > 1) ambiguous.push({ ...t, id: q.id, features: targets.map((f) => f.dir).sort() });
+      else known.push({ f: targets[0]!, id: q.id });
     }
     for (const id of cite.bare) {
       const refs = definers.get(id) ?? [];
@@ -109,7 +110,7 @@ export function buildMatrix(input: MatrixInput): TraceReport {
   }
 
   if (!input.only) return { version: 1, features: traces, orphans, uncited, ambiguous, skipped };
-  const refs = new Set(traces.map((t) => t.ref));
+  const refs = new Set(traces.flatMap((t) => [t.ref, t.feature]));
   return {
     version: 1,
     features: traces,

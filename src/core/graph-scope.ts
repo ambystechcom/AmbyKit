@@ -1,3 +1,5 @@
+import { matchFeature } from "./feature-match.js";
+import { featureRefOf } from "./dashboard.js";
 import type { DependencyGraph } from "./graph-types.js";
 
 /**
@@ -6,16 +8,24 @@ import type { DependencyGraph } from "./graph-types.js";
  * display ref. Returns null when no feature matches. Pure; the input is not changed.
  */
 export function scopeToFeature(graph: DependencyGraph, ref: string): DependencyGraph | null {
-  const features = new Map<string, { dir: string; ref: string }>();
-  for (const n of graph.nodes) features.set(n.feature, { dir: n.feature, ref: n.ref });
-  const numberOf = (dir: string): string => /^(\d+)/.exec(dir)?.[1] ?? dir;
-  const focus = [...features.values()].filter((f) => f.dir === ref || f.ref === ref || numberOf(f.dir) === ref);
-  if (focus.length === 0) return null;
+  const features = new Map<string, { dir: string; ref: string; displayRef?: string }>();
+  const include = (dir: string, displayRef?: string): void => {
+    if (!features.has(dir)) features.set(dir, { dir, ref: featureRefOf(dir), displayRef });
+  };
+  for (const node of graph.nodes) include(node.feature, node.ref);
+  // Features without stories can still declare dependencies.
+  for (const edge of graph.featureEdges) {
+    include(edge.from);
+    include(edge.to);
+  }
+  for (const b of graph.broken) if (b.scope === "feature") include(b.from);
+  const focus = matchFeature(ref, [...features.values()]);
+  if (!focus) return null;
 
-  const keep = new Set(focus.map((f) => f.dir));
+  const keep = new Set([focus.dir]);
   for (const e of graph.featureEdges) {
-    if (keep.has(e.from)) keep.add(e.to);
-    if (focus.some((f) => f.dir === e.to)) keep.add(e.from);
+    if (focus.dir === e.from) keep.add(e.to);
+    if (focus.dir === e.to) keep.add(e.from);
   }
 
   const nodes = graph.nodes.filter((n) => keep.has(n.feature));
@@ -24,7 +34,7 @@ export function scopeToFeature(graph: DependencyGraph, ref: string): DependencyG
     nodes,
     edges: graph.edges.filter((e) => kept.has(e.from) && kept.has(e.to)),
     featureEdges: graph.featureEdges.filter((e) => keep.has(e.from) && keep.has(e.to)),
-    broken: graph.broken.filter((b) => kept.has(b.from)),
+    broken: graph.broken.filter((b) => b.scope === "feature" ? keep.has(b.from) : kept.has(b.from)),
     cycles: graph.cycles.filter((c) => c.stories.every((s) => kept.has(s))),
   };
 }

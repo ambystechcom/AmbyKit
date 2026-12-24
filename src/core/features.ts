@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import matter from "gray-matter";
+import { parseMetadata } from "./spec-format/frontmatter.js";
 import { findClarifications } from "./clarifications.js";
 import { applyTasks, featureRefOf, type TaskLine } from "./dashboard.js";
 import { readSpec, readTasks } from "./spec-format/dispatch.js";
@@ -64,7 +64,7 @@ export function readFeatures(projectRoot: string, opts: { only?: string } = {}):
       const ui = read("ui.md");
       if (ui !== null) {
         try {
-          uiSignedOff = matter(ui).data["signed_off"] === true;
+          uiSignedOff = parseMetadata(ui, rel("ui.md")).data["signed_off"] === true;
         } catch (err) {
           issues.push({ file: rel("ui.md"), reason: reasonOf(err) });
         }

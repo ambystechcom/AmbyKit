@@ -122,7 +122,7 @@ describe("native persona files (feature 013, US-5, FR-009)", () => {
     expect(claude.contents).toContain("Own verification.");
     expect(claude.contents).toContain("`AGENTS.md`");
     const opencode = new OpenCodeEmitter().emit(specs, ctx).find((f) => f.path.endsWith("amby-qa.md"))!;
-    expect(opencode.contents).toMatch(/^---\ndescription: "QA Engineer[^\n]*\nmode: subagent\n---/);
+    expect(opencode.contents).toMatch(/^---\ndescription: "QA Engineer[^\n]*\nmode: subagent\npermissions: \[.+\]\n---/);
     const copilot = new CopilotEmitter().emit(specs, ctx).find((f) => f.path.endsWith("amby-qa.agent.md"))!;
     expect(copilot.contents).toMatch(/^---\nname: amby-qa\ndescription: "QA Engineer/);
   });

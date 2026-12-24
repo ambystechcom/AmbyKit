@@ -1,3 +1,4 @@
+import { primaryRoot } from "../checkouts.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { shortLane, type ActivityMarker } from "../activity.js";
@@ -86,6 +87,22 @@ export function writeDirective(
   root: string,
   input: { feature: string; lane: string; action: DirectiveAction; run?: string; now?: Date },
 ): WriteDirectiveResult {
+  const plan = planDirective(root, input);
+  if (!plan.ok) return plan;
+  const { run, lane: short, directive } = plan;
+  const locked = withLock(primaryRoot(root), `directive-${run}-${short}`, () => writeFileAtomic(directivePath(root, run, short), JSON.stringify(directive) + "\n"));
+  if (!locked.ok) return { ok: false, error: locked.warning };
+  return plan;
+}
+
+/**
+ * Validate a directive and say what `writeDirective` would write, writing nothing (no lock, no directory): the preview
+ * `--dry-run` prints and the validation step of a multi-write `fleet update` (audit B35, B41).
+ */
+export function planDirective(
+  root: string,
+  input: { feature: string; lane: string; action: DirectiveAction; run?: string; now?: Date },
+): WriteDirectiveResult {
   if (!(DIRECTIVE_ACTIONS as readonly string[]).includes(input.action)) {
     return { ok: false, error: `invalid action '${input.action}'; allowed: ${DIRECTIVE_ACTIONS.join(", ")}` };
   }
@@ -98,7 +115,5 @@ export function writeDirective(
     return { ok: false, error: `lane '${input.lane}' not found in run ${run}${known.length ? `; lanes: ${known.join(", ")}` : "; the run has no lanes"}` };
   }
   const directive: Directive = { action: input.action, at: (input.now ?? new Date()).toISOString() };
-  const locked = withLock(root, `directive-${run}-${short}`, () => writeFileAtomic(directivePath(root, run, short), JSON.stringify(directive) + "\n"));
-  if (!locked.ok) return { ok: false, error: locked.warning };
   return { ok: true, run, lane: short, directive };
 }

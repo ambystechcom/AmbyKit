@@ -12,7 +12,7 @@ Context: read `@.amby/constitution.md` and the structure of `@.amby/templates/sp
 read other specs.
 
 1. Create the feature dir `specs/NNN-slug/` (next number, kebab-slug from the title) and write
-   `spec.md` following `@.amby/templates/spec.md`. Then run
+   `spec.md` following `@.amby/templates/spec.md`. Use the single-line title in the indented YAML literal and heading. Then run
    `ambykit activity <feature> --agent=codex --phase=specify` with the new number; ignore any error.
 2. Define **user stories** (`US-#`): role / capability / benefit, why that priority, and an
    independent-test statement. Put each story's `priority` (P1/P2/P3), `status: draft` and

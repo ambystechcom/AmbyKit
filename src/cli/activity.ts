@@ -1,4 +1,5 @@
 import { BaseCommand, stringFlag, type CliOptions } from "./base-command.js";
+import { LANE_STATES } from "../core/activity.js";
 import { featureRefOf } from "../core/dashboard.js";
 import { findProjectRoot } from "../core/paths.js";
 import { reportActivity } from "../core/report.js";
@@ -38,6 +39,12 @@ export class ActivityCommand extends BaseCommand {
     const lane = stringFlag(opts, "lane");
     const state = stringFlag(opts, "state");
     const run = stringFlag(opts, "run");
+    if (this.dryRun) {
+      // --dry-run writes no marker and no .amby/activity/ directory (audit B38).
+      if (state !== undefined && !(LANE_STATES as readonly string[]).includes(state)) return this.skip(`invalid state '${state}'; allowed: ${LANE_STATES.join(", ")}`);
+      this.info(`Dry run, nothing written. Would record activity for ${feature}: ${agent}, phase ${phase}${task ? `, ${task}` : ""}${lane ? `, ${lane}` : ""}${state ? `, ${state}` : ""}.`);
+      return 0;
+    }
     const result = reportActivity(root, {
       feature,
       agent,

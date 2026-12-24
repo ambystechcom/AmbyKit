@@ -17,6 +17,8 @@ export interface TargetCollision {
   plugin: string;
   /** The earlier owner of the id: `built-in` or another plugin's package name. */
   with: TargetOwner;
+  /** Present when distinct emitter instances claim the same tool ID. */
+  toolId?: string;
 }
 
 export interface TargetRegistry extends TargetSource {
@@ -37,6 +39,7 @@ export function buildRegistry(builtins: readonly TargetDef[], plugins: readonly 
   const targets: TargetDef[] = [...builtins];
   const owners = new Map<string, TargetOwner>(builtins.map((t) => [t.id, "built-in"]));
   const collisions: TargetCollision[] = [];
+  const emitters = new Map(builtins.map((t) => [t.emitter.toolId, t]));
   const tools = new Map<string, { name: string; version: string }>();
   for (const plugin of plugins) {
     for (const target of plugin.targets) {
@@ -45,9 +48,18 @@ export function buildRegistry(builtins: readonly TargetDef[], plugins: readonly 
         collisions.push({ id: target.id, plugin: plugin.name, with: owner });
         continue;
       }
+      const toolId = target.emitter.toolId;
+      const previous = emitters.get(toolId);
+      if (previous && previous.emitter !== target.emitter) {
+        collisions.push({ id: target.id, toolId, plugin: plugin.name, with: owners.get(previous.id)! });
+        continue;
+      }
       owners.set(target.id, plugin.name);
       targets.push(target);
-      tools.set(target.emitter.toolId, { name: plugin.name, version: plugin.version });
+      if (!previous) {
+        emitters.set(toolId, target);
+        tools.set(toolId, { name: plugin.name, version: plugin.version });
+      }
     }
   }
   return { targets, collisions, owners, pluginOfTool: (toolId) => tools.get(toolId) };
@@ -56,5 +68,6 @@ export function buildRegistry(builtins: readonly TargetDef[], plugins: readonly 
 /** One line per collision for `sync` and `check`, naming both owners. */
 export function describeCollision(c: TargetCollision): string {
   const other = c.with === "built-in" ? "a built-in target" : `a target from plugin ${c.with}`;
+  if (c.toolId) return `Plugin ${c.plugin} target '${c.id}' uses tool ID '${c.toolId}' already owned by ${other}. This target was not registered.`;
   return `Plugin ${c.plugin} defines target '${c.id}', which is already ${other}; the plugin's target was not registered.`;
 }

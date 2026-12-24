@@ -1,6 +1,6 @@
 import { primaryRoot } from "../core/checkouts.js";
 import { fleetSettings, loadConfig, type FleetSettings } from "../core/config.js";
-import { createFleet, createRun, readFleetRecord, readRun, updateFleet, updateRun, type RunLane } from "../core/fleet/index.js";
+import { createFleet, readFleetRecord, readRun, updateFleet, updateRun, type RunLane } from "../core/fleet/index.js";
 import { errorLines, planJson, planLines } from "../core/fleet-plan/format.js";
 import { buildFleetPlan } from "../core/fleet-plan/plan.js";
 import { readFleetInput } from "../core/fleet-plan/read.js";
@@ -13,7 +13,7 @@ import { resolveBudgets } from "../core/run-supervise.js";
 import { flag, stringFlag, type CliOptions } from "./base-command.js";
 import { beginStop } from "./run-budget.js";
 import { reviveForContinue } from "./run-control.js";
-import { acquireRunLock, guardNewRun, readBudget, readLaneFile, releaseRunLock, writeLaneFile, type LaneFile } from "./run-files.js";
+import { acquireRunLock, bootstrapRun, guardNewRun, readBudget, readLaneFile, releaseRunLock, writeLaneFile, type LaneFile } from "./run-files.js";
 import { FleetSupervisor, superviseFleet, type BeginResult, type FeatureRun, type FleetOutcome } from "./run-fleet-loop.js";
 import { mergeDependencies, syncLanesWithFeature } from "./run-fleet-merge.js";
 import { ensureFeatureWorktree, prepareLanes } from "./run-fleet-prepare.js";
@@ -262,7 +262,7 @@ export async function runFleet(root: string, args: string[], opts: CliOptions, d
   };
   const adopt = (f: FleetFeature): SessionRun | null => {
     const rec = f.run ? readRun(root, f.run) : null;
-    if (!f.run || !rec) return null;
+    if (!f.run || !rec || rec.run !== f.run || rec.feature !== f.feature) return null;
     const lanes = laneRefs(primaryRoot(root), f.feature).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     const assignment = new Map(rec.lanes.map((l) => [l.lane.slice(l.lane.lastIndexOf(".lane-") + 1), l.assistant]));
     const lock = acquireRunLock(root, f.run, process.pid, (pid) => deps.port.isAlive(pid));
@@ -275,6 +275,8 @@ export async function runFleet(root: string, args: string[], opts: CliOptions, d
     return run;
   };
   const begin = async (f: FleetFeature): Promise<BeginResult> => {
+    const guard = guardNewRun(root, f.feature, (pid) => deps.port.isAlive(pid));
+    if (!guard.ok) return { ok: false, reason: guard.reason };
     const home = await ensureFeatureWorktree(root, f.feature);
     if (!home.ok) return { ok: false, reason: home.reason };
     if (home.created && !json) io.info(`[${f.feature}] created its worktree`);
@@ -291,11 +293,10 @@ export async function runFleet(root: string, args: string[], opts: CliOptions, d
       if (!synced.ok) return { ok: false, reason: synced.reason };
     }
     lanes.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-    const guard = guardNewRun(root, f.feature, (pid) => deps.port.isAlive(pid));
-    if (!guard.ok) return { ok: false, reason: guard.reason };
     const assignment = assignAssistants(lanes.map((l) => l.short), assistants);
     const runLanes: RunLane[] = lanes.map((l) => ({ lane: l.name, assistant: assignment.get(l.short) ?? assistants[0]!, tasks: l.manifest.tasks.map((t) => t.id) }));
-    const made = createRun(root, f.feature, { fleet: record.fleet, lanes: runLanes, phase: Math.min(...lanes.map((l) => l.manifest.phase)) });
+    const made = bootstrapRun(root, f.feature, runLanes, (pid) => deps.port.isAlive(pid),
+      Math.min(...lanes.map((l) => l.manifest.phase)), record.fleet);
     if (!made.ok) return { ok: false, reason: made.warning };
     const lock = acquireRunLock(root, made.run.run, process.pid, (pid) => deps.port.isAlive(pid));
     if (!lock.ok) return { ok: false, reason: lock.reason };
@@ -315,7 +316,10 @@ export async function runFleet(root: string, args: string[], opts: CliOptions, d
     }
     for (const f of record.features) if (f.state === "paused" && !adopted.some((a) => a.feature === f.feature)) f.state = "waiting";
   }
-  sup = new FleetSupervisor(record, { begin, save: (r) => void updateFleet(root, r.fleet, r), say: (l) => (json ? undefined : io.info(l)), reportsUsage }, adopted);
+  sup = new FleetSupervisor(record, {
+    begin, save: (r) => void updateFleet(root, r.fleet, r), say: (l) => (json ? undefined : io.info(l)), reportsUsage,
+    completedMeter: (run) => readBudget(root, run),
+  }, adopted);
 
   let interrupted = false;
   const stop = (): void => {

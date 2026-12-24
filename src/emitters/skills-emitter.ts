@@ -1,5 +1,5 @@
 import { join } from "node:path/posix";
-import type { CommandSpec, EmittedFile, RulesContext } from "../core/types.js";
+import type { CommandSpec } from "../core/types.js";
 import { BaseEmitter } from "./base-emitter.js";
 
 /** Skill id: lowercase-hyphen, e.g. `amby.specify` → `amby-specify` (dots are not valid in every host). */
@@ -10,6 +10,11 @@ export function skillName(spec: CommandSpec): string {
 /** `<dir>/<skill name>/SKILL.md` — the skills layout shared by Codex, Copilot CLI and Kiro. */
 export function skillPath(dir: string, spec: CommandSpec): string {
   return join(dir, skillName(spec), "SKILL.md");
+}
+
+/** Skill arguments arrive as trailing prose, including on Copilot CLI. */
+export function skillBody(spec: CommandSpec): string {
+  return spec.body.replaceAll("$ARGUMENTS", "the user's request that followed this skill invocation");
 }
 
 /** Documented skill frontmatter: just `name` and `description`. */
@@ -37,11 +42,7 @@ export abstract class SkillsEmitter extends BaseEmitter {
     return skillFrontmatter(spec, (v) => this.yamlQuote(v));
   }
 
-  protected override commandFile(spec: CommandSpec, ctx?: RulesContext): EmittedFile {
-    return { ...super.commandFile(spec, ctx), protectForeign: true };
-  }
-
   protected override transformBody(spec: CommandSpec): string {
-    return spec.body.replaceAll("$ARGUMENTS", "the user's request that followed this skill invocation");
+    return skillBody(spec);
   }
 }

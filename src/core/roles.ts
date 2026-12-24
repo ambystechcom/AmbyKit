@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import matter from "gray-matter";
+import { parseMetadata } from "./spec-format/frontmatter.js";
 import { z } from "zod";
 import type { Role } from "./types.js";
 
@@ -12,7 +12,7 @@ export const ROLE_WORD_LIMIT = 150;
 
 const frontmatterSchema = z.object({
   id: z.string().regex(/^[a-z][a-z0-9-]*$/, "kebab-case id"),
-  name: z.string().min(1),
+  name: z.string().trim().min(1).refine((name) => !/[\r\n]|[!@]\{|\{\{args\}\}/.test(name), "role name contains reserved prompt syntax"),
   phases: z.array(z.string()).default([]),
 });
 
@@ -22,7 +22,7 @@ export function wordCount(text: string): number {
 
 /** Parse one role file. Throws with the file name on invalid frontmatter. */
 export function parseRole(raw: string, sourceName: string): Role {
-  const parsed = matter(raw);
+  const parsed = parseMetadata(raw, sourceName);
   const fm = frontmatterSchema.safeParse(parsed.data);
   if (!fm.success) throw new Error(`Invalid role frontmatter in ${sourceName}: ${fm.error.message}`);
   const body = parsed.content.trim();

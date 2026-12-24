@@ -1,12 +1,12 @@
 import { basename } from "node:path";
-import type { AmbyConfig, EmittedFile } from "./types.js";
+import type { AmbyConfig, EmittedFile, RulesContext } from "./types.js";
 import { loadCommandSpecs } from "./command-spec.js";
 import { buildAgentsMd } from "./rules.js";
 import { loadRoles } from "./roles.js";
 import { loadWorkerAgent } from "./subagents.js";
 import { emittersForTargets, type TargetSource } from "../emitters/index.js";
 import type { TargetRegistry } from "../plugins/registry.js";
-import { escapesProject } from "./path-guard.js";
+import { destinationKey, escapesProject, safeDestination, validScope } from "./path-guard.js";
 
 /**
  * Build the full set of files to emit for a project's configured tools. The shared AGENTS.md is
@@ -18,8 +18,9 @@ export function buildEmittedFiles(projectRoot: string, config: AmbyConfig, regis
   const manageRules = config.manageRules !== false;
   const projectName = basename(projectRoot);
   const worker = loadWorkerAgent();
-  const ctx = {
+  const ctx: RulesContext = {
     projectName,
+    projectRoot,
     specs,
     manageRules,
     roles: loadRoles(projectRoot),
@@ -41,15 +42,21 @@ export function buildEmittedFiles(projectRoot: string, config: AmbyConfig, regis
   // long-standing behavior, where the later target in config order wins. Any other difference is a
   // real conflict and fails loudly, naming both tools.
   const owners = new Map<string, { owner: string; index: number }>();
-  files.forEach((f, index) => owners.set(f.path, { owner: "rules", index }));
+  files.forEach((f, index) => {
+    safeDestination(projectRoot, f.path);
+    owners.set(destinationKey(f.scope, f.path), { owner: "rules", index });
+  });
   for (const emitter of emittersForTargets(config.tools, registry)) {
     // MCP setup is opt-in (feature 025): without `mcp.enabled` nothing is asked of the emitter, so output is unchanged.
     const emitted = config.mcp?.enabled && typeof emitter.mcpFiles === "function" ? [...emitter.emit(specs, ctx), ...emitter.mcpFiles(ctx)] : emitter.emit(specs, ctx);
     for (const file of emitted) {
       assertInsideProject(file, emitter.toolId, registry);
-      const seen = owners.get(file.path);
+      // Both scopes require safe relative paths. Only applyFiles knows when it may inspect the home directory.
+      if (file.scope === "project") safeDestination(projectRoot, file.path);
+      const key = destinationKey(file.scope, file.path);
+      const seen = owners.get(key);
       if (!seen) {
-        owners.set(file.path, { owner: emitter.toolId, index: files.length });
+        owners.set(key, { owner: emitter.toolId, index: files.length });
         files.push(file);
         continue;
       }
@@ -60,7 +67,7 @@ export function buildEmittedFiles(projectRoot: string, config: AmbyConfig, regis
         // order (feature 018, FR-010). Unranked ids keep the long-standing "later wins".
         if (selfReportRank(emitter.toolId) <= selfReportRank(seen.owner)) {
           files[seen.index] = file;
-          owners.set(file.path, { owner: emitter.toolId, index: seen.index });
+          owners.set(key, { owner: emitter.toolId, index: seen.index });
         }
         continue;
       }
@@ -99,7 +106,7 @@ function selfReportRank(toolId: string): number {
 
 /** Same file, byte for byte; with `ids`, ignoring the `--agent=<id>` self-report of those two tools. */
 function sameOutput(a: EmittedFile, b: EmittedFile, ids?: [string, string]): boolean {
-  if (a.scope !== b.scope || a.merge !== b.merge || a.requiredPrefix !== b.requiredPrefix) return false;
+  if (a.scope !== b.scope || a.merge !== b.merge || a.requiredPrefix !== b.requiredPrefix || a.protectForeign !== b.protectForeign) return false;
   if (!ids) return a.contents === b.contents;
   const longestFirst = [...ids].sort((x, y) => y.length - x.length); // `antigravity-cli` before `antigravity`
   const strip = (text: string): string => longestFirst.reduce((t, id) => t.replaceAll(`--agent=${id}`, "--agent=@"), text);
@@ -117,8 +124,9 @@ function label(toolId: string, registry?: TargetRegistry): string {
  * letter, no `..` segment. User-scope files are rooted at the home directory and need `--include-user`.
  */
 export function assertInsideProject(file: EmittedFile, toolId: string, registry?: TargetRegistry): void {
-  if (file.scope !== "project") return;
+  if (!validScope(file?.scope)) throw new Error(`${label(toolId, registry)} emitted a missing or invalid output scope.`);
   if (escapesProject(file.path)) {
+    if (file.scope === "user") throw new Error(`${label(toolId, registry)} tried to write outside the user home: ${file.path}.`);
     throw new Error(`${label(toolId, registry)} tried to write outside the project: ${file.path}. Project-scope paths must be relative and stay inside the project.`);
   }
 }
