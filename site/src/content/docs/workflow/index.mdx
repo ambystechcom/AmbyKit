@@ -1,5 +1,7 @@
 ---
 title: The AmbyKit workflow
+# The overview has no sections of its own, so an "On this page" box would only link to the top (audit E12).
+tableOfContents: false
 description: Overview of the Spec-Driven Development phases, in order.
 sidebar:
   order: 0
@@ -10,22 +12,23 @@ import WorkflowMap from "../../../components/WorkflowMap.astro";
 
 AmbyKit moves a feature idea through structured **Spec-Driven Development** phases. Each phase reads
 the artifacts before it and writes the next, so every decision is reviewable before code is written,
-and later phases reference earlier ones by stable ID rather than restating them. Five phases run for
-every feature; the constitution is written once per project, and clarify, revise, analyze,
-converge, review, decide, and run run only when you need them.
+and later phases reference earlier ones by stable ID rather than restating them. Four phases run for
+every feature (specify, plan, tasks and implement), and design runs between specify and plan when the feature has a user
+interface. The constitution is written once per project, and clarify, revise, analyze, converge, review, decide, and run run
+only when you need them.
 
 {/* The phase list is checked by scripts/check-docs-sync.mjs (A8): every phase in src/prompts must
     appear here as `id: "<phase>"`, and in the summary. Order follows each phase's `order`. */}
 
 <WorkflowMap
-  caption="Each phase links to its page. Filled phases always run; dashed ones run only when you need them."
-  summary="The constitution is written once per project and its principles feed every feature. Each feature then runs five phases in sequence, each handing an artifact to the next: specify writes spec.md, design writes ui.md, plan writes plan.md, tasks writes tasks.md, and implement builds against them. The other phases run only as needed: clarify resolves open questions in the spec, revise grows the spec in place, analyze cross-checks spec, plan, and tasks before you build, converge checks the code against them after implement and appends gap tasks, review asks a different role to critique any artifact by stable ID, decide records a durable decision as a numbered ADR that any phase can cite, and run drives implement as a team of workers with QA and architect review."
+  caption="Each phase links to its page. Filled phases run for every feature, design when the feature has a user interface, and dashed ones only when you need them."
+  summary="The constitution is written once per project and its principles feed every feature. Each feature then runs four phases in sequence, each handing an artifact to the next: specify writes spec.md, plan writes plan.md, tasks writes tasks.md, and implement builds against them. When the feature has a user interface, design runs between specify and plan and writes ui.md. The other phases run only as needed: clarify resolves open questions in the spec, revise grows the spec in place, analyze cross-checks spec, plan, and tasks before you build, converge checks the code against them after implement and appends gap tasks, review asks a different role to critique any artifact by stable ID, decide records a durable decision as a numbered ADR that any phase can cite, and run drives implement as a team of workers with QA and architect review."
   phases={[
     { id: "constitution", label: "Constitution", kind: "once", desc: "Durable, cross-feature principles" },
     { id: "specify", label: "Specify", kind: "core", desc: "Idea → spec: stories and requirements" },
     { id: "clarify", label: "Clarify", kind: "opt", desc: "Resolves open questions in the spec" },
     { id: "revise", label: "Revise", kind: "opt", desc: "Extends an existing spec in place" },
-    { id: "design", label: "Design", kind: "core", desc: "UI, components and design tokens" },
+    { id: "design", label: "Design", kind: "ui", desc: "UI, components and design tokens" },
     { id: "plan", label: "Plan", kind: "core", desc: "The technical approach" },
     { id: "tasks", label: "Tasks", kind: "core", desc: "Ordered, dependency-aware checklist" },
     { id: "analyze", label: "Analyze", kind: "opt", desc: "Coverage and consistency check" },

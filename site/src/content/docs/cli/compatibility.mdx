@@ -9,6 +9,68 @@ AmbyKit's **author-once, emit-per-tool** design means one neutral source becomes
 native format. These are the selectable targets and their command surface. Several targets share one
 emitter (VS Code extensions, sibling CLIs).
 
+## Set up your assistant
+
+Each command below initializes a project for one assistant. Without a global install, put `npx @ambystech/ambykit` in place of
+`ambykit`. To add an assistant to a project that is already set up, use `ambykit add <id>` instead.
+
+### Claude Code
+
+The CLI and the VS Code extension read the same `/amby.*` commands.
+
+```bash title="Terminal window"
+ambykit init --tools=claude
+```
+
+### GitHub Copilot
+
+In VS Code, Copilot gets `/amby.*` prompt files:
+
+```bash title="Terminal window"
+ambykit init --tools=copilot
+```
+
+The Copilot CLI gets skills instead:
+
+```bash title="Terminal window"
+ambykit init --tools=copilot-cli
+```
+
+### Cursor
+
+The Cursor editor gets `/amby.*` commands:
+
+```bash title="Terminal window"
+ambykit init --tools=cursor
+```
+
+The Cursor CLI is rules-only: it follows `AGENTS.md` and has no `/amby.*` commands.
+
+```bash title="Terminal window"
+ambykit init --tools=cursor-cli
+```
+
+### OpenCode
+
+```bash title="Terminal window"
+ambykit init --tools=opencode
+```
+
+### Antigravity
+
+Antigravity (IDE and `agy` CLI) comes from the official plugin. Install it in the project, list it in `.amby/config.json`, then
+run `ambykit sync`, as described in [Use a plugin](/plugins/#use-a-plugin):
+
+```bash title="Terminal window"
+npm install --save-exact @ambystech/ambykit-emitter-antigravity
+```
+
+### Codex
+
+```bash title="Terminal window"
+ambykit init --tools=codex
+```
+
 ## Selectable targets
 
 | Target id | Assistant | Command surface |

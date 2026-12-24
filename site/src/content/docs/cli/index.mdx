@@ -11,7 +11,11 @@ Run via `npx @ambystech/ambykit <command>` or install globally and use `ambykit 
 ## Global flags
 
 - `--verbose` — detailed logging.
-- `--dry-run` — show what would change without writing files.
+- `--dry-run` — show what would change without writing files. Every command honors it: nothing is written, no lock or
+  state directory is created, no installer runs and nothing is launched. Commands that change state print a preview of
+  the change (`edit`, `directive`, `activity`, `update`, `fleet start|update|claim|release|note`, `fleet status --rebuild`,
+  `ambykit run <feature>`); `run approve|reject`, `run pause|stop|resume`, multi-feature fleet runs and
+  `--continue-run`/`--continue-fleet` refuse the flag and change nothing.
 - `--yes` — assume yes for prompts; skips interactive tool selection.
 
 Output adapts to your terminal — color + glyphs when interactive, plain text when piped or under
@@ -25,7 +29,11 @@ ambykit init [dir] [--tools=claude,…] [--yes] [--dry-run]
 
 Scaffold AmbyKit into a project: creates `.amby/` (constitution + `config.json`), detects installed
 assistants, emits their native files, and writes the shared `AGENTS.md` (+ `CLAUDE.md` bridge for
-Claude). With no `--tools` on an interactive terminal it opens a tool picker.
+Claude). With no `--tools` on an interactive terminal it opens a tool picker. Write `--tools=<ids>` with `=`;
+`--tools codex` is refused. Running `init` again keeps every setting in `.amby/config.json` and changes only the tool
+selection. Without `--tools`, a new project is set up for the assistants its files show (`.cursor/` selects `cursor`,
+`.claude/` selects `claude`); with none, the default is `claude` and `init` says so. In scripts and CI, pass
+`--tools=<ids>`, for example `--tools=cursor`.
 
 **Brownfield-safe.** `init` detects an existing project (a rules file, source files, or git history)
 and merges rather than overwrites: existing `CLAUDE.md`/`AGENTS.md` content is preserved and only
@@ -48,7 +56,7 @@ ambykit sync [--check] [--include-user] [--dry-run]
 ```
 
 Re-emit all configured tools from the neutral source. `--check` exits non-zero if anything is out of
-date (used in CI). User-level MCP files are opt-in via `--include-user`. `sync` is also the
+date (used in CI), a missing artifact template under `.amby/templates/` included, and lists each path. User-level MCP files are opt-in via `--include-user`. `sync` is also the
 **update path** for existing docs — it merges AmbyKit's section into each tool's rules file
 non-destructively (preserve, back up, skip hand-edits), keeping your agent docs current.
 
@@ -177,6 +185,8 @@ ambykit restore [file]   # no file → list available backups
 
 Recover an agent-doc file (`AGENTS.md`, `CLAUDE.md`, …) from the timestamped backup AmbyKit writes to
 `.amby/backups/` before it modifies an existing file. With no argument it lists what can be restored.
+Restoring a file that has no backup exits 1. If a backup cannot be written and verified, `init`, `add`, `sync` and `update`
+leave that file unchanged and exit 1.
 
 ## `ambykit worktree`
 
@@ -241,7 +251,8 @@ ambykit edit status <feature> <US-#> <status>
 
 Sets a task's files, a phase's Verify result or a story's status in the right place for the file's format, in v2 and 1.x alike,
 so nobody hand-edits YAML. It changes only that one field, reads the file back and refuses (changing nothing) if anything else
-would change, or on an unknown task, story or phase, an invalid status or result, or a glob path.
+would change, or on an unknown task, story or phase, an invalid status or result, or a glob path. `<phase>` is a whole
+number (`2` or `phase-2`). In a dual-write file it updates the 1.x copy too, and refuses if they would disagree.
 
 ## `ambykit activity`
 
@@ -309,14 +320,21 @@ Run a feature's prepared lanes headless, one assistant per lane. Stable from 2.0
 runner. Nothing launches without
 `--yes`, and only a verified runner is ever launched.
 
+Preview first. This prints the exact command for each lane and launches nothing:
+
 ```text frame="terminal" title="Terminal window"
-ambykit run 028                         # print the exact command per lane; launch nothing
-ambykit run 028 --yes                   # print, then launch and supervise
-ambykit run 028 --emit-script           # write launch.sh and launch.ps1; launch nothing
-ambykit run --continue-run=<run> --yes  # continue a stopped or interrupted run
-ambykit run --runners                   # which headless runners are verified
-ambykit run approve|reject <run>        # a story checkpoint
+ambykit run 028
 ```
+
+Each of the following is a separate decision. Run one only when you mean it:
+
+| To | Run |
+|---|---|
+| Launch the lanes and supervise them | `ambykit run 028 --yes` |
+| Write `launch.sh` and `launch.ps1`, launching nothing | `ambykit run 028 --emit-script` |
+| Continue a stopped or interrupted run | `ambykit run --continue-run=<run> --yes` |
+| See which headless runners are verified | `ambykit run --runners` |
+| Approve or reject a story checkpoint | `ambykit run approve <run>` or `ambykit run reject <run>` |
 
 Name several features (`ambykit run 030 031 032`) or pass `--all-ready` to run them as **one fleet**: lanes
 are planned across features by file ownership and feature dependencies, a feature waits for the one it depends on
