@@ -12,6 +12,58 @@ Plugin authors: a line that starts with `[plugin-api]` changes the plugin API or
 Every release states whether plugins are affected, with such a line or with "Plugins: not affected."
 (see `docs/plugin-api.md`).
 
+## [2.0.1] — 2026-12-24
+
+Plugins: affected, see the `[plugin-api]` line below. The plugin API version is unchanged.
+
+Fixes from two code audits of 2.0.0: 35 findings in the first and 91 in the second (34 high, 47 medium, 10 low).
+
+### Security
+
+- js-yaml is updated past a known advisory. GitHub Actions are pinned to commit SHAs, npm is pinned in CI, and Pages
+  permissions are limited to the deploy job.
+- Prompt, role and workflow metadata is read with a fixed YAML parser: `---js`, `---javascript` and `---coffee` headers are
+  refused, and role names cannot contain `@{`, `!{` or `{{args}}`.
+- Generated Claude phases no longer pre-authorize unrestricted shell, and Verify needs approval or a policy. Read-only reviewer
+  roles (Claude, OpenCode, Copilot) only read files.
+- Writes through symlinks, junctions or hard links, and paths that leave the project, are refused.
+- The site demo listens on localhost only.
+
+### Fixed
+
+- A file is changed only after its backup is copied and verified; `restore` checks the restored bytes and fails when there is
+  nothing to restore. Failed merges and backups are reported.
+- `--dry-run` writes nothing: `edit`, `directive`, `activity`, `update`, `fleet`, `run`, `lane` merge, the MCP write tools, the
+  dashboard controls and multi-feature `run --emit-script`, including the version-check cache.
+- `init` and `add` keep every setting in `.amby/config.json`, refuse a config from a newer release and keep JSON numbers as
+  written. `init` detects the assistants a project already uses and refuses `--tools` without a value.
+- `migrate` selects features exactly, changes nothing when it refuses, leaves dual-write cleanly, and keeps annotated statuses,
+  task owners, paths and globs. Story statuses stay in step between the two copies.
+- Concurrent work is safe: lock records are written atomically, stale edits are refused, and fleet lanes take their locks in
+  the primary checkout. Run IDs are reserved and activity files are scoped by run.
+- `run` ends a process tree on Windows even when `taskkill` fails or hangs, bounds the wait for child output, keeps PowerShell
+  arguments intact and returns worker and script failures in its exit code. The supervisor waits for termination before a
+  restart, resumes within the saved budget and counts reviewer usage.
+- Feature numbers resolve the same way in every command. The dependency graph handles overlapping cycles, ambiguous trace
+  links and missing prerequisites.
+- Rules-file merges keep notes after the managed footer and ignore marker examples in code fences. Workflow and skill files are
+  removed or replaced only when they carry the full generated header, so a user's own files are kept.
+- `sync --check` counts the artifact templates. Line endings are normalized before TOML output, and feature titles are kept as
+  written.
+- Site: copy buttons, table headers, small-screen layout, setup links per tool, and corrected compatibility tables.
+
+### Changed
+
+- Ambiguous short feature numbers, unresolved or ambiguous runs, unknown scopes and stale edits are now errors (exit 1) instead
+  of a guessed target.
+- `fleet` worker claims need a distinct owner (taken from the task when omitted); the worker prompt passes lane and run.
+- Activity files are named `<run>~<feature>.<agent>~<lane>.json`.
+- The npm package ships only the public docs, and `prepack` refuses a `dist/` with stale outputs.
+- `[plugin-api]` The loader is stricter, with no API change: each distinct emitter needs its own `toolId` (a second emitter
+  claiming one is not registered), output paths are compared after normalization (case-insensitive on Windows) and conflicts
+  stop `sync`, file scopes other than project and user fail, and a matrix row needs a project-scoped command file with closed
+  YAML frontmatter. A plugin that throws while loading no longer affects the others. See `docs/plugin-api.md`.
+
 ## [2.0.0] — 2026-12-05
 
 Plugins: affected, see the `[plugin-api]` line below.
