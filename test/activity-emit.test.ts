@@ -36,7 +36,7 @@ describe("activity self-report in emitted commands (feature 017)", () => {
     // converge also runs `ambykit edit status` (feature 030), so that verb is granted too
     expect(tools("converge")).toBe("Read, Edit, Bash(ambykit activity:*), Bash(ambykit trace:*), Bash(ambykit edit:*)");
     expect(tools("plan")).toBe("Read, Write, Edit, Bash(ambykit activity:*)");
-    expect(tools("implement")).toBe("Read, Write, Edit, Bash");
+    expect(tools("implement")).toBe("Read, Write, Edit, Bash(ambykit activity:*), Bash(ambykit edit:*), Bash(ambykit analyze:*)");
     expect(tools("analyze")).toBe("Read");
   });
 });

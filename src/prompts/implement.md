@@ -7,7 +7,7 @@ phase: implement
 role: developer
 reads: [specs/NNN-slug/tasks.md, specs/NNN-slug/plan.md, specs/NNN-slug/tests.md]
 writes: [specs/NNN-slug/tasks.md, specs/NNN-slug/spec.md]
-allowedTools: [read, write, edit, bash]
+allowedTools: [read, write, edit]
 ---
 
 Implement work for `$ARGUMENTS` (default: the next unblocked task in priority order).
@@ -28,7 +28,8 @@ Run `ambykit activity <feature> --agent=$AGENT --phase=implement` first, with th
    `ambykit edit status <feature> US-# in-progress`. Never edit story data, files or Verify results by hand: use
    `ambykit edit status|files|verify`. After each checked task, run
    `ambykit activity <feature> --agent=$AGENT --phase=implement --task=T###` (ignore errors).
-5. At a phase checkpoint, run that phase's Verify check (its `**Verify:**` line or `verify:` block) before passing it
+5. Verify commands require trusted policy or explicit approval. Ask a person for manual checks.
+   At a phase checkpoint, run that phase's Verify check (its `**Verify:**` line or `verify:` block) before passing it
    (none: say so and continue). Record the result with
    `ambykit edit verify <feature> <phase> --result=passed|failed|unverified [--why=<why>]`, replacing any earlier one.
    Never pass the checkpoint on a failure: fix it and run again. If you cannot run the check, ask a person to run or

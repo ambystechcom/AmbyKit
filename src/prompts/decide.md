@@ -6,7 +6,7 @@ argument-hint: "<decision text> [--supersede ADR-###]"
 phase: decide
 reads: [.amby/decisions/README.md, .amby/templates/adr.md, .amby/constitution.md]
 writes: [.amby/decisions/ADR-###.md, .amby/decisions/README.md]
-allowedTools: [read, write, edit, bash]
+allowedTools: [read, write, edit]
 ---
 
 Record the decision in `$ARGUMENTS`. Callable from any phase; it has no role of its own.

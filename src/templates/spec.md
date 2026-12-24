@@ -1,7 +1,8 @@
 ---
 format: 2
 feature: {{FEATURE_ID}}          # NNN-slug
-title: {{FEATURE_TITLE}}
+title: |-
+  {{FEATURE_TITLE}}
 branch: {{BRANCH}}
 status: draft                     # draft | ready | in-progress | blocked | done
 created: {{DATE}}
