@@ -55,7 +55,7 @@ describe("reportActivity", () => {
     startRun(r);
     reportActivity(r, { ...base, lane: "1-1" });
     reportActivity(r, { ...base, lane: "1-2" });
-    expect(readdirSync(join(r, ACTIVITY_DIR)).filter((n) => n.endsWith(".json")).sort()).toEqual(["a-one.claude~lane-1-1.json", "a-one.claude~lane-1-2.json"]);
+    expect(readdirSync(join(r, ACTIVITY_DIR)).filter((n) => n.endsWith(".json")).sort()).toEqual(["a-one.1~a-one.claude~lane-1-1.json", "a-one.1~a-one.claude~lane-1-2.json"]);
   });
 
   it("025:FR-024: no unfinished run: a warning, the marker is still written, no run is created", () => {

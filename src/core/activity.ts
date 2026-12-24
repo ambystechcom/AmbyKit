@@ -171,11 +171,17 @@ export function readMarkers(checkoutRoot: string): ActivityMarker[] {
   if (!existsSync(dir)) return [];
   const out: ActivityMarker[] = [];
   for (const name of readdirSync(dir)) {
-    const m = /^(.+)\.([^.]+)\.json$/.exec(name);
-    if (!m) continue;
+    if (!name.endsWith(".json")) continue;
     try {
-      const marker = parseMarker(readFileSync(join(dir, name), "utf8"), m[1]!);
-      if (marker) out.push(marker);
+      const marker = parseMarker(readFileSync(join(dir, name), "utf8"), "");
+      if (!marker) continue;
+      // Old files have no run prefix. The complete suffix comes from the marker, even for dotted agent IDs.
+      const prefix = marker.run ? marker.run + "~" : "";
+      const local = prefix && name.startsWith(prefix) ? name.slice(prefix.length) : name;
+      const suffix = markerFile("", marker.agent, marker.lane);
+      if (!local.endsWith(suffix)) continue;
+      marker.feature = local.slice(0, -suffix.length);
+      if (marker.feature) out.push(marker);
     } catch {
       /* unreadable: ignore */
     }
@@ -193,7 +199,9 @@ export function writeMarker(checkoutRoot: string, marker: ActivityMarker): strin
   const ignore = join(dir, ".gitignore");
   if (!existsSync(ignore)) writeFileSync(ignore, "# AmbyKit agent activity markers (local only)\n*\n", "utf8");
   const { feature, ...body } = marker;
-  const path = join(dir, markerFile(feature, marker.agent, marker.lane));
+  if (marker.run && !ID.test(marker.run)) throw new Error("invalid activity run id");
+  const prefix = marker.run ? marker.run + "~" : "";
+  const path = join(dir, prefix + markerFile(feature, marker.agent, marker.lane));
   writeFileSync(path, JSON.stringify(body) + "\n", "utf8");
   return path;
 }
