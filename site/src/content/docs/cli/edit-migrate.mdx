@@ -1,0 +1,51 @@
+---
+title: Edit and migrate
+description: Convert 1.x specs to the v2 format, and change one field of a spec or task list safely.
+sidebar:
+  order: 5
+---
+
+Both commands change only what they say, read each file back before writing it, and change nothing when they refuse.
+For the full upgrade path see [Upgrading from 1.x to 2.0](/start/upgrading/).
+
+## `ambykit migrate`
+
+```text frame="terminal" title="Terminal window"
+ambykit migrate [feature] [--dry-run] [--diff] [--dual-write]
+```
+
+Converts the 1.x `spec.md` and `tasks.md` files of this checkout to the v2 format: story metadata moves into the spec's
+frontmatter, each phase's file ownership and Verify line move into one `yaml` block, and both files gain `format: 2`.
+Prose and checkboxes are never rewritten.
+
+- `--dry-run` writes nothing; `--diff` prints each change.
+- `--dual-write` keeps the 1.x lines beside the v2 data, so 1.x and 2.x tools both read the files.
+- A file that is not provably safe is left untouched and listed with the fix. Every conversion is read back before it is
+  written, each file is written once, and a second run changes nothing.
+
+:::caution
+A 1.x AmbyKit loses statuses, dependencies, ownership and Verify results on a v2 file without an error, so upgrade your
+tools first. 2.0 still reads 1.x files until 2.1.
+:::
+
+## `ambykit edit`
+
+```text frame="terminal" title="Terminal window"
+ambykit edit files <feature> <T###> <path…>
+ambykit edit verify <feature> <phase> --result=passed|failed|unverified [--why=<text>]
+ambykit edit status <feature> <US-#> <status>
+```
+
+Sets a task's files, a phase's Verify result or a story's status in the right place for the file's format, in v2 and
+1.x alike, so nobody hand-edits YAML. `<phase>` is a whole number (`2` or `phase-2`).
+
+`edit` changes only that one field and reads the file back. It refuses, changing nothing, when:
+
+- anything else in the file would change;
+- the task, story or phase is unknown, the status or result is invalid, or a path is a glob;
+- AmbyKit cannot identify the field safely, for example when a story has duplicate status entries;
+- in a dual-write file, the 1.x copy and the v2 data would disagree (otherwise it updates both);
+- another writer holds the lock or saved a change after the file was read.
+
+Fix a format error at the reported file and line, or wait for the other writer, review the latest file and retry. The
+same lock protects edits made during migration.

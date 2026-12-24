@@ -1,0 +1,56 @@
+---
+title: Inspect
+description: Read-only checks of your specs, setup, dependency graph and test coverage.
+sidebar:
+  order: 3
+---
+
+These commands read `specs/` and `.amby/`, change nothing and call no model. To use them in CI: `analyze`, `check` and
+`graph` exit non-zero when they find a problem, and `trace --gate` does when a requirement has no test.
+
+## `ambykit analyze`
+
+```text frame="terminal" title="Terminal window"
+ambykit analyze [--json]
+```
+
+Cross-checks spec ↔ plan ↔ tasks for coverage, consistency and dependency-graph health. It also reports **lane
+conflicts**: overlapping task paths in a phase where one of the tasks is `[P]` (see [`ambykit lane`](/cli/fleet/#ambykit-lane)).
+
+## `ambykit check`
+
+```text frame="terminal" title="Terminal window"
+ambykit check
+```
+
+Validates the project's AmbyKit setup and configuration. It also reports stale worktrees and role problems in
+`.amby/roles/` (oversized, duplicate ids, deleted defaults). `ambykit sync` validates roles the same way and emits one
+native sub-agent per role for Claude Code, OpenCode and Copilot.
+
+## `ambykit graph`
+
+```text frame="terminal" title="Terminal window"
+ambykit graph [feature] [--json | --mermaid]
+```
+
+Prints the story and feature dependency graph: what depends on or is blocked by what, and the feature dependencies that
+follow from it. Broken references and cycles are listed first and make the command exit non-zero.
+
+- Give a feature to see it and its direct neighbours.
+- `--json` prints a versioned machine shape; `--mermaid` prints a flowchart.
+
+## `ambykit trace`
+
+```text frame="terminal" title="Terminal window"
+ambykit trace [feature] [--json] [--gate]
+```
+
+Shows which requirements have tests. A test covers a requirement when its name begins with the qualified id:
+`it("019:FR-004: …")` (several ids may be listed). The report lists covered and uncovered requirements, orphans (tests
+citing an unknown id) and uncited tests.
+
+- `--json` prints a versioned shape; `--gate` exits 1 when a requirement is uncovered.
+- A requirement left untested on purpose is recorded as `uncovered: FR-### — reason` in `tests.md`.
+- If two directories share a number and define the same requirement, a citation such as `019:FR-004` matches both.
+  `trace` lists the candidates under `ambiguous` and credits neither; resolve the numbering conflict and update the
+  citation.

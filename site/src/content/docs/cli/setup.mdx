@@ -1,0 +1,100 @@
+---
+title: Setup and sync
+description: Set up a project, add assistants, keep their files current, update the CLI and restore backups.
+sidebar:
+  order: 2
+---
+
+These commands write each assistant's native files. Before AmbyKit changes an existing file it copies it to
+`.amby/backups/` and verifies the copy; if that fails, the file is left unchanged and the command exits 1.
+
+## `ambykit init [dir]`
+
+```text frame="terminal" title="Terminal window"
+ambykit init [dir] [--tools=claude,…] [--yes] [--dry-run]
+```
+
+Creates `.amby/` (constitution + `config.json`) and `specs/`, detects installed assistants, emits their native files, and
+writes the shared `AGENTS.md` (+ `CLAUDE.md` bridge for Claude).
+
+**Choosing assistants.** With no `--tools` on an interactive terminal it opens a tool picker, which keeps configured
+aliases such as `pi`. Without `--tools`, a new project is set up for the assistants its files show
+(`.cursor/` selects `cursor`, `.claude/` selects `claude`); with none, the default is `claude` and `init` says so. In
+scripts and CI, pass `--tools=<ids>`, for example `--tools=cursor`.
+
+Write `--tools=<ids>` with `=`: `--tools codex` is refused. An empty `--tools=` or a list with no IDs fails before any
+files are created.
+
+**Running it again** keeps every setting in `.amby/config.json` and changes only the tool selection.
+
+**Brownfield-safe.** `init` detects an existing project (a rules file, source files, or git history) and merges rather
+than overwrites: existing `CLAUDE.md`/`AGENTS.md` content is preserved and only AmbyKit's `### AmbyKit usage` section is
+added or updated. The file is backed up first, a section you hand-edited is left untouched, and `--dry-run` previews the
+change, including the default roles that `init` would install.
+
+## `ambykit add <tool…>`
+
+```text frame="terminal" title="Terminal window"
+ambykit add <tool…> [--dry-run]
+```
+
+Adds or refreshes one or more targets (see [tool compatibility](/cli/compatibility/)). With no target on a terminal it
+opens a multi-select picker; without a terminal it fails and lists the available targets.
+
+When you confirm a selection, `add` merges it with the tools currently in `.amby/config.json`, including tools added
+while the picker was open. If the file changes again before the update is saved, check the latest configuration and
+retry. A config written by a newer AmbyKit is left untouched and needs a CLI upgrade.
+
+## `ambykit sync`
+
+```text frame="terminal" title="Terminal window"
+ambykit sync [--check] [--include-user] [--prune-legacy] [--dry-run]
+```
+
+Re-emits all configured tools from the neutral source. `sync` is also the **update path** for existing docs: it merges
+AmbyKit's section into each tool's rules file non-destructively (preserve, back up, skip hand-edits).
+
+- **`--check`** exits non-zero if anything is out of date, a missing artifact template under `.amby/templates/`
+  included, and lists each path. Use it in CI.
+- **`--include-user`** adds home-directory files such as user-level MCP config. Preview with
+  `ambykit sync --include-user --dry-run`. `sync --check` always excludes them.
+- **`--prune-legacy`** backs up generated Antigravity workflows, then removes them.
+
+**Safety.** Every output must declare `project` or `user` scope and a relative path inside that root; an invalid path is
+rejected even without `--include-user`. AmbyKit refuses to read or replace an output through a symbolic link, junction
+or hard link, and the same checks protect backups, restores and legacy workflow removal. A malformed managed section that
+prevents a safe merge makes `sync`, `sync --check` and `check` exit 1 and name the file; deliberately edited sections are
+still preserved.
+
+**Your own skills and workflows are kept.** AmbyKit recognizes its generated notice only on the first body line, after
+any frontmatter, so quoting the notice in your own instructions leaves the file protected.
+
+## `ambykit update`
+
+```text frame="terminal" title="Terminal window"
+ambykit update
+```
+
+Updates the AmbyKit CLI to the latest published version when it's behind, then, on a re-run once current, refreshes
+this project's tool prompts. When outdated it upgrades the CLI and asks you to **re-run** `ambykit update` to refresh
+prompts under the new version. If it can't self-update (for example an `npx` run or a permissions error) it prints the
+exact `npm install -g` command.
+
+## `ambykit restore [file]`
+
+```text frame="terminal" title="Terminal window"
+ambykit restore [file] [--user]   # no file → list available backups
+```
+
+Recovers an agent-doc file (`AGENTS.md`, `CLAUDE.md`, …) from the timestamped backup AmbyKit writes to `.amby/backups/`
+before it modifies an existing file. With no argument it lists what can be restored; restoring a file that has no backup
+exits 1.
+
+**Home-directory files.** When `sync --include-user` changes a home-directory file, its backup stays in
+`~/.ambykit/user-backups/`. Use `ambykit restore --user` to list these copies, or
+`ambykit restore --user .copilot/mcp-config.json` to restore one. Without `--user`, `restore` only touches project
+backups.
+
+**Older backups.** Backup names keep literal underscores in paths. Legacy names containing `__` are ambiguous, so AmbyKit
+leaves those backups on disk and omits them from automatic restore. Check the original destination before recovering
+one by hand.
