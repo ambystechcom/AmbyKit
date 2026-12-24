@@ -15,9 +15,10 @@ writes: [specs/<feature>/tasks.md, .amby/fleet/<run>/]
 
 import Artifacts from "../../../components/Artifacts.astro";
 
-**Run** works a feature through its tasks as a team. The assistant you call it from is the **lead**: it
-starts workers, gives each only its task IDs, file ownership and the artifacts it needs by reference, then
-runs QA and an architect review before a phase may pass. Workers check tasks off and answer in one line.
+**Run** works through a feature as a team. The **lead** assigns each worker a run ID, lane, tasks,
+files and artifact references. Each worker claims files under its own lane, keeps the run ID on
+fleet commands, checks off tasks and reports in one line. The lead runs authorized Verify checks
+and records the results. QA reviews the evidence before the architect reviews the changes.
 
 It stops before a phase whose artifact is missing or still a draft, and names it. A failing `Verify:` line
 never passes a checkpoint. When a review fails, only the finding IDs go back to the same worker; after
