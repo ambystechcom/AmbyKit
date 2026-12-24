@@ -99,7 +99,8 @@ export function criticalPath(graph: DependencyGraph): StoryNode[] {
   let end: string | null = null;
   for (const n of graph.nodes) {
     if (!open(n.key)) continue;
-    if (end === null || visit(n.key) > (length.get(end) ?? 0)) end = n.key;
+    const candidate = visit(n.key);
+    if (end === null || candidate > (length.get(end) ?? 0)) end = n.key;
   }
   const chain: StoryNode[] = [];
   for (let k: string | null = end; k !== null; k = via.get(k) ?? null) {

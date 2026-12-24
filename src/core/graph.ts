@@ -152,10 +152,7 @@ function featureEdgesOf(edges: StoryEdge[], byKey: Map<string, StoryNode>): Feat
   return [...grouped.values()].sort((a, b) => compareFeatureDirs(a.from, b.from) || compareFeatureDirs(a.to, b.to));
 }
 
-/**
- * FR-005: each dependency cycle as the ordered keys on it (a self-dependency is a cycle of one). One
- * depth-first pass; a back edge to a node still on the stack closes a cycle.
- */
+/** Tarjan's components give exact cycle membership, including edges to already visited siblings. */
 function cyclesOf(nodes: StoryNode[], edges: StoryEdge[]): GraphCycle[] {
   const next = new Map<string, string[]>();
   for (const e of edges) {
@@ -163,29 +160,56 @@ function cyclesOf(nodes: StoryNode[], edges: StoryEdge[]): GraphCycle[] {
     if (!list.includes(e.to)) list.push(e.to);
     next.set(e.from, list);
   }
-  const color = new Map<string, number>(); // absent = unseen, 1 = on stack, 2 = finished
+  const index = new Map<string, number>();
+  const low = new Map<string, number>();
   const stack: string[] = [];
+  const active = new Set<string>();
   const cycles: GraphCycle[] = [];
-  const known = new Set<string>();
   const visit = (key: string): void => {
-    color.set(key, 1);
+    low.set(key, index.size);
+    index.set(key, index.size);
     stack.push(key);
+    active.add(key);
     for (const to of next.get(key) ?? []) {
-      const c = color.get(to);
-      if (c === 1) {
-        const stories = stack.slice(stack.indexOf(to));
-        const id = [...stories].sort().join("\u0000");
-        if (!known.has(id)) {
-          known.add(id);
-          cycles.push({ stories });
-        }
-      } else if (c === undefined) {
+      if (!index.has(to)) {
         visit(to);
+        low.set(key, Math.min(low.get(key)!, low.get(to)!));
+      } else if (active.has(to)) {
+        low.set(key, Math.min(low.get(key)!, index.get(to)!));
       }
     }
-    stack.pop();
-    color.set(key, 2);
+    if (low.get(key) !== index.get(key)) return;
+    const component: string[] = [];
+    do {
+      const member = stack.pop()!;
+      active.delete(member);
+      component.push(member);
+    } while (component.at(-1) !== key);
+    if (component.length === 1 && !next.get(key)?.includes(key)) return;
+
+    // A component need not itself be an ordered cycle. Show an actual closed path through
+    // each as-yet unreported member, without enumerating every possible simple cycle.
+    const members = new Set(component);
+    const covered = new Set<string>();
+    for (const start of component.reverse()) {
+      if (covered.has(start)) continue;
+      const path: string[] = [];
+      const seen = new Set<string>();
+      const close = (from: string): boolean => {
+        path.push(from);
+        seen.add(from);
+        for (const to of next.get(from) ?? []) {
+          if (to === start || (members.has(to) && !seen.has(to) && close(to))) return true;
+        }
+        path.pop();
+        return false;
+      };
+      if (close(start)) {
+        cycles.push({ stories: path });
+        for (const member of path) covered.add(member);
+      }
+    }
   };
-  for (const n of nodes) if (!color.has(n.key)) visit(n.key);
+  for (const n of nodes) if (!index.has(n.key)) visit(n.key);
   return cycles;
 }
