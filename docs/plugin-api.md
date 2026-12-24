@@ -73,20 +73,26 @@ Types: `TargetDef`, `CommandSpec`, `CommandSurface`, `EmittedFile`, `RulesContex
 
 ## Options and guarantees
 
-- **A target** is `{ id, displayName, emitter }`. `id` is what a person writes in `tools`. It must not
-  equal a built-in target's id or another plugin's; if it does, the plugin target is reported and **not
-  registered** (nothing is overridden).
+- **Target IDs and tool IDs.** In `{ id, displayName, emitter }`, `id` is the unique target name
+  users put in `tools`. Each distinct emitter needs its own `toolId`. Aliases must reuse the same emitter
+  instance. Reusing a target ID or claiming another emitter's `toolId` leaves the later target unregistered.
 - **Shape, not class.** AmbyKit checks an emitter has `toolId`, `displayName`, `commandSurface`
   (`commands`, `skills`, `workflows` or `none`), `commandDir` and an `emit` function. It never uses
   `instanceof`.
-- **Files stay in the project.** Every `scope: "project"` file path must be relative and stay inside the
-  project root (no absolute path, no drive letter, no `..`); otherwise the whole sync fails and names the
-  plugin. A `scope: "user"` file (under the home directory) is written only with
-  `ambykit sync --include-user` and is never part of `sync --check`.
+- **Scope is required.** Set `scope: "project"` for the project root or `scope: "user"` for the
+  user's home directory. Other values fail. User writes require `ambykit sync --include-user` on
+  each run and stay out of `sync --check`.
+- **Return a relative file path in either scope.** Avoid empty paths, NUL, absolute paths, drive
+  prefixes and `..` with either slash style. Windows also rejects trailing dots, spaces and stream
+  names. AmbyKit refuses output through symlinks or junctions below the root, including a linked
+  destination, and refuses existing files with multiple hard links.
 - **Deterministic output.** A second `sync` over the same plugins writes nothing. Do not put timestamps
   or random values in emitted files.
-- **Output collisions.** Two targets writing one path must write identical bytes, or the sync fails
-  naming both owners (and their plugins).
+- **Output collisions.** The key is the scope plus the normalized path. Both slash styles, repeated
+  separators and `.` components resolve to the same destination. Comparison ignores case on Windows.
+  Identical contents, merge mode, required prefix and protection settings produce one write.
+  A difference only in `--agent=<id>` uses the shared-file priority. Other conflicts stop sync and
+  name both owners.
 - **Failures are isolated.** A plugin that is missing, mis-pinned, out of range, malformed or throws on
   load is reported with a reason; the other targets still sync, and `sync` exits 1.
 - **What AmbyKit prints.** On every `sync`, each loaded plugin as `name@version`, plus a note under a plugin that
@@ -109,7 +115,9 @@ An unlisted package is never loaded, and a version that differs from the pin is 
 ## Testing a plugin
 
 `@ambystech/ambykit/testkit` checks an emitter against a **matrix row** (the host's documented paths and
-frontmatter keys). See [`tool-compatibility.md`](./tool-compatibility.md#matrix-rows-for-plugins).
+frontmatter keys). Each expected path must have a project-scoped command file. A user file at the
+same relative path cannot satisfy the row. Close YAML frontmatter with a second `---` line. List the
+YAML keys or top-level TOML keys in order. See [`tool-compatibility.md`](./tool-compatibility.md#matrix-rows-for-plugins).
 
 ```js
 import { readFileSync } from "node:fs";

@@ -26,16 +26,21 @@
 A plugin **can** run any code Node can run (read and write files, use the network, spawn processes) at
 the moment it is loaded and while it emits. Nothing prevents that.
 
-AmbyKit **does** limit what it will *write on a plugin's behalf*:
+These checks apply to files a plugin asks **AmbyKit** to write.
 
-- Files a plugin asks AmbyKit to write must be **inside the project**. A path that is absolute, has a
-  drive letter or contains `..` fails the whole sync and names the plugin.
-- A file in the **home directory** (`scope: "user"`) is written only when you run
-  `ambykit sync --include-user`. That flag is the recorded consent, it is per run, and those files are
-  never part of `sync --check`.
-- A plugin cannot replace a built-in target or another plugin's target: a clash is reported and the
-  later target is not registered.
-- Two targets writing the same path must write identical bytes, or the sync fails naming both plugins.
+- **Check the scope.** Each output needs `scope: "project"` (relative to the project root) or
+  `scope: "user"` (relative to your home directory). Missing and unknown scopes fail. User files need
+  `ambykit sync --include-user` on each run and stay out of `sync --check`.
+- **Check both paths.** Neither scope permits an absolute path, drive prefix or `..` component.
+  AmbyKit refuses to follow a symlink or junction below the root, even at the destination itself,
+  and refuses files with multiple hard links. Consent to write user files keeps these checks in force.
+- **Check the owner.** A plugin cannot take over an existing target ID. Two targets can share a
+  `toolId` only as aliases using the same emitter instance. A clash leaves the earlier target in place.
+- **Check for duplicate output.** Within a scope, AmbyKit normalizes separators and `.` components
+  and ignores case on Windows. For example, `.tool/./rules.md` and `.tool\rules.md` name one file.
+  Matching content and merge settings produce one write. A conflict names both owners and stops sync.
+  The shared-skill exception for differences only in `--agent=<id>` is described in
+  [tool compatibility](./tool-compatibility.md).
 
 ## Before you install a plugin
 
