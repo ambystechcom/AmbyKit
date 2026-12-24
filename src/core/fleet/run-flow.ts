@@ -31,6 +31,7 @@ export interface FlowPhase {
 
 /** What `/amby.run` reads about a feature: its artifacts and its task state. */
 export interface FlowInput {
+  formatError?: string;
   feature: string;
   /** The spec's `status:` frontmatter value; `null` = there is no `spec.md`. */
   specStatus: string | null;
@@ -69,6 +70,7 @@ function phaseComplete(tasks: FlowTask[], verify: FlowPhase | undefined): boolea
  * continues at the QA stage (FR-009); a phase with open tasks continues at the working stage.
  */
 export function determinePhase(input: FlowInput): FlowStep {
+  if (input.formatError) return { kind: "unknown", message: input.formatError };
   if (input.specStatus === null) {
     return { kind: "stop", missing: "spec.md", reason: "missing", command: "/amby.specify", message: `${input.feature} has no spec.md; run /amby.specify first.` };
   }

@@ -134,8 +134,8 @@ export function splitResult(value: string): { check: string; result?: VerifyResu
   if (!m || m.index === undefined) return { check: value };
   const token = m[1] ?? "";
   const check = value.slice(0, m.index).trim();
-  if (/passed$/i.test(token)) return { check, result: "passed" };
-  if (/unverified$/i.test(token)) return { check, result: "unverified" };
+  if (/^(?:✓\s*)?passed$/i.test(token)) return { check, result: "passed" };
+  if (/^(?:\?\s*)?unverified$/i.test(token)) return { check, result: "unverified" };
   return { check, result: "failed", why: (/failed:\s*(.*)$/i.exec(token)?.[1] ?? "").trim() };
 }
 
