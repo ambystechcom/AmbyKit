@@ -62,7 +62,7 @@ export type FileScope = "project" | "user";
 export interface RulesRegion {
   /** 0-based index of the `### AmbyKit usage` heading line. */
   startLine: number;
-  /** 0-based index of the first line after the region (next same/higher heading, or EOF). */
+  /** 0-based index of the first line after the footer (legacy region: next same/higher heading or EOF). */
   endLine: number;
   /** Raw text between the bounds (heading through last region line). */
   body: string;
@@ -112,6 +112,8 @@ export interface Role {
 export interface RulesContext {
   /** Human project name. */
   projectName: string;
+  /** Project directory for detecting existing rules bridges. Optional for standalone emitters. */
+  projectRoot?: string;
   /** The command specs being emitted (for a workflow summary in the rules file). */
   specs: CommandSpec[];
   /** Whether the emitter should also emit the shared rules file(s). */

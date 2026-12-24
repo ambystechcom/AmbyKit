@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { scanFences } from "./markdown.js";
 import type { MergePlan, RulesRegion } from "./types.js";
 
 /** Options for a region merge. */
@@ -11,7 +12,7 @@ export interface MergeOptions {
  * Non-destructive region merge for brownfield rules files (feature 008).
  *
  * The AmbyKit-owned region is a Markdown section that opens with `### AmbyKit usage` and runs until
- * the next heading of the same or higher level (`#`, `##`, `###`) or end-of-file (FR-003). A short
+ * its fingerprint footer, or the next same/higher heading or EOF for legacy regions. A short
  * fingerprint of the region's own body is embedded in a footer comment so a later run can tell
  * whether a human edited the region since AmbyKit wrote it (FR-008a).
  *
@@ -69,7 +70,9 @@ export function buildRegion(core: string): string {
  */
 export function findRegion(text: string): RulesRegion | null {
   const lines = toLf(text).split("\n");
-  const starts = lines.flatMap((l, i) => (l.trimEnd() === REGION_HEADING ? [i] : []));
+  const { fenced, unclosed } = scanFences(lines);
+  if (unclosed) throw new Error("unclosed code fence in the rules file");
+  const starts = lines.flatMap((l, i) => (!fenced.has(i) && l.trimEnd() === REGION_HEADING ? [i] : []));
   if (starts.length === 0) return null;
   if (starts.length > 1) {
     throw new Error(`found ${starts.length} "${REGION_HEADING}" regions; expected at most one`);
@@ -77,13 +80,24 @@ export function findRegion(text: string): RulesRegion | null {
   const startLine = starts[0]!;
   let endLine = lines.length;
   for (let i = startLine + 1; i < lines.length; i++) {
+    if (fenced.has(i)) continue;
+    if (FINGERPRINT_RE.test(lines[i]!)) {
+      endLine = i + 1;
+      break;
+    }
+    if (/^\s*<!--\s*ambykit:fingerprint/i.test(lines[i]!)) throw new Error("malformed AmbyKit fingerprint");
     if (HEADING_RE.test(lines[i]!)) {
       endLine = i;
       break;
     }
   }
   const body = lines.slice(startLine, endLine).join("\n");
-  return { startLine, endLine, body, fingerprint: splitFingerprint(body).fingerprint };
+  const stored = splitFingerprint(body).fingerprint;
+  if (stored === null && (lines.some((line, i) => i >= endLine && !fenced.has(i) && FINGERPRINT_RE.test(line)) ||
+      [...fenced].some((i) => i > startLine && i < endLine))) {
+    throw new Error("ambiguous AmbyKit region boundary");
+  }
+  return { startLine, endLine, body, fingerprint: stored };
 }
 
 /** Ensure exactly one trailing newline. */
@@ -92,11 +106,11 @@ function withTrailingNewline(text: string): string {
 }
 
 /** Ensure `prefix` is the first line of `text`, inserting it (plus a blank line) if missing (FR-011). */
-function ensurePrefix(text: string, prefix?: string): string {
+function ensurePrefix(text: string, eol: string, prefix?: string): string {
   if (!prefix) return text;
   const lines = toLf(text).split("\n");
   if (lines[0]!.trim() === prefix.trim()) return text;
-  return `${prefix}\n\n${text.replace(/^\n+/, "")}`;
+  return prefix + eol + eol + text;
 }
 
 /**
@@ -127,12 +141,12 @@ export function mergeRegion(
   if (fresh === null) {
     return { action: "aborted", reason: `emitted content has no "${REGION_HEADING}" region` };
   }
-  const freshRegion = canonical(fresh.body);
+  const eol = existing.includes("\r\n") ? "\r\n" : "\n";
+  const freshRegion = canonical(fresh.body).replaceAll("\n", eol) + eol;
 
-  const existingLf = toLf(existing);
   let found: RulesRegion | null;
   try {
-    found = findRegion(existingLf);
+    found = findRegion(existing);
   } catch (err) {
     return { action: "aborted", reason: (err as Error).message };
   }
@@ -140,8 +154,8 @@ export function mergeRegion(
   let mergedNoPrefix: string;
   if (found === null) {
     // No region yet: preserve every existing byte, append the region after a blank line (FR-001).
-    const base = existingLf.replace(/\n+$/, "");
-    mergedNoPrefix = base === "" ? freshRegion : `${base}\n\n${freshRegion}`;
+    const separator = !existing || /(?:\r?\n){2}$/.test(existing) ? "" : existing.endsWith("\n") ? eol : eol + eol;
+    mergedNoPrefix = existing + separator + freshRegion;
   } else {
     // Region present: skip if a human edited it since AmbyKit last wrote it (FR-008a).
     const { core, fingerprint: stored } = splitFingerprint(found.body);
@@ -149,17 +163,14 @@ export function mergeRegion(
       return { action: "skipped", reason: "AmbyKit region was hand-edited" };
     }
     // Splice the fresh region in place; never create a second region (FR-004).
-    const lines = existingLf.split("\n");
-    const regionLines = freshRegion.split("\n");
-    const after = lines.slice(found.endLine);
-    // Keep a blank line between the region and a following heading, for readability + stable re-runs.
-    const separator = after.length > 0 && HEADING_RE.test(after[0]!) ? [""] : [];
-    const newLines = [...lines.slice(0, found.startLine), ...regionLines, ...separator, ...after];
-    mergedNoPrefix = newLines.join("\n");
+    const lines = existing.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+    const before = lines.slice(0, found.startLine).join("");
+    const after = lines.slice(found.endLine).join("");
+    mergedNoPrefix = before + freshRegion + after;
   }
 
-  const merged = withTrailingNewline(ensurePrefix(mergedNoPrefix, requiredPrefix));
-  if (merged === withTrailingNewline(existingLf)) {
+  const merged = ensurePrefix(mergedNoPrefix, eol, requiredPrefix);
+  if (merged === existing) {
     return { action: "unchanged" };
   }
   return { action: "updated", contents: merged };
