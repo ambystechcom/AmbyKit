@@ -17,6 +17,11 @@ export class RestoreCommand extends BaseCommand {
     const backups = listBackups(root);
 
     if (backups.length === 0) {
+      // Listing nothing is a fine answer; a restore that cannot happen is a failure a script must see (B12).
+      if (target) {
+        this.error(`No backup found for '${target}': there are no backups under .amby/backups/. Nothing was restored.`);
+        return 1;
+      }
       this.warn("No backups found under .amby/backups/.");
       return 0;
     }
@@ -44,9 +49,19 @@ export class RestoreCommand extends BaseCommand {
       return 0;
     }
 
-    const restored = restoreLatestBackup(root, target);
+    let restored;
+    try {
+      restored = restoreLatestBackup(root, target);
+    } catch (err) {
+      this.error(`Could not restore ${target}: ${(err as Error).message}`);
+      return 1;
+    }
     if (!restored) {
       this.error(`No backup found for '${target}'.`, "Run `ambykit restore` to list available backups.");
+      return 1;
+    }
+    if (!restored.verified) {
+      this.error(`Restored ${target} from ${restored.backup}, but its contents do not match the backup.`);
       return 1;
     }
     this.success(`Restored ${target} from ${restored.backup}.`);

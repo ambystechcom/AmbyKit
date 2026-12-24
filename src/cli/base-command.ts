@@ -98,7 +98,7 @@ export abstract class BaseCommand {
    */
   private async printVersionWarning(json: boolean): Promise<void> {
     if (!this.caps.isTTY || json) return;
-    const warning = await outdatedWarning(this.caps);
+    const warning = await outdatedWarning(this.caps, { writeCache: !this.dryRun }); // a dry run writes no cache either
     if (warning) console.log(warning);
   }
 
@@ -170,6 +170,17 @@ export abstract class BaseCommand {
       this.warn(`Could not safely update ${result.aborted.length} file(s):`);
       for (const p of result.aborted) this.info(`  ! ${p}`);
     }
+    for (const f of result.backupFailed) {
+      this.error(
+        `Left ${f.path} unchanged: its backup to ${f.backup} could not be written and verified (${f.reason}).`,
+        "Make .amby/backups/ writable, then run the command again.",
+      );
+    }
+  }
+
+  /** Exit status for a write result: a file left unchanged because its backup failed makes the command fail (audit B11). */
+  protected writeStatus(result: WriteResult): number {
+    return result.backupFailed.length > 0 ? 1 : 0;
   }
 }
 
