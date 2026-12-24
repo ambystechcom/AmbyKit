@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
+import { CONFIG_SCHEMA_VERSION, readSchemaVersion } from "./config-schema.js";
+import { writeFileAtomic } from "./fleet/lock.js";
 import type { AmbyConfig, FleetConfig } from "./types.js";
 
 const configSchema = z.object({
@@ -106,9 +108,60 @@ export function loadConfig(projectRoot: string): AmbyConfig {
   return parsed;
 }
 
-/** Write `.amby/config.json` deterministically (2-space, trailing newline). */
+/** Write `.amby/config.json` deterministically (2-space, trailing newline). Replaces the whole file: commands that change
+ * an existing config go through `planConfigUpdate`/`writeConfigUpdate`, which keep every key they do not change. */
 export function saveConfig(projectRoot: string, config: AmbyConfig): void {
   const path = configPath(projectRoot);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(config, null, 2) + "\n", "utf8");
+}
+
+/** A planned change to `.amby/config.json`: the config commands read, and the exact text to write. */
+export type ConfigUpdatePlan =
+  | { ok: true; config: AmbyConfig; text: string; changed: boolean; existed: boolean }
+  | { ok: false; reason: string };
+
+/**
+ * Plan a change to `.amby/config.json` without writing it. `patch` receives a copy of the file's raw JSON object (empty
+ * when there is no file) and returns the next object; every key it leaves alone is written back as it was, unknown and
+ * extension keys included, in their order. A config from a newer AmbyKit (`schemaVersion` above this release's) or one
+ * that is not a JSON object is refused, so it is never rewritten; so is a result whose known fields do not validate.
+ * Commands plan before they emit anything, so a refusal leaves the whole project unchanged.
+ */
+export function planConfigUpdate(projectRoot: string, patch: (raw: Record<string, unknown>) => Record<string, unknown>): ConfigUpdatePlan {
+  const path = configPath(projectRoot);
+  const file = ".amby/config.json";
+  const existed = existsSync(path);
+  const before = existed ? readFileSync(path, "utf8") : null;
+  let raw: unknown = {};
+  if (before !== null) {
+    try {
+      raw = JSON.parse(before);
+    } catch (e) {
+      return { ok: false, reason: `${file} is not valid JSON (${(e as Error).message.split("\n")[0]}); it was left unchanged. Fix it, then run the command again.` };
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, reason: `${file} is not a JSON object; it was left unchanged.` };
+  }
+  const version = readSchemaVersion(raw);
+  if (version > CONFIG_SCHEMA_VERSION) {
+    return {
+      ok: false,
+      reason: `${file} is from a newer AmbyKit (schemaVersion ${version}; this release understands ${CONFIG_SCHEMA_VERSION}). Nothing was written. Upgrade the AmbyKit CLI and run the command again.`,
+    };
+  }
+  const next = patch(structuredClone(raw as Record<string, unknown>));
+  const parsed = configSchema.safeParse(next);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    const where = issue?.path.length ? issue.path.join(".") : "config";
+    return { ok: false, reason: `${file} would not be valid (${where}: ${issue?.message ?? "invalid"}); nothing was written.` };
+  }
+  const text = JSON.stringify(next, null, 2) + "\n";
+  return { ok: true, config: parsed.data, text, changed: before === null || text !== before, existed };
+}
+
+/** Write a planned config update atomically (temp file, then rename); a plan that changes nothing writes nothing. */
+export function writeConfigUpdate(projectRoot: string, plan: Extract<ConfigUpdatePlan, { ok: true }>): void {
+  if (!plan.changed) return;
+  writeFileAtomic(configPath(projectRoot), plan.text);
 }

@@ -1,7 +1,7 @@
 import { BaseCommand, type CliOptions } from "./base-command.js";
 import { applyFiles } from "./io/fsops.js";
 import { buildEmittedFiles } from "../core/emit.js";
-import { loadConfig, saveConfig } from "../core/config.js";
+import { loadConfig, planConfigUpdate, writeConfigUpdate } from "../core/config.js";
 import { movedTargetRefusals } from "../core/moved-targets.js";
 import { getTarget, TARGETS } from "../emitters/index.js";
 import { multiSelect } from "./ui/interactive/prompt.js";
@@ -16,6 +16,13 @@ export class AddCommand extends BaseCommand {
 
   protected async execute(opts: CliOptions): Promise<number> {
     const root = this.projectRoot(opts.cwd);
+    // A config from a newer AmbyKit (or one that is not a JSON object) is never rewritten: refuse before asking, writing or
+    // emitting anything (B32b, 030:FR-014).
+    const current = planConfigUpdate(root, (raw) => raw);
+    if (!current.ok) {
+      this.error(current.reason);
+      return 1;
+    }
     // A plugin target is accepted only when its plugin loads (feature 027, FR-003, FR-006).
     const config = loadConfig(root);
     const session = await loadPluginSession(root, config);
@@ -52,18 +59,23 @@ export class AddCommand extends BaseCommand {
       return 1;
     }
 
+    // Change only `tools`: every other key, extension fields included, is written back as it was (B32).
     const merged = Array.from(new Set([...config.tools, ...targets]));
-    config.tools = merged;
-    if (!this.dryRun) saveConfig(root, config);
+    const plan = planConfigUpdate(root, (raw) => ({ ...raw, tools: merged }));
+    if (!plan.ok) {
+      this.error(plan.reason);
+      return 1;
+    }
+    if (!this.dryRun) writeConfigUpdate(root, plan);
 
     const spin = this.spinner();
     spin.start(this.dryRun ? "Checking what would change…" : "Emitting tool files…");
-    const files = buildEmittedFiles(root, config, registry);
+    const files = buildEmittedFiles(root, plan.config, registry);
     const result = applyFiles(root, files, { dryRun: this.dryRun, includeUser: false });
     spin.stop();
 
     this.success(`${this.dryRun ? "Would add" : "Added"}: ${targets.join(", ")}`);
     this.printSummary(result);
-    return 0;
+    return this.writeStatus(result);
   }
 }
