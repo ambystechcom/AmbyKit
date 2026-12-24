@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseVerdict, readRun, runDir, runDirRel, updateRun } from "../core/fleet/index.js";
 import { escalate } from "../core/run-gate-actions.js";
 import { reviewStep } from "../core/run-review.js";
-import { addTaskEvents } from "./run-budget.js";
+import { accountResult, addTaskEvents, enforceBudgets } from "./run-budget.js";
 import { startJob } from "./run-launch.js";
 import { verdictFile } from "./run-protocol-prompts.js";
 import { event, isRunning, save, type LaneRuntime, type Session } from "./run-session.js";
@@ -21,6 +21,7 @@ import { jobHeld } from "./run-control.js";
 export function advanceReviews(s: Session, review: boolean): void {
   for (const rt of s.lanes) {
     if (rt.file.status === "finished") {
+      if (s.stopReason) continue;
       if (!review) {
         rt.file.status = "ready";
         save(s, rt);
@@ -38,8 +39,13 @@ export function advanceReviews(s: Session, review: boolean): void {
 }
 
 function begin(s: Session, rt: LaneRuntime): void {
+  const role = rt.stage ?? "qa";
+  const name = verdictFile(rt, role, rt.round);
+  // A continuation can repeat a round. Neither the run copy nor a lane-relative fallback belongs to this attempt.
+  rmSync(join(runDir(s.root, s.run), name), { force: true });
+  rmSync(join(rt.ref.root, runDirRel(s.root, s.run), name), { force: true });
   recordStage(s, rt);
-  if (!startJob(s, rt, rt.stage ?? "qa")) return;
+  if (!startJob(s, rt, role)) return;
   event(s, "review-started", rt, `${rt.stage} round ${rt.round}`);
 }
 
@@ -66,6 +72,10 @@ export function verdictLocation(s: Session, rt: LaneRuntime, role: "qa" | "archi
 }
 
 function judge(s: Session, rt: LaneRuntime): void {
+  const exit = rt.exit!;
+  const result = accountResult(s, rt);
+  delete rt.file.review;
+  enforceBudgets(s);
   if (s.stopReason) {
     // the reviewer was stopped, not finished: review this lane again when the run is continued
     delete rt.exit;
@@ -77,7 +87,10 @@ function judge(s: Session, rt: LaneRuntime): void {
   }
   const role = rt.stage ?? "qa";
   const limit = readRun(s.root, s.run)?.limit || s.settings.roundLimit;
-  const path = verdictLocation(s, rt, role);
+  // Adopted jobs have no handle or exit code. Only a fresh verdict for the saved attempt can count.
+  const adopted = !rt.handle && exit.code === null && exit.signal === null;
+  const succeeded = (exit.code === 0 || adopted) && !result?.failed && !exit.incompleteShutdown;
+  const path = succeeded ? verdictLocation(s, rt, role) : null;
   const verdict = path ? parseVerdict(readFileSync(path, "utf8")) : null;
   const step = reviewStep({ stage: role, round: rt.round, failedRounds: rt.file.failedRounds ?? 0, limit, reviewerDone: true, verdict });
   delete rt.exit;

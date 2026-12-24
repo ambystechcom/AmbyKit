@@ -9,6 +9,7 @@ import {
   rebuildFromTasks,
   restoreRun,
   runDir,
+  withLock,
   writeFileAtomic,
   readFlowInput,
   type RunLane,
@@ -56,6 +57,8 @@ export interface LaneFile {
   pausedAt?: string;
   /** Review rounds that failed so far (the loop's counter). */
   failedRounds?: number;
+  /** A live reviewer can outlast its supervisor. Legacy runs omit this and must review again. */
+  review?: { stage: "qa" | "architect"; round: number };
 }
 
 const read = <T>(file: string): T | null => {
@@ -158,17 +161,23 @@ export type LockResult = { ok: true } | { ok: false; reason: string };
 
 /** One supervisor per run: refuse while the pid in `run.lock` is alive; a dead pid's lock is taken over. */
 export function acquireRunLock(root: string, run: string, pid: number, isAlive: (pid: number) => boolean, now = new Date()): LockResult {
-  const held = readRunLock(root, run);
-  if (held && held.pid !== pid && isAlive(held.pid)) {
-    return { ok: false, reason: `run ${run} is already supervised by process ${held.pid}` };
-  }
-  write(lockFile(root, run), { pid, at: now.toISOString() } satisfies RunLock);
-  return { ok: true };
+  const claim = withLock(primaryRoot(root), `supervisor-${run}`, (): LockResult => {
+    const held = readRunLock(root, run);
+    if (held && held.pid !== pid && isAlive(held.pid)) {
+      return { ok: false, reason: `run ${run} is already supervised by process ${held.pid}` };
+    }
+    write(lockFile(root, run), { pid, at: now.toISOString() } satisfies RunLock);
+    return { ok: true };
+  }, { waitMs: 0 });
+  return claim.ok ? claim.value : { ok: false, reason: claim.warning };
 }
 
 export function releaseRunLock(root: string, run: string, pid: number): void {
-  const held = readRunLock(root, run);
-  if (held && held.pid === pid) rmSync(lockFile(root, run), { force: true });
+  const released = withLock(primaryRoot(root), `supervisor-${run}`, () => {
+    const held = readRunLock(root, run);
+    if (held && held.pid === pid) rmSync(lockFile(root, run), { force: true });
+  });
+  if (!released.ok) throw new Error(released.warning);
 }
 
 /**
@@ -195,10 +204,14 @@ export function bootstrapRun(
   lanes: RunLane[],
   isAlive: (pid: number) => boolean,
   phase = 0,
-): RunResult | { ok: false; warning: string } {
-  const guard = guardNewRun(root, feature, isAlive);
-  if (!guard.ok) return { ok: false, warning: guard.reason };
-  return createRun(root, feature, { lanes, phase });
+  fleet?: string,
+): RunResult {
+  const started = withLock(primaryRoot(root), `start-${feature}`, (): RunResult => {
+    const guard = guardNewRun(root, feature, isAlive);
+    if (!guard.ok) return { ok: false, warning: guard.reason };
+    return createRun(root, feature, { lanes, phase, fleet });
+  });
+  return started.ok ? started.value : { ok: false, warning: started.warning };
 }
 
 /**

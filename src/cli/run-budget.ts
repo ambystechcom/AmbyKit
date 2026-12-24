@@ -3,7 +3,7 @@ import { budgetDecision } from "../core/run-supervise.js";
 import { pendingGates } from "../core/run-gate-actions.js";
 import { laneOpenTasks } from "./run-plan.js";
 import { readBudget, writeBudget } from "./run-files.js";
-import { event, isRunning, stopProcess, type Session } from "./run-session.js";
+import { event, isRunning, stopProcess, type LaneRuntime, type Session } from "./run-session.js";
 import { stopPhaseCheck } from "./run-phase-check.js";
 
 /**
@@ -24,6 +24,20 @@ export function addTokens(s: Session, n: number): void {
   if (!(n > 0)) return;
   const b = readBudget(s.root, s.run);
   writeBudget(s.root, s.run, { ...b, tokensUsed: (b.tokensUsed ?? 0) + n });
+}
+
+/** Consume the final response once at the worker or reviewer exit boundary. */
+export function accountResult(s: Session, rt: LaneRuntime) {
+  const stdout = rt.exit?.stdout;
+  const runner = s.registry.find((r) => r.id === rt.assistant);
+  const result = stdout !== undefined ? runner?.readResult?.(stdout) : undefined;
+  if (result?.usage) {
+    const usage = result.usage;
+    addTokens(s, usage.tokens);
+    const cost = usage.costUSD !== undefined ? `, $${usage.costUSD.toFixed(4)}` : "";
+    event(s, "usage", rt, `${usage.tokens} tokens (${usage.inputTokens} in, ${usage.outputTokens} out${cost})`);
+  }
+  return result;
 }
 
 /**

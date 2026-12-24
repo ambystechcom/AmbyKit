@@ -74,6 +74,16 @@ export function reviveForContinue(s: Session): string[] {
   for (const rt of s.lanes) {
     const st = rt.file.status;
     const alive = rt.file.pid !== undefined && s.port.isAlive(rt.file.pid);
+    if (st === "reviewing") {
+      const saved = rt.file.review;
+      if (alive && saved && (saved.stage === "qa" || saved.stage === "architect") && Number.isSafeInteger(saved.round) && saved.round >= 1) {
+        rt.stage = rt.job = saved.stage;
+        rt.round = saved.round;
+      }
+      // A live legacy review stays in its slot. Its exit will request a fresh review without guessing the role.
+      if (alive) continue;
+      delete rt.file.review;
+    }
     const requeue = st === "stopped" || st === "unfinished" || st === "failed" || ((st === "running" || st === "reviewing") && !alive);
     if (!requeue) continue;
     rt.file.status = "queued";

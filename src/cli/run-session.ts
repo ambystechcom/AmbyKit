@@ -31,6 +31,8 @@ export interface LaneRuntime {
   exitedMs?: number;
   /** When a stop was asked for (budget or person), for the stop grace. */
   stopAskedMs?: number;
+  /** Hold the checkout and concurrency slot until the old worker really exits. */
+  stallStop?: { action: "restart" | "pause"; at: number };
   /** Review finding IDs to send back to the worker at its next start. */
   pendingFindings?: string[];
   /** A review step that came due while the lane was paused (the architect after a passed QA): it starts on resume. */
@@ -90,7 +92,7 @@ export function event(s: Session, kind: string, rt?: LaneRuntime, detail?: strin
 /** Whether a lane's process is running now (this session's handle, or a pid from an earlier session). */
 export function isRunning(s: Session, rt: LaneRuntime): boolean {
   if (rt.handle) return rt.handle.alive();
-  return rt.file.pid !== undefined && rt.file.status === "running" && s.port.isAlive(rt.file.pid);
+  return rt.file.pid !== undefined && (rt.file.status === "running" || rt.file.status === "reviewing") && s.port.isAlive(rt.file.pid);
 }
 
 export function stopProcess(s: Session, rt: LaneRuntime, signal: "SIGTERM" | "SIGKILL" = "SIGTERM"): void {

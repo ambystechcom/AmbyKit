@@ -40,6 +40,8 @@ export interface FleetLoopDeps {
   say(line: string): void;
   /** True when every runner of the fleet reports usage (a token ceiling is enforceable). */
   reportsUsage: boolean;
+  /** Finished runs have no live supervisor on continuation, but their usage still counts. */
+  completedMeter?(run: string): FeatureMeter;
 }
 
 export type FleetOutcomeKind = "done" | "budget" | "attention" | "interrupted";
@@ -54,6 +56,7 @@ const HOLDING = new Set(["stays", "rejected", "attention"]);
 export class FleetSupervisor {
   private readonly runs = new Map<string, FeatureRun>();
   private stopReason: string | undefined;
+  private readonly completed: FeatureMeter[] = [];
   private lastSaid = new Map<string, string>();
 
   constructor(
@@ -63,6 +66,11 @@ export class FleetSupervisor {
     adopted: FeatureRun[] = [],
   ) {
     for (const r of adopted) this.runs.set(r.feature, r);
+    for (const f of record.features) {
+      if (f.state === "done" && f.run && !this.runs.has(f.feature) && deps.completedMeter) {
+        this.completed.push(deps.completedMeter(f.run));
+      }
+    }
   }
 
   /** The lanes running in every feature other than `feature`: the fleet-wide slots (028's `Session.slots`). */
@@ -80,9 +88,25 @@ export class FleetSupervisor {
     this.deps.say(line);
   }
 
+  private checkBudget(): boolean {
+    if (this.stopReason) return false;
+    const meters = this.completed.concat([...this.runs.values()].map((r) => r.meter()));
+    const d = fleetBudgetDecision(this.record.budgets, meters, this.deps.reportsUsage);
+    if (!d.exceeded || !d.reason) return false;
+    this.stopReason = d.reason;
+    const note = d.unenforced.length > 0 ? ` (${d.unenforced.join("; ")})` : "";
+    this.deps.say(`Fleet budget exceeded: ${d.reason}${note}. No new lanes start and running lanes are asked to stop.`);
+    for (const f of this.record.features) {
+      if (f.state !== "done" && f.state !== "skipped") this.runs.get(f.feature)?.stop(d.reason);
+    }
+    this.record.status = "paused";
+    return true;
+  }
+
   async tick(): Promise<FleetOutcome | null> {
     const rec = this.record;
-    let changed = false;
+    // On continuation the saved total can already be above the ceiling. Stop before a resumed worker starts.
+    let changed = this.completed.length > 0 && this.checkBudget();
     const set = (f: FleetFeature, state: FleetFeature["state"], cause?: string): void => {
       if (f.state !== state || f.cause !== cause) {
         const was = f.state;
@@ -121,19 +145,8 @@ export class FleetSupervisor {
       }
     }
 
-    // 3. fleet-wide budgets over the features' meters
-    if (!this.stopReason) {
-      const meters = [...this.runs.values()].map((r) => r.meter());
-      const d = fleetBudgetDecision(rec.budgets, meters, this.deps.reportsUsage);
-      if (d.exceeded && d.reason) {
-        this.stopReason = d.reason;
-        const note = d.unenforced.length > 0 ? ` (${d.unenforced.join("; ")})` : "";
-        this.deps.say(`Fleet budget exceeded: ${d.reason}${note}. No new lanes start and running lanes are asked to stop.`);
-        for (const r of this.runs.values()) r.stop(d.reason);
-        rec.status = "paused";
-        changed = true;
-      }
-    }
+    // 3. Include all usage reported during this tick before admitting new features.
+    if (this.checkBudget()) changed = true;
     if (this.stopReason) {
       if (changed) this.deps.save(rec);
       const running = [...this.runs.values()].some((r) => r.runningLanes().length > 0);
@@ -177,7 +190,9 @@ export class FleetSupervisor {
 
   /** Save-and-exit for SIGINT/SIGTERM: every started feature stops its lanes and leaves resumable state. */
   interrupt(): FleetOutcome {
-    for (const r of this.runs.values()) r.interrupt();
+    for (const f of this.record.features) {
+      if (f.state !== "done" && f.state !== "skipped") this.runs.get(f.feature)?.interrupt();
+    }
     this.record.status = "paused";
     this.deps.save(this.record);
     return { kind: "interrupted", message: `Interrupted. State is saved in ${this.record.fleet}; continue with --continue-fleet=${this.record.fleet}.` };

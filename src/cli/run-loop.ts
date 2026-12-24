@@ -58,14 +58,14 @@ export class Supervisor {
     collectExits(s);
     applyDirectives(s);
     applyReassignments(s);
+    meter(s, dt);
+    enforceBudgets(s);
     superviseStalls(s);
     enforceStopGrace(s);
     advanceReviews(s, this.review);
-    mergeReady(s);
-    meter(s, dt);
     enforceBudgets(s);
-
     if (s.stopReason) return this.stopping();
+    mergeReady(s);
 
     const phase = this.currentPhase();
     if (phase === null) {

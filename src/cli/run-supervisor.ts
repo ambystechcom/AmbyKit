@@ -5,7 +5,7 @@ import { isImmediateFailure, mustTerminate, restartDecision } from "../core/run-
 import { startJob } from "./run-launch.js";
 import { laneOpenTasks } from "./run-plan.js";
 import { event, isRunning, save, stopProcess, type LaneRuntime, type Session } from "./run-session.js";
-import { addTaskEvents, addTokens } from "./run-budget.js";
+import { accountResult, addTaskEvents, enforceBudgets } from "./run-budget.js";
 import { deniedSummary } from "../core/run-result.js";
 
 /**
@@ -18,7 +18,7 @@ import { deniedSummary } from "../core/run-result.js";
 /** Record how a worker's process ended: finished, unfinished, or failed at once (a command mismatch). */
 export function collectExits(s: Session): void {
   for (const rt of s.lanes) {
-    if (rt.job !== "worker" || rt.file.status !== "running" || !rt.exit || rt.exitedMs === undefined) continue;
+    if (rt.stallStop || rt.job !== "worker" || rt.file.status !== "running" || !rt.exit || rt.exitedMs === undefined) continue;
     const exit = rt.exit;
     const ranMs = rt.exitedMs - (rt.startedMs ?? rt.exitedMs);
     rt.file.exit = { code: exit.code, signal: exit.signal };
@@ -27,20 +27,25 @@ export function collectExits(s: Session): void {
     delete rt.file.pid;
     const open = laneOpenTasks(rt.ref);
     // 033 (live check): the runner's own result, when it writes one. Exit 0 alone does not prove the lane did its work.
-    const runner = s.registry.find((r) => r.id === rt.assistant);
-    const result = runner?.readResult && exit.stdout !== undefined ? runner.readResult(exit.stdout) : undefined;
-    if (result?.usage) {
-      addTokens(s, result.usage.tokens);
-      const cost = result.usage.costUSD !== undefined ? `, $${result.usage.costUSD.toFixed(4)}` : "";
-      event(s, "usage", rt, `${result.usage.tokens} tokens (${result.usage.inputTokens} in, ${result.usage.outputTokens} out${cost})`);
-    }
+    const result = accountResult(s, rt);
     const denied = result ? deniedSummary(result) : undefined;
+    const unsuccessful = exit.incompleteShutdown || exit.signal !== null || (exit.code !== null && exit.code !== 0);
     if (result?.failed && rt.stopAskedMs === undefined) {
       rt.file.status = "failed";
       rt.file.reason = `the ${rt.assistant} turn failed: ${result.failed}${denied ? `; refused tools: ${denied}` : ""}`;
       event(s, "failed", rt, rt.file.reason);
       s.say(`${rt.file.lane}: ${rt.file.reason}. It will not be merged.`);
-    } else if (open.length === 0) {
+    } else if (unsuccessful && rt.stopAskedMs === undefined && !pauseOrStop(s, rt) && (!denied || !open.length)) {
+      rt.file.status = "failed";
+      const immediate = isImmediateFailure({ code: exit.code, ranMs });
+      rt.file.reason = exit.incompleteShutdown
+        ? "could not confirm process tree shutdown. Check the lane before continuing"
+        : immediate
+          ? `the ${rt.assistant} command exited at once with code ${exit.code ?? exit.signal}. Its recorded command may no longer match the installed version (see docs/tool-compatibility.md)`
+          : `the ${rt.assistant} command exited with code ${exit.code ?? exit.signal}`;
+      event(s, "failed", rt, rt.file.reason);
+      s.say(`${rt.file.lane}: ${rt.file.reason}`);
+    } else if (open.length === 0 && !unsuccessful) {
       rt.file.status = "finished";
       rt.round = rt.round || 1;
       event(s, "finished", rt, denied ? `every task is checked off (refused along the way: ${denied})` : "every task is checked off");
@@ -61,11 +66,6 @@ export function collectExits(s: Session): void {
       rt.file.reason = `the ${rt.assistant} turn ended with ${open.length} task(s) still open after these tools were refused: ${denied}`;
       event(s, "failed", rt, rt.file.reason);
       s.say(`${rt.file.lane}: ${rt.file.reason}. It will not be merged.`);
-    } else if (isImmediateFailure({ code: exit.code, ranMs })) {
-      rt.file.status = "failed";
-      rt.file.reason = `the ${rt.assistant} command exited at once with code ${exit.code ?? "none"}; its recorded command may no longer match the installed version (see docs/tool-compatibility.md)`;
-      event(s, "failed", rt, rt.file.reason);
-      s.say(`${rt.file.lane}: ${rt.file.reason}`);
     } else {
       rt.file.status = "unfinished";
       rt.file.reason = `the process ended with ${open.length} task(s) still open: ${open.join(", ")}`;
@@ -85,7 +85,15 @@ function pauseOrStop(s: Session, rt: LaneRuntime): { action: "pause" | "stop"; a
 /** Detect stalled workers and restart them or pause them at the restart limit (FR-008, FR-009, FR-010). */
 export function superviseStalls(s: Session): void {
   for (const rt of s.lanes) {
-    if (rt.job !== "worker" || rt.file.status !== "running" || !isRunning(s, rt)) continue;
+    if (rt.stallStop) {
+      if (isRunning(s, rt)) {
+        if (s.now() - rt.stallStop.at >= s.settings.stopGraceMinutes * 60_000) stopProcess(s, rt, "SIGKILL");
+        continue;
+      }
+      if (rt.exit) completeStall(s, rt);
+      continue;
+    }
+    if (s.stopReason || rt.job !== "worker" || rt.file.status !== "running" || !isRunning(s, rt)) continue;
     if (rt.stopAskedMs !== undefined) continue; // stopping: the stop grace handles it
     const st = laneStatus(s.root, { feature: s.feature, lane: rt.file.lane, run: s.run, now: s.now() });
     if (isFailed(st)) continue;
@@ -98,26 +106,41 @@ export function superviseStalls(s: Session): void {
     const stalled = idleStalled && sinceStart >= st.stallMinutes;
     const decision = restartDecision({ stalled, restarts: rt.file.restarts, limit: s.settings.restartLimit });
     if (decision === "none") continue;
+    rt.stallStop = { action: decision, at: s.now() };
+    event(s, "stalled", rt, `no report or task change for ${st.idleMinutes ?? "?"} minutes`);
     stopProcess(s, rt, "SIGTERM");
-    if (decision === "restart") {
-      rt.file.restarts += 1;
-      syncRunLane(s, rt);
-      addTaskEvents(s, 1);
-      event(s, "stalled", rt, `no report or task change for ${st.idleMinutes ?? "?"} minutes; restart ${rt.file.restarts} of ${s.settings.restartLimit}`);
-      s.say(`${rt.file.lane}: stalled (${st.idleMinutes ?? "?"} min); restarting (${rt.file.restarts} of ${s.settings.restartLimit})`);
-      startJob(s, rt, "worker", { restart: true });
-    } else {
-      rt.file.status = "paused";
-      rt.file.pausedAt = new Date(s.now()).toISOString();
-      rt.file.reason = `stalled again after ${rt.file.restarts} restarts; a person must decide`;
-      delete rt.handle;
-      delete rt.file.pid;
-      save(s, rt);
-      escalate(s.root, s.run, { kind: "restart-limit", lane: rt.file.lane, assistant: rt.assistant, restarts: rt.file.restarts });
-      event(s, "paused", rt, rt.file.reason);
-      s.say(`${rt.file.lane}: ${rt.file.reason}. Resume it with: ambykit directive ${s.feature} ${rt.file.lane} resume`);
-    }
+    if (!isRunning(s, rt)) completeStall(s, rt);
   }
+}
+
+function completeStall(s: Session, rt: LaneRuntime): void {
+  const action = rt.stallStop!.action;
+  const uncertain = rt.exit?.incompleteShutdown;
+  accountResult(s, rt);
+  delete rt.stallStop;
+  delete rt.handle;
+  delete rt.file.pid;
+  delete rt.exit;
+  if (s.stopReason || rt.stopAskedMs !== undefined || pauseOrStop(s, rt)) {
+    rt.file.status = pauseOrStop(s, rt)?.action === "pause" ? "paused" : "stopped";
+  } else if (action === "restart" && !uncertain) {
+    rt.file.restarts += 1;
+    syncRunLane(s, rt);
+    addTaskEvents(s, 1);
+    rt.file.status = "queued";
+    enforceBudgets(s);
+    s.say(`${rt.file.lane}: stalled, restarting (${rt.file.restarts} of ${s.settings.restartLimit})`);
+    if (!s.stopReason) startJob(s, rt, "worker", { restart: true });
+  } else {
+    rt.file.status = "paused";
+    rt.file.pausedAt = new Date(s.now()).toISOString();
+    rt.file.reason = uncertain ? "could not confirm process tree shutdown. Check the lane before resuming"
+      : `stalled again after ${rt.file.restarts} restarts; a person must decide`;
+    escalate(s.root, s.run, { kind: "restart-limit", lane: rt.file.lane, assistant: rt.assistant, restarts: rt.file.restarts });
+    event(s, "paused", rt, rt.file.reason);
+    s.say(`${rt.file.lane}: ${rt.file.reason}. Resume it with: ambykit directive ${s.feature} ${rt.file.lane} resume`);
+  }
+  save(s, rt);
 }
 
 /** Keep spec 025's `lanes[].restarts` equal to the lane file's (the run record is what other hosts read). */
@@ -150,6 +173,13 @@ export function noteAdoptedExits(s: Session): void {
   for (const rt of s.lanes) {
     if (rt.handle || rt.exit || (rt.file.status !== "running" && rt.file.status !== "reviewing")) continue;
     if (rt.file.pid === undefined || s.port.isAlive(rt.file.pid)) continue;
+    if (rt.file.status === "reviewing" && rt.job === "worker") {
+      delete rt.file.pid;
+      delete rt.file.review;
+      rt.file.status = "finished";
+      save(s, rt);
+      continue;
+    }
     rt.exit = { code: null, signal: null };
     rt.exitedMs = s.now();
     rt.startedMs ??= rt.exitedMs - 60_000; // unknown start: never read as an immediate failure
