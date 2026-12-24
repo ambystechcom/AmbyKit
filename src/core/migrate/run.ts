@@ -11,6 +11,7 @@ import { featureRefOf } from "../dashboard.js";
 import { detectSpecFormat, detectTasksFormat } from "../spec-format/detect.js";
 import { convertSpec } from "./convert-spec.js";
 import { convertTasks } from "./convert-tasks.js";
+import { leaveDualSpec, leaveDualTasks } from "./leave-dual.js";
 import { hashText, scanSpec, scanTasks, specReadBack, tasksReadBack } from "./safety.js";
 import { lineDelta, summarize, type MigrateRecord } from "./summary.js";
 
@@ -37,6 +38,11 @@ export interface MigrateResult {
   counts: { converted: number; unchanged: number; skipped: number };
   /** The text migrate prints. */
   summary: string;
+  /**
+   * Set when the feature selector matched no feature or more than one (audit B16m, B30). Nothing was converted and the
+   * config was not touched: the selection is resolved before any work.
+   */
+  selection?: { kind: "none" | "ambiguous"; matches: string[] };
 }
 
 const TMP = ".migrate-tmp";
@@ -44,14 +50,14 @@ const TMP = ".migrate-tmp";
 function featuresOf(root: string, only?: string): string[] {
   const specs = join(root, "specs");
   if (!existsSync(specs)) return [];
-  return readdirSync(specs, { withFileTypes: true })
+  const all = readdirSync(specs, { withFileTypes: true })
     .filter((e) => e.isDirectory() && (existsSync(join(specs, e.name, "spec.md")) || existsSync(join(specs, e.name, "tasks.md"))))
     .map((e) => e.name)
-    .filter((name) => {
-      if (!only) return true;
-      return name === only || featureRefOf(name) === only || (/^\d+$/.test(only) && Number(featureRefOf(name)) === Number(only));
-    })
     .sort();
+  if (!only) return all;
+  // A full directory name is exact even when another feature shares its number (`008-a` vs `008-b`).
+  if (all.includes(only)) return [only];
+  return all.filter((name) => featureRefOf(name) === only || (/^\d+$/.test(only) && Number(featureRefOf(name)) === Number(only)));
 }
 
 /** Files under `paths` with uncommitted changes, via `git status`; empty when this is not a git checkout. */
@@ -86,7 +92,22 @@ export function migrateProject(root: string, opts: MigrateOptions = {}): Migrate
   const records: MigrateRecord[] = [];
   const toWrite: { file: string; abs: string; before: string; hash: string; after: string; rec: MigrateRecord }[] = [];
 
-  for (const feature of featuresOf(root, opts.feature)) {
+  // Resolve the selector before anything else (audit B16m, B30): a selector that matches no feature, or several, changes
+  // nothing at all, config included. Migrating every feature is the explicit no-selector form.
+  const features = featuresOf(root, opts.feature);
+  if (opts.feature !== undefined && features.length !== 1) {
+    const kind = features.length === 0 ? "none" : "ambiguous";
+    return {
+      records,
+      config: { plan: { action: "none", reason: "not planned: the feature selection failed" }, written: false },
+      dirty: [],
+      counts: { converted: 0, unchanged: 0, skipped: 0 },
+      summary: "",
+      selection: { kind, matches: features },
+    };
+  }
+
+  for (const feature of features) {
     for (const file of ["spec.md", "tasks.md"] as const) {
       const abs = join(root, "specs", feature, file);
       if (!existsSync(abs)) continue;
@@ -97,6 +118,20 @@ export function migrateProject(root: string, opts: MigrateOptions = {}): Migrate
       const detected = file === "spec.md" ? detectSpecFormat(before) : detectTasksFormat(before);
       if (detected.format === 2) {
         rec.reason = "already v2";
+        if (opts.dualWrite) continue;
+        // A dual-written file: without --dual-write, remove its 1.x copies when they agree with the v2 data (audit B31).
+        const left = file === "spec.md" ? leaveDualSpec(before, feature) : leaveDualTasks(before);
+        if (left.status === "unchanged") continue;
+        if (left.status === "skipped") {
+          rec.status = "skipped";
+          rec.reason = `dual-write: ${left.reason}`;
+          rec.fix = left.fix;
+          continue;
+        }
+        const { add, del } = lineDelta(before, left.text);
+        Object.assign(rec, { status: "converted", add, del, notes: [`left dual-write: removed ${left.removed} 1.x cop${left.removed === 1 ? "y" : "ies"}`], before, after: left.text });
+        delete rec.reason;
+        toWrite.push({ file: `specs/${feature}/${file}`, abs, before, hash: hashText(before), after: left.text, rec });
         continue;
       }
       const unsafe = file === "spec.md" ? scanSpec(before) : scanTasks(before);

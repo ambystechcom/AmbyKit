@@ -33,8 +33,16 @@ export class MigrateCommand extends BaseCommand {
       ...(feature !== undefined ? { feature } : {}),
     });
 
-    if (feature !== undefined && result.records.length === 0) {
-      this.error(`No feature matches "${feature}".`, "Use a feature number or directory name, e.g. `ambykit migrate 023`.");
+    // The selection is resolved before anything is written (audit B16m, B30): no match, or several, changes nothing.
+    if (result.selection?.kind === "none") {
+      this.error(`No feature matches "${feature}"; nothing was changed.`, "Use a feature number or directory name, e.g. `ambykit migrate 023`.");
+      return 1;
+    }
+    if (result.selection?.kind === "ambiguous") {
+      this.error(
+        `"${feature}" matches ${result.selection.matches.length} features: ${result.selection.matches.join(", ")}; nothing was changed.`,
+        `Name one by its directory, e.g. \`ambykit migrate ${result.selection.matches[0]}\`, or run \`ambykit migrate\` with no feature to migrate them all.`,
+      );
       return 1;
     }
 

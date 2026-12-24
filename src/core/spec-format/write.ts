@@ -107,18 +107,10 @@ export function setTaskFiles(text: string, taskId: string, paths: string[]): Edi
   let next: string[] | null = null;
 
   if (found.format === 1) {
-    const re = new RegExp(`^(\\s*-\\s*\\[[ xX]\\]\\s*\\[${id}\\]\\s*)(.*)$`);
-    const i = lines.findIndex((l) => re.test(l));
-    if (i === -1) return refuse(`unknown task ${taskId}`);
-    const m = re.exec(lines[i] as string) as RegExpExecArray;
-    const rest = m[2] ?? "";
-    const pm = parseMarkers(rest);
-    const tail = pm.body === rest ? "" : rest.slice(pm.body.length).trimStart();
-    const group = /\(([^()]*)\)\s*$/.exec(pm.body);
-    const body = group ? pm.body.slice(0, group.index).trimEnd() : pm.body;
-    const line = `${m[1]}${body} (${paths.join(", ")})${tail ? ` ${tail}` : ""}`;
+    const group = trailingGroup(lines, id);
+    if (!group) return refuse(`unknown task ${taskId}`);
     next = [...lines];
-    next[i] = line;
+    next[group.at] = group.withPaths(paths);
   } else {
     const task = found.task;
     const { blocks, ordinal } = blocksOfPhase(text, task.phase);
@@ -175,10 +167,45 @@ export function setTaskFiles(text: string, taskId: string, paths: string[]): Edi
       }
     }
   }
+  // A dual-write file (audit B31b) still carries the 1.x trailing group on the task line: keep it in step with the block.
+  // Only a group that was an exact copy of the block is one; any other parenthetical is prose in v2 (030 C-6) and stays.
+  const original = found.format === 2 ? trailingGroup(lines, id) : null;
+  const dualCopy = original !== null && original.has && original.paths.join() === found.task.paths.join();
+  if (dualCopy) {
+    const group = trailingGroup(next as string[], id);
+    if (group) (next as string[])[group.at] = group.withPaths(paths);
+  }
   const after = (next as string[]).join(eol);
-  const bad = checkFilesEdit(text, after, id, paths);
+  const bad =
+    checkFilesEdit(text, after, id, paths) ??
+    (dualCopy ? dualWriteDrift(readTasks(after, { file: "tasks.md" }).issues, "trailing-group-disagrees", `${id}:`) : null);
   if (bad) return refuse(bad);
   return { ok: true, text: after, summary: `${id} files set: ${paths.join(", ")}` };
+}
+
+/** A task line's 1.x trailing `(paths)` group: where the line is, whether it has a group, and the line with new paths. */
+function trailingGroup(lines: string[], id: string): { at: number; has: boolean; paths: string[]; withPaths: (paths: string[]) => string } | null {
+  const re = new RegExp(`^(\\s*-\\s*\\[[ xX]\\]\\s*\\[${id}\\]\\s*)(.*)$`);
+  const at = lines.findIndex((l) => re.test(l));
+  if (at === -1) return null;
+  const m = re.exec(lines[at] as string) as RegExpExecArray;
+  const rest = m[2] ?? "";
+  const pm = parseMarkers(rest);
+  const tail = pm.body === rest ? "" : rest.slice(pm.body.length).trimStart();
+  const group = /\(([^()]*)\)\s*$/.exec(pm.body);
+  const body = group ? pm.body.slice(0, group.index).trimEnd() : pm.body;
+  const declared = parseDeclaredPaths(pm.body).paths;
+  const has = group !== null && declared.length > 0;
+  return { at, has, paths: declared, withPaths: (paths) => `${m[1]}${body} (${paths.join(", ")})${tail ? ` ${tail}` : ""}` };
+}
+
+/**
+ * Dual-write files (030:FR-023) carry each field twice; after an edit the reader must see both copies agree for the item
+ * that was edited (audit B31b), otherwise the edit is refused and nothing is written.
+ */
+function dualWriteDrift(issues: FormatIssue[], kind: string, prefix: string): string | null {
+  const hit = issues.find((i) => i.kind === kind && i.message.startsWith(prefix));
+  return hit ? `refused: this dual-write file would disagree with itself (${hit.message}); nothing was written. Run \`ambykit migrate\` to leave dual-write first` : null;
 }
 
 function checkVerifyEdit(before: string, after: string, phase: number, result: WriterResult, why: string): string | null {
@@ -210,26 +237,10 @@ export function setVerifyResult(text: string, phase: number, result: string, why
   let next: string[];
 
   if (r.format === 1) {
-    let current = 0;
-    let at = -1;
-    let seen = -1;
-    for (let k = 0; k < lines.length; k++) {
-      if (/^##\s+/.test(lines[k] as string)) {
-        current += 1;
-        continue;
-      }
-      if (VERIFY_LINE.test(lines[k] as string) && r.phases[current - 1]?.phase === phase && seen === -1) {
-        seen = k;
-        at = k;
-      }
-    }
+    const at = verifyLineOf(lines, r.phases, phase);
     if (at === -1) return refuse(`phase ${phase} has no Verify line`);
-    const line = lines[at] as string;
-    const m = /^(\s*(?:-\s*)?\*\*Verify:\*\*\s*)(.*?)\s*$/.exec(line) as RegExpExecArray;
-    const check = splitResult(m[2] ?? "").check;
-    const suffix = res === "passed" ? "✓ passed" : res === "failed" ? `✗ failed${reason ? `: ${reason}` : ""}` : "? unverified";
     next = [...lines];
-    next[at] = `${m[1]}${check} ${suffix}`;
+    next[at] = verifyLineWith(lines[at] as string, res, reason);
   } else {
     const { blocks } = blocksOfPhase(text, phase);
     const vb = blocks.find((b) => /^verify\s*:/m.test(b.src));
@@ -250,10 +261,36 @@ export function setVerifyResult(text: string, phase: number, result: string, why
     const out = [...body.slice(0, vAt + 1), ...kept, ...body.slice(vEnd)];
     next = [...lines.slice(0, from), ...out, ...lines.slice(to + 1)];
   }
+  // A dual-write file (audit B31b) still carries the 1.x Verify line in the phase: keep its result in step with the block.
+  if (r.format === 2) {
+    const at = verifyLineOf(next, r.phases, phase);
+    if (at !== -1) next[at] = verifyLineWith(next[at] as string, res, reason);
+  }
   const after = next.join(eol);
-  const bad = checkVerifyEdit(text, after, phase, res, reason);
+  const bad = checkVerifyEdit(text, after, phase, res, reason) ?? dualWriteDrift(readTasks(after, { file: "tasks.md" }).issues, "verify-line-disagrees", `phase ${phase}:`);
   if (bad) return refuse(bad);
   return { ok: true, text: after, summary: `phase ${phase} Verify ${res}${reason ? `: ${reason}` : ""}` };
+}
+
+/** The 1.x `**Verify:**` line of the phase numbered `phase` (the first one in its `##` section), or -1. */
+function verifyLineOf(lines: string[], phases: { phase: number }[], phase: number): number {
+  let current = 0;
+  for (let k = 0; k < lines.length; k++) {
+    if (/^##\s+/.test(lines[k] as string)) {
+      current += 1;
+      continue;
+    }
+    if (VERIFY_LINE.test(lines[k] as string) && phases[current - 1]?.phase === phase) return k;
+  }
+  return -1;
+}
+
+/** A 1.x Verify line with its result suffix replaced; the check text is kept as written. */
+function verifyLineWith(line: string, res: WriterResult, reason: string): string {
+  const m = /^(\s*(?:-\s*)?\*\*Verify:\*\*\s*)(.*?)\s*$/.exec(line) as RegExpExecArray;
+  const check = splitResult(m[2] ?? "").check;
+  const suffix = res === "passed" ? "✓ passed" : res === "failed" ? `✗ failed${reason ? `: ${reason}` : ""}` : "? unverified";
+  return `${m[1]}${check} ${suffix}`;
 }
 
 // ── spec.md: story status ────────────────────────────────────────────────────────────────────────
@@ -309,19 +346,15 @@ export function setStoryStatus(text: string, feature: string, storyRef: string, 
     const sAt = lines.findIndex((l, k) => k > entryAt && k < entryEnd && /^\s*status\s*:/.test(l));
     if (sAt !== -1) next[sAt] = `${/^(\s*)/.exec(lines[sAt] as string)?.[1] ?? keyIndent}status: ${status}`;
     else next.splice(entryEnd, 0, `${keyIndent}status: ${status}`);
+    // A dual-write file (audit B31b) still carries the 1.x `**status:**` bullet under the heading: keep it in step.
+    const section = storySection(next, story.displayId);
+    if (section && section.status !== -1) next[section.status] = (next[section.status] as string).replace(/(\*\*status:\*\*\s*)[a-z-]+/i, `$1${status}`);
   } else {
-    const headRe = new RegExp(`^#{2,4}\\s+${story.displayId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
-    const h = lines.findIndex((l) => headRe.test(l));
-    if (h === -1) return refuse(`story ${storyRef} has no heading`);
-    let end = lines.length;
-    for (let k = h + 1; k < lines.length; k++) {
-      if (/^#{2,4}\s+/.test(lines[k] as string)) {
-        end = k;
-        break;
-      }
-    }
+    const section = storySection(lines, story.displayId);
+    if (!section) return refuse(`story ${storyRef} has no heading`);
+    const { heading: h, end } = section;
     next = [...lines];
-    const sAt = lines.findIndex((l, k) => k > h && k < end && /\*\*status:\*\*\s*[a-z-]+/i.test(l));
+    const sAt = section.status;
     if (sAt !== -1) next[sAt] = (lines[sAt] as string).replace(/(\*\*status:\*\*\s*)[a-z-]+/i, `$1${status}`);
     else {
       let last = h;
@@ -330,9 +363,27 @@ export function setStoryStatus(text: string, feature: string, storyRef: string, 
     }
   }
   const after = next.join(eol);
-  const bad = checkStatusEdit(text, after, feature, id, status);
+  const bad =
+    checkStatusEdit(text, after, feature, id, status) ??
+    (before.format === 2 ? dualWriteDrift(storiesOf(after, feature).issues, "v1-data-disagrees", `${story.displayId}:`) : null);
   if (bad) return refuse(bad);
   return { ok: true, text: after, summary: `${story.displayId} status set: ${status}` };
+}
+
+/** A story's section: its heading line, the line after the section, and its 1.x `**status:**` bullet (-1 when none). */
+function storySection(lines: string[], displayId: string): { heading: number; end: number; status: number } | null {
+  const headRe = new RegExp(`^#{2,4}\\s+${displayId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`);
+  const heading = lines.findIndex((l) => headRe.test(l));
+  if (heading === -1) return null;
+  let end = lines.length;
+  for (let k = heading + 1; k < lines.length; k++) {
+    if (/^#{2,4}\s+/.test(lines[k] as string)) {
+      end = k;
+      break;
+    }
+  }
+  const status = lines.findIndex((l, k) => k > heading && k < end && /\*\*status:\*\*\s*[a-z-]+/i.test(l));
+  return { heading, end, status };
 }
 
 export function formatOf(kind: "spec" | "tasks", text: string): 1 | 2 {
@@ -340,6 +391,15 @@ export function formatOf(kind: "spec" | "tasks", text: string): 1 | 2 {
 }
 
 // ── applying to a file, with read-back and restore ─────────────────────────────────────────────────
+
+/**
+ * Read `file` and apply `edit` to its text without writing anything: the preview `--dry-run` prints (audit B03). It runs the
+ * same edit and read-back checks as `applyEdit`, so a preview refuses exactly what the real edit would refuse.
+ */
+export function planEdit(file: string, edit: (text: string) => EditOutcome): EditOutcome {
+  if (!existsSync(file)) return refuse(`${file} not found`);
+  return edit(readFileSync(file, "utf8"));
+}
 
 /**
  * Read `file`, apply `edit` to its text, write the result, then read the file back from disk; if what is on disk is not

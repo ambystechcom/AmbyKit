@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { BaseCommand, stringFlag, type CliOptions } from "./base-command.js";
 import { featureDirOf } from "../core/tasks-edit.js";
 import { withLock } from "../core/fleet/lock.js";
-import { applyEdit, setStoryStatus, setTaskFiles, setVerifyResult, type EditOutcome } from "../core/spec-format/write.js";
+import { applyEdit, planEdit, setStoryStatus, setTaskFiles, setVerifyResult, type EditOutcome } from "../core/spec-format/write.js";
 
 /**
  * The writer (feature 030, US-10): set a task's files, a phase's Verify result or a story's status in the right place for
@@ -37,8 +37,14 @@ export class EditCommand extends BaseCommand {
       outcome = this.locked(root, `tasks-${feature}`, join(root, "specs", feature, "tasks.md"), (text) => setTaskFiles(text, task, paths));
     } else if (verb === "verify") {
       const [phaseArg] = rest;
-      const phase = Number(/(\d+)/.exec(phaseArg ?? "")?.[1]);
+      // The whole argument must be a phase number, optionally written `phase-N` (the gate id form): `1.5` or `2a` is an
+      // error, not phase 1 or 2 (B34).
+      const phase = Number(/^(?:phase-)?([1-9]\d*)$/i.exec(phaseArg ?? "")?.[1]);
       const result = stringFlag(opts, "result");
+      if (phaseArg && !Number.isFinite(phase)) {
+        this.error(`'${phaseArg}' is not a phase number; nothing was written.`, "Write a whole phase number such as 1, or phase-1.");
+        return 1;
+      }
       if (!phaseArg || !Number.isFinite(phase) || !result) return this.usageError("edit verify <feature> <phase> --result=passed|failed|unverified [--why=<text>]");
       const why = stringFlag(opts, "why") ?? "";
       outcome = this.locked(root, `tasks-${feature}`, join(root, "specs", feature, "tasks.md"), (text) => setVerifyResult(text, phase, result, why));
@@ -54,7 +60,7 @@ export class EditCommand extends BaseCommand {
       this.error(outcome.error);
       return 1;
     }
-    this.info(outcome.summary);
+    this.info(this.dryRun ? `Dry run, nothing written. Would apply: ${outcome.summary}` : outcome.summary);
     return 0;
   }
 
@@ -63,8 +69,12 @@ export class EditCommand extends BaseCommand {
     return 1;
   }
 
-  /** Apply an edit to a file under the per-file lock the MCP edit tools use. */
+  /**
+   * Apply an edit to a file under the per-file lock the MCP edit tools use. `--dry-run` runs the same edit and checks but
+   * takes no lock and writes nothing (audit B03): a lock would itself create `.amby/locks/`.
+   */
   private locked(root: string, lockName: string, file: string, edit: (text: string) => EditOutcome): EditOutcome {
+    if (this.dryRun) return planEdit(file, edit);
     const held = withLock(root, lockName, () => applyEdit(file, edit));
     return held.ok ? held.value : { ok: false, error: held.warning };
   }
