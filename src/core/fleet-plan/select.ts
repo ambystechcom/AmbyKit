@@ -1,3 +1,4 @@
+import { matchFeature } from "../feature-match.js";
 import type { FeatureModel, PlanError, Skipped } from "./types.js";
 
 /**
@@ -29,10 +30,7 @@ export function notReadyReason(m: FeatureModel): string | null {
 
 /** A feature by directory name, number or reference; undefined when it matches none. */
 export function resolveFeature(arg: string, models: readonly FeatureModel[]): FeatureModel | undefined {
-  const byName = models.find((m) => m.dir === arg);
-  if (byName) return byName;
-  if (/^\d+$/.test(arg)) return models.find((m) => Number(m.ref) === Number(arg));
-  return models.find((m) => m.ref === arg);
+  return matchFeature(arg, models);
 }
 
 export function selectFeatures(args: readonly string[], models: readonly FeatureModel[], opts: { allReady?: boolean } = {}): SelectResult {
@@ -52,7 +50,13 @@ export function selectFeatures(args: readonly string[], models: readonly Feature
 
   const seen = new Set<string>();
   for (const arg of args) {
-    const m = resolveFeature(arg, models);
+    let m: FeatureModel | undefined;
+    try {
+      m = resolveFeature(arg, models);
+    } catch (error) {
+      errors.push({ kind: "ambiguous", feature: arg, message: (error as Error).message });
+      continue;
+    }
     if (!m) {
       errors.push({ kind: "not-found", feature: arg, message: `Feature '${arg}' not found. Use a feature number or directory name from specs/.` });
       continue;

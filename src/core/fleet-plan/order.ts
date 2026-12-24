@@ -33,7 +33,12 @@ export function orderFleet(input: OrderInput): { ok: true; value: OrderOutput } 
   for (const f of members) direct.set(f, []);
   const seen = new Set<string>();
   for (const d of [...input.deps].sort((a, b) => compareFeatureDirs(a.feature, b.feature) || compareFeatureDirs(a.on, b.on))) {
-    if (!members.has(d.feature) || d.feature === d.on) continue;
+    if (!members.has(d.feature)) continue;
+    if (d.unresolved) {
+      errors.push({ kind: "missing-dependency", feature: d.feature, on: d.on, message: `${d.feature} depends on ${d.on}, which cannot be resolved. Fix the dependency before starting the fleet.` });
+      continue;
+    }
+    if (d.feature === d.on) continue;
     if (!members.has(d.on)) {
       if (!done.has(d.on)) {
         errors.push({ kind: "missing-dependency", feature: d.feature, on: d.on, message: `${d.feature} depends on ${d.on}, which is not in the fleet and not done. Add it to the fleet or finish it first.` });

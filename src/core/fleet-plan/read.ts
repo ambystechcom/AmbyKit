@@ -49,5 +49,13 @@ export function readFleetInput(root: string): FleetInput {
   const graph = buildGraph(features);
   const models = features.map((f) => toModel(root, f));
   const deps: DepEdge[] = graph.featureEdges.map((e) => ({ feature: e.from, on: e.to, why: e.declared ? "depends-on" : "story-edge" }));
+  // Keep unresolved prerequisites attached to their source. orderFleet checks only selected sources.
+  const owner = new Map(graph.nodes.map((n) => [n.key, n.feature]));
+  for (const edge of graph.broken) {
+    const feature = edge.scope === "feature" ? edge.from : owner.get(edge.from);
+    if (feature && edge.kind === "depends-on") {
+      deps.push({ feature, on: edge.to, why: edge.scope === "feature" ? "depends-on" : "story-edge", unresolved: true });
+    }
+  }
   return { models, deps, done: new Set(models.filter(isDone).map((m) => m.dir)) };
 }

@@ -22,6 +22,8 @@ export interface FeatureModel {
 
 /** `feature` waits for `on`, declared by a feature-level `depends-on` or derived from a story edge (`NNN:US-#`). */
 export interface DepEdge {
+  /** The graph could not resolve the as-written reference in `on`. */
+  unresolved?: true;
   feature: string;
   on: string;
   why: "depends-on" | "story-edge";
@@ -102,7 +104,7 @@ export interface FleetPlan {
 }
 
 export type PlanError =
-  | { kind: "not-found"; feature: string; message: string }
+  | { kind: "not-found" | "ambiguous"; feature: string; message: string }
   | { kind: "not-ready"; feature: string; message: string }
   | { kind: "missing-dependency"; feature: string; on: string; message: string }
   | { kind: "cycle"; cycle: string[]; message: string }
