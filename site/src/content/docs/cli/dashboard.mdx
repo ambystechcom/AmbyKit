@@ -1,0 +1,29 @@
+---
+title: Dashboard
+description: The ambykit dashboard command, its flags and output modes.
+sidebar:
+  order: 4
+---
+
+## `ambykit dashboard [story-id]`
+
+```text frame="terminal" title="Terminal window"
+ambykit dashboard [story-id] [--interactive] [--stories] [--next=N] [--json [--overview] [--metrics]] [--status=X] [--feature=X] [--icons=nerd|unicode|ascii]
+```
+
+A progress view over the story and task graph, computed locally from `specs/*/spec.md` + `tasks.md` (zero model tokens).
+It reads every feature worktree under `.worktrees/` too, so progress made in a worktree shows up from any checkout.
+
+- **`--interactive`** opens a full-screen view on a terminal that updates live as files change and shows which
+  assistant is working on which feature. Outside a terminal it falls back to the one-shot output. `--interactive`
+  refuses `--dry-run`.
+- **`--stories`** prints a table of every story instead of the overview; **`--next=N`** sets how many tasks
+  *Up next* lists.
+- **`--json`** prints the stories for scripts; **`--overview`** prints the whole-project view instead, and
+  **`--metrics`** adds [workflow metrics](/dashboard/graph-quality/#workflow-metrics) from git history.
+- **`--status`** and **`--feature`** filter what is shown; a **`story-id`** shows that one story's details.
+- **`--icons`** picks the icon set for one run.
+
+The [Dashboard](/dashboard/) section walks through the interactive view with screenshots: the
+[overview](/dashboard/), the [fleet view](/dashboard/fleet/), the [graph and quality tabs](/dashboard/graph-quality/)
+with workflow metrics, and [icons](/dashboard/icons/).

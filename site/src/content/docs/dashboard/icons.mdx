@@ -1,0 +1,41 @@
+---
+title: Icons
+description: Choose Unicode, Nerd Font or ASCII icons for the dashboard.
+sidebar:
+  order: 4
+---
+
+The dashboard uses Unicode icons by default (`⎇` for a worktree, `✸ Claude`, `◎ Codex`, …) and ASCII tags (`wt`,
+`[CC] Claude`) where Unicode isn't supported. If your terminal font is a [Nerd Font](https://www.nerdfonts.com/), you
+can switch the worktree tag to the git-branch icon (`oct-git_branch`, U+F418). Agent icons stay Unicode in every mode,
+because older Nerd Fonts lack the brand glyphs.
+
+## Choosing the icon set
+
+| Way | Scope |
+| --- | --- |
+| `ambykit dashboard --interactive --icons=nerd` | One run |
+| `AMBYKIT_ICONS=nerd` environment variable | Every run where it's set |
+| `"dashboard": { "icons": "nerd" }` in `.amby/config.json` | Everyone who uses the project |
+
+The flag wins over the variable, and the variable wins over the config, so `--icons=unicode` turns Nerd icons off for
+one run, and `--icons=ascii` forces ASCII tags. The config value is `nerd`, `unicode`, `ascii` or `auto` (the default:
+Unicode where the terminal supports it); you edit it by hand and the dashboard never writes it. A terminal without
+Unicode is always ASCII.
+
+## Setting it permanently
+
+To set the variable for every new terminal:
+
+```powershell title="Terminal window"
+# Windows (PowerShell); open a new terminal afterwards
+[Environment]::SetEnvironmentVariable("AMBYKIT_ICONS", "nerd", "User")
+```
+
+```bash title="Terminal window"
+# macOS / Linux: add to ~/.zshrc or ~/.bashrc
+export AMBYKIT_ICONS=nerd
+```
+
+Whether Nerd icons render depends on each person's terminal font, and `.amby/config.json` is shared through git, so set
+`dashboard.icons` only when the whole team shares a font. Anyone can still override it with the variable or the flag.
