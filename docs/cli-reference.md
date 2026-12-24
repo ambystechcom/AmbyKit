@@ -6,7 +6,11 @@ use `ambykit <command>`.
 ## Global flags
 
 - `--verbose` — detailed logging.
-- `--dry-run` — show what would change without writing files.
+- `--dry-run` — show what would change without writing files. Every command honors it: nothing is written, no lock or
+  state directory is created, no installer runs and nothing is launched. Commands that change state print a preview of
+  the change (`edit`, `directive`, `activity`, `update`, `fleet start|update|claim|release|note`, `fleet status --rebuild`,
+  `ambykit run <feature>`); `run approve|reject`, `run pause|stop|resume`, multi-feature fleet runs and
+  `--continue-run`/`--continue-fleet` refuse the flag and change nothing.
 - `--yes` — assume yes for prompts (non-interactive); skips interactive tool selection.
 
 ## Terminal output
@@ -40,6 +44,13 @@ non-AmbyKit source files, or a git history) and reports the mode. For rules file
 than overwrites: existing content is preserved and only AmbyKit's `### AmbyKit usage` section is
 added/updated in place. An existing file is backed up to `.amby/backups/` before it is changed, and a
 section you hand-edited is left untouched (reported as skipped). Use `--dry-run` to preview.
+Re-running `init` keeps every setting in `.amby/config.json` (unknown keys included) and changes only the version stamp and
+the tool selection; without `--tools` a configured project keeps its tools. A config from a newer AmbyKit is refused before
+anything is written. Write `--tools=<ids>` with `=`: `--tools codex` is refused rather than read as a directory named `codex`.
+For a rules-only target (Cursor CLI) the closing hint explains that it follows `AGENTS.md` instead of naming `/amby.*` commands.
+Without `--tools` a new project is set up for the assistants its files show (`.cursor/` selects `cursor`, `.claude/` selects
+`claude`; the full list is in [`tool-compatibility.md`](./tool-compatibility.md#project-detection-ambykit-init)); with none,
+the default is `claude` and `init` says so. In scripts and CI, pass `--tools=<ids>` (for example `--tools=cursor`).
 
 ```bash
 npx @ambystech/ambykit init
@@ -78,14 +89,15 @@ running it keeps your agent docs current without a full re-init.
 ambykit sync
 ambykit sync --dry-run
 ambykit sync --prune-legacy
+ambykit sync --check      # exit 1 and list each path if anything would change, missing .amby/templates/ files included
 ```
 
 **Antigravity migration.** Antigravity retired workflows on 2026-10-19; the `antigravity` and
 `antigravity-cli` targets now write skills (`.agents/skills/amby-*/SKILL.md`, the same files Codex and Pi
 write). Workflow files that an earlier release generated at `.agents/workflows/amby.<phase>.md` are left
 in place and reported; `--prune-legacy` backs each up under `.amby/backups/` and removes only the ones
-that carry AmbyKit's generated notice (your own workflows are never touched; `ambykit restore <file>`
-brings one back). `sync` never overwrites an existing skill file that AmbyKit did not generate. When
+that carry AmbyKit's generated notice, and only after the backup is verified (your own workflows are never touched;
+`ambykit restore <file>` brings one back). `sync` never overwrites an existing skill file that AmbyKit did not generate. When
 several targets write one skill file it is written once and reports one assistant id (`codex`, then
 `antigravity`, then `antigravity-cli`).
 
@@ -125,6 +137,10 @@ ambykit restore                 # list available backups
 ambykit restore CLAUDE.md       # restore the most recent backup of CLAUDE.md
 ambykit restore CLAUDE.md --dry-run
 ```
+
+Restoring a file that has no backup exits **1** (listing with no backups exits 0). A restore succeeds only when the file then
+holds exactly the backup's bytes. If a backup cannot be written and verified, `init`, `add`, `sync` and `update` leave that
+file unchanged, name the backup path and exit 1.
 
 ## `ambykit worktree <feature> | list | remove <feature>`
 
@@ -395,16 +411,23 @@ repository with a verified runner ([`specs/033-stable-run-and-plugin-api/dogfood
 `ambykit run --runners` shows where and for which versions each runner was verified). Launching processes that edit code is the riskiest thing
 AmbyKit does, so nothing starts without `--yes`, and an assistant without a **verified** runner is refused.
 
+Preview first: this prints the exact command for each lane, the caps and the budgets, and launches nothing.
+
 ```bash
-ambykit run 028                         # print the exact command for each lane, caps, budgets; launch nothing
-ambykit run 028 --yes                   # print, then launch the lanes and supervise them to the end
-ambykit run 028 --emit-script           # write launch.sh and launch.ps1 under .amby/fleet/028-....scripts/; launch nothing
-ambykit run 028 --yes --assistant=claude,codex --unattended --max-minutes=90 --max-tasks=20
-ambykit run --continue-run=028-ambykit-run.1 --yes   # continue a stopped or interrupted run
-ambykit run --runners [--json]          # the headless runners, what each can do, and why one is not runnable
-ambykit run approve|reject <run> [--gate=<id>] [--reason=<text>]
-ambykit run approve <run> --reassign=lane-1-1:codex  # a person's approval to move a lane to another assistant
+ambykit run 028
 ```
+
+Each of the following is a separate decision; run one only when you mean it:
+
+| To | Run |
+|---|---|
+| Launch the lanes and supervise them to the end | `ambykit run 028 --yes` |
+| Launch with chosen assistants, unattended, within budgets | `ambykit run 028 --yes --assistant=claude,codex --unattended --max-minutes=90 --max-tasks=20` |
+| Write `launch.sh` and `launch.ps1` under `.amby/fleet/028-....scripts/`, launching nothing | `ambykit run 028 --emit-script` |
+| Continue a stopped or interrupted run | `ambykit run --continue-run=028-ambykit-run.1 --yes` |
+| List the headless runners, what each can do, and why one is not runnable | `ambykit run --runners [--json]` |
+| Approve or reject a story checkpoint | `ambykit run approve <run> [--gate=<id>] [--reason=<text>]` or `ambykit run reject <run> …` |
+| Approve moving a lane to another assistant | `ambykit run approve <run> --reassign=lane-1-1:codex` |
 
 - **Every task, in order.** A run covers every open task of the feature, stage by stage. A stage is the next run
   of consecutive open tasks of the lowest phase, in `tasks.md` order: consecutive tasks without `[P]` run as one serial
@@ -685,7 +708,9 @@ hand-edits YAML: a typo in a block can make a whole phase unreadable. In a v2 fi
 `verify:`) or the frontmatter story entry; in a 1.x file the same command edits the trailing group, the result suffix on the
 Verify line or the `**status:**` bullet. It changes only that one field, reads the file back and refuses (writing nothing) if
 anything else would change. It refuses an unknown task, story, phase or feature, an invalid status or result, a glob path, and
-a v2 file that already has a located format error (it names the file and line). Output is one line, e.g.
+a v2 file that already has a located format error (it names the file and line). `<phase>` is a whole phase number (`2`, or
+`phase-2`); `1.5` or `2a` is refused. In a dual-write file (written by `migrate --dual-write`) the edit also updates the
+1.x copy, and refuses if the two copies would disagree. Output is one line, e.g.
 `T004 files set: src/a.ts`. The phase prompts use it; it takes the same per-file lock as the MCP tick and status tools.
 
 ## `ambykit check`

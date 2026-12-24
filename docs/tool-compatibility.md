@@ -155,6 +155,26 @@ worker uses the same documented frontmatter plus write tools); the first live ru
   wins) with a 32 KiB combined-size cap; AmbyKit does not special-case this, consistent with every
   other `AGENTS.md`-native tool.
 
+## Project detection (`ambykit init`)
+
+Without `--tools`, `init` keeps a configured project's tools; otherwise it selects every target whose project path is present
+(the interactive picker preselects the same list). The paths are the per-tool locations in the matrices above
+(`DETECTION_MARKERS` in `src/cli/init.ts`):
+
+| Target | Detected from |
+|---|---|
+| `claude` | `.claude/`, `CLAUDE.md` |
+| `copilot` | `.github/copilot-instructions.md`, `.github/prompts/`, `.github/instructions/` |
+| `cursor` | `.cursor/` (shared with Cursor CLI, which reads the same rules) |
+| `opencode` | `.opencode/`, `opencode.json` |
+| `codex` | `.codex/` |
+| `gemini` | `.gemini/`, `GEMINI.md` |
+| `llxprt` | `.llxprt/`, `LLXPRT.md` |
+| `qwen`, `kilo`, `augment`, `windsurf`, `kiro` | `.qwen/`, `.kilo/`, `.augment/`, `.windsurf/`, `.kiro/` |
+
+Shared paths select nothing: `.agents/` (Codex, Pi, Antigravity), a bare `.github/`, and `AGENTS.md`. With no match the default
+is `claude`, and `init` says so. For automated setups pass the targets explicitly, for example `--tools=cursor`.
+
 ## Agent detection (dashboard, feature 017)
 
 The interactive dashboard shows which assistant works on which feature. Two signals, keyed by the

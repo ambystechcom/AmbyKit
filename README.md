@@ -35,10 +35,19 @@
 
 ## Quick start
 
+Run it with npx (nothing to install; use the same prefix for later commands):
+
 ```bash
-npx @ambystech/ambykit init        # scaffold .amby/ and pick your assistants
-# or install it
+npx @ambystech/ambykit init
+```
+
+Or install it, then initialize:
+
+```bash
 npm install -g @ambystech/ambykit
+```
+
+```bash
 ambykit init
 ```
 

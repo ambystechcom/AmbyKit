@@ -1,8 +1,8 @@
 # The AmbyKit workflow
 
 Thirteen phases, each a slash command in your assistant, each producing or updating one artifact. The
-happy path is **specify → design → plan → tasks → implement**, with `constitution` once up front and
-`clarify`/`revise`/`analyze`/`converge`/`review`/`decide`/`run` when you need them.
+happy path is **specify → design → plan → tasks → implement**, where design runs when the feature has a user interface,
+with `constitution` once up front and `clarify`/`revise`/`analyze`/`converge`/`review`/`decide`/`run` when you need them.
 
 | Phase | Command | Reads | Writes |
 |---|---|---|---|
@@ -49,7 +49,8 @@ also extend an existing `ui.md`.
 
 Produces `ui.md` (layout/wireframe, component inventory with props and states, interaction criteria)
 and `design-tokens.json` (primitive → semantic → component tokens). A **sign-off gate** makes the
-approved UI binding for `plan`/`tasks`/`implement`. See [UI design](./artifacts/ui-design.md).
+approved UI binding for `plan`/`tasks`/`implement`. See [UI design](./artifacts/ui-design.md). Design runs when the feature
+has a user interface; for a feature without one, go from specify straight to plan.
 
 ## 6. Plan — the HOW
 
