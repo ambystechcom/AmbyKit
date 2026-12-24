@@ -1,0 +1,174 @@
+---
+title: Parallel and fleet
+description: Worktrees, parallel lanes, headless runs, the fleet helper, lane directives, activity and the MCP server.
+sidebar:
+  order: 6
+---
+
+Work on several features, or several parts of one feature, at the same time. Each step builds on the one before:
+a **worktree** per feature, **lanes** that split a phase into isolated worktrees, and **`run`** that launches one
+assistant per lane and supervises them. Fleet state lives under `.amby/fleet/<run>/` and is shared with `/amby.run`.
+
+## `ambykit worktree`
+
+```text frame="terminal" title="Terminal window"
+ambykit worktree <feature>          # create .worktrees/<feature> on branch <feature>
+ambykit worktree list               # feature, branch, clean/dirty/merged, path
+ambykit worktree remove <feature>   # delete the working copy; branch is kept (--force if dirty)
+```
+
+Per-feature git worktrees for parallel work without switching checkouts. Worktrees live at `.worktrees/<feature>/`
+(git-ignored), and new branches start from the default branch. Turn on automatic creation from `/amby.specify` at
+`ambykit init` or with `"worktrees": true` in `.amby/config.json`.
+
+## `ambykit lane`
+
+```text frame="terminal" title="Terminal window"
+ambykit lane <feature> [--phase=N] [--lanes=N]   # one worktree per group of disjoint [P] tasks
+ambykit lane list [<feature>]                    # tasks, done/total, clean/dirty/merged, drift
+ambykit lane merge <feature> [<lane>]            # merge finished lanes into the feature branch
+ambykit lane remove <feature> [<lane>]           # remove working copies; branches are kept (--force if dirty)
+```
+
+Splits one phase's `[P]` tasks into isolated worktrees named `.worktrees/<feature>.lane-<phase>-<k>`. Creation needs
+`"worktrees": true` in `.amby/config.json` and is refused when tasks share files; `ambykit analyze` reports those
+**lane conflicts**. `merge` resolves check-off-only `tasks.md` differences automatically, aborts on any other conflict,
+and refuses `--dry-run`.
+
+## `ambykit run`
+
+Runs a feature's prepared lanes headless, one assistant per lane. Stable from 2.0: one fleet built two dependent
+features with a verified runner. Nothing launches without `--yes`, and only a verified runner is ever launched.
+
+Preview first. This prints the exact command for each lane and launches nothing:
+
+```text frame="terminal" title="Terminal window"
+ambykit run 028
+```
+
+Each of the following is a separate decision. Run one only when you mean it:
+
+| To | Run |
+|---|---|
+| Launch the lanes and supervise them | `ambykit run 028 --yes` |
+| Write `launch.sh` and `launch.ps1`, launching nothing | `ambykit run 028 --emit-script` |
+| Continue a stopped or interrupted run | `ambykit run --continue-run=<run> --yes` |
+| See which headless runners are verified | `ambykit run --runners` |
+| Approve or reject a story checkpoint | `ambykit run approve <run>` or `ambykit run reject <run>` |
+
+Prepare lanes first with [`ambykit lane`](#ambykit-lane). The run restarts stalled lanes, reviews each finished lane
+(QA, then the architect) before merging it, merges one at a time, stops at story checkpoints, and enforces wall-clock
+and task budgets.
+
+### Several features as one fleet
+
+Name several features (`ambykit run 030 031 032`) or pass `--all-ready` to run them as **one fleet**:
+
+- lanes are planned across features by file ownership and feature dependencies;
+- a feature waits for the one it depends on, until that feature's lanes are merged into its branch;
+- features that share a file run one after the other;
+- caps and budgets apply to the whole fleet, and a failing lane pauses only its feature and what depends on it.
+
+`ambykit run --continue-fleet=<fleet>` resumes a stopped fleet, `ambykit run pause|stop|resume <fleet>` steers it, and
+`ambykit fleet fleets` shows every feature's lanes. If a selected feature has an unresolved feature or story dependency,
+planning stops before launch: fix the reference or select only unrelated features.
+
+### Running and resuming safely
+
+- `run --emit-script` accepts a single feature; a fleet request with that flag is rejected even with `--yes`. Both
+  launch scripts wait for the batch and exit non-zero if a worker fails.
+- With no prepared lanes, `run <feature> --yes --dry-run --json` returns an empty `lanes` array,
+  `wouldPrepare: true` and `launched: false`.
+- Only one supervisor can claim a run. A stalled worker must exit before a replacement starts. If the output pipe
+  remains open after shutdown, check the lane before resuming.
+- A non-zero worker exit fails the lane even after the last checkoff, and each review needs a fresh verdict.
+- Continuation tracks the active review role and round, and review tokens and completed features count toward the saved
+  budgets.
+
+## `ambykit fleet`
+
+```text frame="terminal" title="Terminal window"
+ambykit fleet start 019 [--new]          # create run 019-...N; refuses when one is unfinished unless --new
+ambykit fleet status 019 [--run=<id>] [--json] [--rebuild]
+ambykit fleet update 019 --worker-start=lane-1-1 --assistant=claude --tasks=T001,T002
+ambykit fleet update 019 --stage=qa | --phase=2 | --round=2 | --decision="<text>" | --done
+ambykit fleet update 019 --pause[=<lane>] | --resume[=<lane>] | --stop[=<lane>]
+ambykit fleet update 019 --overlap=squad --lanes=a,b --shared=<path> --writer=<path>:<lane> --order=a,b
+ambykit fleet claim 019 T012 src/a.ts [--worker=<id>]   # refused, naming the owner, when held
+ambykit fleet release 019 T012
+ambykit fleet note 019 T012 --files=src/a.ts "one-line note"
+ambykit fleet directive 019 lane-1-1 [--run=<id>]  # prints continue, pause or stop on success
+```
+
+The helper `/amby.run` and its workers call, so every change to a run goes through one validated path. It keeps no state
+of its own: runs, claims, notes and directives are the fleet state under `.amby/fleet/<run>/`, and stall detection is the
+same one the dashboard uses.
+
+**Choosing a run.** Pass `--run=<id>` when several are unfinished; explicit `--run` and `--continue-run` IDs must belong
+to the selected feature. `fleet directive` exits 1 without printing an action if the run is missing, invalid or
+ambiguous: stop and resolve the run before taking another task. When the run is known and the lane has no directive, the
+answer is `continue`.
+
+**`start`** creates nothing for a feature that is already done or whose spec, plan or tasks are missing or draft. If a
+malformed Verify entry prevents a phase decision, it reports the file and line; correct it before starting again (an
+optional check can be omitted). Preview and launch reserve run IDs in single-run and nested fleet directories, even if
+`run.json` is missing or corrupt.
+
+**`status`** prints the run, the next phase, each lane (state, idle time, directive, restarts left), free slots under
+`fleet.concurrency`, and warnings: damaged state, a checked task that still holds claims, a lane edit with no claim.
+`--rebuild` rewrites a missing or corrupt `run.json` from `tasks.md` and never touches checked tasks;
+`status --rebuild --json` returns `feature`, `dryRun` and a `rebuilt` array, empty when there is nothing to rebuild.
+
+**`update`**
+
+- `--pause=lane-1-1`, `--resume=lane-1-1` or `--stop=lane-1-1` targets a lane; a bare flag applies to all unfinished
+  lanes. They go through the same writer as `ambykit directive`.
+- `--worker-start` is refused when no slot is free; `--restart` is refused after `fleet.restartLimit` restarts, pausing
+  the lane and asking a person.
+- `--round` prints `retry` or `escalate` and, on `escalate`, waits for a decision.
+- An extra positional argument fails before any directive is written, and combined updates are validated before a
+  restart can pause a lane.
+
+**`claim` and `release`.** A claim without `--worker` uses a task-specific owner, so a second task waits for the first to
+release its files. Claims, notes and directives share locks across checkouts; if a lock is busy, wait for the writer and
+retry. A busy `fleet release` exits 1 and leaves the claim in place, and a successful release that reports no claims
+means the task held none.
+
+## `ambykit directive`
+
+```text frame="terminal" title="Terminal window"
+ambykit directive <feature> <lane> pause|resume|stop [--run=<id>]
+```
+
+Tells a fleet lane to pause, resume or stop. The worker finishes its current task and obeys at its next report. An
+unknown lane is refused by name.
+
+## `ambykit activity`
+
+```text frame="terminal" title="Terminal window"
+ambykit activity <feature> --agent=<tool-id> --phase=<phase> [--task=T###] [--lane=<lane>] [--state=<state>] [--run=<id>]
+```
+
+Records that an assistant started a phase on a feature, for the dashboard's agent presence. The phase prompts run it for
+you. It never fails: problems are warnings and it always exits 0.
+
+- It writes `.amby/activity/<feature>.<agent>.json` (git-ignored).
+- For a fleet lane, `--lane`, `--state` (`working`, `waiting`, `blocked`, `paused` or `done`) and `--run` record the
+  lane, state and run, in `.amby/activity/<run>~<feature>.<agent>~<lane>.json`. The run prefix keeps two runs of the
+  same lane apart.
+- A legacy marker with no run ID counts toward lane status only when there are no recorded runs or the selected run is
+  the feature's only one. Damaged run directories count toward this limit.
+
+## `ambykit mcp`
+
+```text frame="terminal" title="Terminal window"
+ambykit mcp
+```
+
+Serves AmbyKit's state tools to an assistant over MCP on stdio: the next unblocked task, a story's blockers, a validated
+tick, a report that returns a pause or stop directive, file claims and notes. The assistant starts it; you do not run it
+by hand, and it refuses `--dry-run`.
+
+It is opt-in: set `"mcp": { "enabled": true }` in `.amby/config.json`, then `ambykit sync` writes the verified
+assistants' MCP config. Every phase still works from files when the server is absent. For the `set_story_status` tool, a
+qualified story ID such as `025:US-1` must match the selected feature.

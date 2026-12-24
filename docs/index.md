@@ -35,5 +35,6 @@ native format — Claude Code, OpenCode, GitHub Copilot (VS Code + CLI), Cursor 
 - [Tool compatibility](./tool-compatibility.md) — exact paths & formats per assistant.
 - [Plugins](./plugins.md) — available plugins and how to use one · [write a plugin](./writing-a-plugin.md) ·
   [API reference](./plugin-api.md) · [plugin trust](./plugin-trust.md)
-- [CLI reference](./cli-reference.md)
+- [CLI reference](./cli-reference.md) — every command, grouped as on the site ·
+  [Dashboard](./dashboard.md) — the interactive view, with screenshots
 - [Architecture](./architecture.md) · [Contributing](./contributing.md)

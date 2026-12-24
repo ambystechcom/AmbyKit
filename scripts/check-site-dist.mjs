@@ -61,7 +61,7 @@ const gsCodes = copies(gs);
 for (const want of ["npm install -g @ambystech/ambykit", "ambykit init --tools=claude,cursor", "npx @ambystech/ambykit init --tools=claude,cursor"]) {
   if (!gsCodes.includes(want)) fail("E01", `getting started has no copy button for exactly ${JSON.stringify(want)}`);
 }
-if (!copies(page("/cli/")).includes("ambykit run 028")) fail("E13", "the CLI reference has no copy button for the bare preview `ambykit run 028`");
+if (!copies(page("/cli/fleet/")).includes("ambykit run 028")) fail("E13", "the CLI fleet page has no copy button for the bare preview `ambykit run 028`");
 
 // E12: Getting started has linkable sections for each path and the first spec.
 for (const id of ["option-a-install-the-cli", "option-b-run-with-npx", "your-first-spec"]) {

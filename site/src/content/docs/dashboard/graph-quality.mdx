@@ -1,0 +1,46 @@
+---
+title: Graph and quality
+description: The story dependency graph, requirement coverage and workflow metrics.
+sidebar:
+  order: 3
+---
+
+## Graph tab
+
+Press `3` (or `g` from the overview) for the dependency graph of the open stories: how many can be built now, the
+critical path, and for each story whether it is buildable or what blocks it. `↑` `↓` select a story and the panel
+under the list shows what it is blocked by and what it blocks; `⏎` opens its feature.
+
+![The graph tab on the AmbyKit repository: 49 open stories, 16 buildable, the critical path 028:US-3 to 034:US-2, a list of stories marked buildable or blocked, and the details of the selected story.](../../../assets/dashboard/graph.png)
+
+The same graph, without the full screen, is [`ambykit graph`](/cli/inspect/#ambykit-graph).
+
+## Quality tab
+
+Press `4` (or `c` from the overview) for requirement coverage and findings. **Uncovered requirements** lists each
+feature's requirements that have no test, under the feature with a `cov n/m` count. **Analyze findings** follows: graph
+problems, blocked tasks and failed verifications, the same class of problem [`ambykit analyze`](/cli/inspect/#ambykit-analyze)
+reports. `/` searches and `s` filters by state, as on the other tabs.
+
+![The quality tab listing uncovered requirements by feature, for example "001 core-and-claude-emitter cov 1/5" followed by the four requirements without coverage.](../../../assets/dashboard/quality.png)
+
+### Workflow metrics
+
+The quality tab ends with the **FLOW** panel: the typical cycle time per phase with a bar and the three longest
+features, and the converge gap rate as a sparkline with the latest value, its counts and a trend word (`improving` or
+`worsening` when the latest run is at least 10% below or above the median of the earlier ones, else `flat`). It loads
+after the first paint, and says so when there is too little history, no repository or no `git`.
+
+`ambykit dashboard --json --metrics` gives the same numbers as a `metrics` object in the `--json --overview` output;
+without the flag nothing is added or loaded. They are computed from git history alone, locally, with no model call.
+
+- **`phases`**: the cycle time per phase, per feature and the median. Spec: first commit to the commit that sets it
+  `ready`. Plan: first plan commit to the first tasks commit. Tasks: first tasks commit to every task checked. Converge:
+  first converge run to every gap task checked.
+- **`gap`**: one point per converge run, the gap tasks appended divided by the feature's requirement count. A converge
+  run is a `tasks.md` commit that adds tasks closing a requirement (`(closes FR-###)`).
+- **`enough`** is `false` (with a `reason`) when fewer than 3 features have a completed phase or no converge run is
+  recorded; **`skipped`** counts revisions that could not be read.
+
+Revisions are read through the same per-file reader as everything else, so 1.x, 2.x and mixed history give the same
+numbers.

@@ -1,0 +1,39 @@
+---
+title: Fleet view
+description: Watch and steer the lanes of a running fleet from the dashboard.
+sidebar:
+  order: 2
+---
+
+While a fleet run is unfinished ([`ambykit fleet`](/cli/fleet/#ambykit-fleet) or [`ambykit run`](/cli/fleet/#ambykit-run)),
+the fleet tab shows its lanes live. Press `2` or `l` in `ambykit dashboard --interactive`.
+
+![The fleet tab during a QA round: three lanes, two Claude and one Codex, with their state, quiet time and directive; the third lane is labelled STALLED 22m.](../../../assets/dashboard/fleet.png)
+
+Each row is a lane: its assistant, its state (always a word as well as a glyph), how long it has been quiet, and its
+directive status. A lane quiet for longer than `fleet.stallMinutes` (default 15) is labelled `STALLED <n>m`. The header
+carries the run, its phase, the review stage and round, and any story gate waiting for you.
+
+## Steering lanes
+
+| Key | Does |
+| --- | --- |
+| `↑` `↓` | Select a lane |
+| `p`, `u`, `x` | Pause, continue or stop the selected lane (stop asks `y`/`n` first) |
+| `P`, `U`, `X` | The same for the whole run; always asks |
+| `a` | Approve a waiting gate, the same action as `ambykit run approve` |
+| `esc` | Back to the overview |
+
+A pause or stop is a directive the worker obeys at its next report. Confirmations expire if the selected run or its
+lanes change.
+
+## Several features in one fleet
+
+When a fleet covers two or more features (`ambykit run 030 031`), the tab groups lanes by feature: a header per feature
+with its state and what it waits for (or why it is paused), the lanes under it, and `←`/`→` to collapse and expand a
+feature. The lane and whole-run keys act on the feature under the cursor.
+
+## Where the data comes from
+
+The view reads local files only, works without color and at any width, and is not loaded outside `--interactive`.
+`ambykit dashboard --json --overview` carries the same data as an optional `fleet` object while a run is unfinished.

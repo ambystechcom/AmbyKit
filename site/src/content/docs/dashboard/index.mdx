@@ -1,0 +1,83 @@
+---
+title: Dashboard
+description: A live view of every feature's stories and tasks, computed locally from your specs.
+sidebar:
+  order: 1
+  label: Overview
+---
+
+The dashboard shows where every feature stands: stories and tasks done, what is blocked, what to build next, which
+worktrees and assistants are active, and how the work has burned down. It reads `specs/*/spec.md` and `tasks.md`
+locally and spends no model tokens. It also reads every feature worktree under `.worktrees/`, so progress made in a
+worktree shows up from any checkout.
+
+```bash title="Terminal window"
+ambykit dashboard --interactive
+```
+
+`--interactive` opens a full-screen view that updates live as files change; outside a terminal it falls back to the
+one-shot output. Without it, `ambykit dashboard` prints a
+one-shot summary; `--json` prints the same data for scripts. See [`ambykit dashboard`](/cli/dashboard/) for every flag.
+
+![The overview tab of the interactive dashboard on the AmbyKit repository: counts of features, stories and tasks, a story status bar, the attention and up-next panels, worktrees and agents, and a weekly burndown chart.](../../../assets/dashboard/overview.png)
+
+## The overview tab
+
+The overview opens first. From top to bottom:
+
+- **Counts**: features, stories and tasks, done and open, and the share of tasks complete.
+- **Story status**: one bar for every story by state (done, in progress, ready, draft), with the counts under it.
+- **Attention**: stories that are blocked, and what each one waits on.
+- **Up next**: the next unchecked tasks you can start, with who they are assigned to.
+- **Worktrees and agents**: each feature worktree, whether it has uncommitted changes or is merged, and which assistant
+  is working in it.
+- **Burndown**: total and remaining tasks per period, read from the git history of each `tasks.md`.
+
+`tab` and `⇧tab` move between panels, `↑` `↓` move within one, and `⏎` opens the selected item.
+
+## Tabs
+
+A tab bar sits under the header on every screen: `overview`, `fleet`, `graph` and `quality`. Press `1`-`4`, or `]` and
+`[`, to switch. The active tab is bracketed and bold. A mark after a tab name means it has something to read first:
+`fleet ●` for a stalled or blocked lane or a paused feature, `graph ⚠` for graph problems, `quality ⚠` for findings.
+
+- [Fleet view](/dashboard/fleet/): the lanes of a running fleet, live.
+- [Graph and quality](/dashboard/graph-quality/): the story dependency graph, requirement coverage and workflow
+  metrics.
+
+## Search and filter
+
+Press `/` to search feature names, or `f` to filter by a feature number or exact name. `s` cycles the state filter.
+The filter is one line under the tab bar and applies to the list of the tab you are on (features, lanes, stories); it
+is kept when you change tab. `esc` clears it.
+
+![The overview filtered by the search "dashboard": the filter line reads "/ dashboard  s state: all  3 of 42 match  esc clear", and every panel now counts only the three matching features.](../../../assets/dashboard/filter.png)
+
+A filter that matches nothing says so and how to clear it, and a tab with nothing to show says what is missing and how
+to get it.
+
+## Keys
+
+Press `?` on any tab to list its keys. Any key closes the list.
+
+![The keys overlay for the overview tab, listing the tab, panel, move, open, filter, search, status, graph, fleet, quality, clear, retry and quit keys, with the legend for worktree, agent and assistant icons.](../../../assets/dashboard/help.png)
+
+| Key | Does |
+| --- | --- |
+| `1`-`4`, `]`, `[` | Switch tabs from any screen |
+| `tab`, `⇧tab` | Next or previous panel in the overview |
+| `↑` `↓`, `⏎` | Move and open |
+| `/` | Search feature names |
+| `f` | Filter by feature number or exact name |
+| `s` | Cycle the state filter |
+| `g`, `l`, `c` | Jump to the graph, fleet or quality tab |
+| `esc` | Clear the search and filter, or go back |
+| `r` | Retry live updates when they are paused |
+| `?` | List the keys for this tab |
+| `q` | Quit |
+
+## Small terminals and plain output
+
+Under 60 columns the tab names shorten (`ovw flt gph qlt`) and the key row becomes `1-4 tab  ? help  q quit`. Without
+color or Unicode every glyph has an ASCII form, and a state is always a word as well as a glyph. To change the icon
+set, see [Icons](/dashboard/icons/).
