@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import matter from "gray-matter";
+import { parseMetadata } from "./spec-format/frontmatter.js";
 import { z } from "zod";
 
 /** Project-relative directory holding decision records (feature 022). Created on first use, never at init. */
@@ -79,7 +79,7 @@ const frontmatterSchema = z.object({
 
 /** Parse one record. Throws with the file name when the frontmatter is invalid. */
 export function parseDecision(raw: string, file: string): DecisionRecord {
-  const parsed = matter(raw);
+  const parsed = parseMetadata(raw, file);
   const fm = frontmatterSchema.safeParse(parsed.data);
   if (!fm.success) throw new Error(`Invalid decision frontmatter in ${file}: ${fm.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
   const d = fm.data;

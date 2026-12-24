@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import matter from "gray-matter";
+import { parseMetadata } from "./spec-format/frontmatter.js";
 import { agentsDir } from "./paths.js";
 
 /**
@@ -63,7 +63,7 @@ export interface WorkerAgent {
 }
 
 export function parseWorkerAgent(raw: string, sourceName: string): WorkerAgent {
-  const parsed = matter(raw);
+  const parsed = parseMetadata(raw, sourceName);
   const d = parsed.data as Record<string, unknown>;
   const { id, name, description } = d;
   if (typeof id !== "string" || typeof name !== "string" || typeof description !== "string" || !id || !name || !description) {
