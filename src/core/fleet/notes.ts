@@ -40,6 +40,19 @@ export type NoteResult = { ok: true; line: string } | { ok: false; error: string
 
 /** Validate and append one note. Refuses a missing or malformed task id, empty text and any newline. */
 export function postNote(root: string, run: string, input: { task: string; files: string[]; text: string }): NoteResult {
+  const planned = planNote(input);
+  if (!planned.ok) return planned;
+  const line = planned.line;
+  const path = notesPath(root, run);
+  const locked = withLock(root, `notes-${run}`, () => {
+    mkdirSync(dirname(path), { recursive: true });
+    appendFileSync(path, line + "\n", "utf8");
+  });
+  return locked.ok ? { ok: true, line } : { ok: false, error: locked.warning };
+}
+
+/** Validate a note and return the line `postNote` would append, writing nothing: the `--dry-run` preview (audit B40e). */
+export function planNote(input: { task: string; files: string[]; text: string }): NoteResult {
   if (!TASK.test(input.task)) return { ok: false, error: `a note needs a task id like T012, got '${input.task}'` };
   const text = input.text;
   if (/[\r\n]/.test(text) || input.files.some((f) => /[\r\n|,]/.test(f))) return { ok: false, error: "a note is one line: no newline in the text, and no newline, comma or | in a file name" };
@@ -48,12 +61,7 @@ export function postNote(root: string, run: string, input: { task: string; files
   const files = input.files.map((f) => f.trim()).filter(Boolean);
   const line = formatNote({ task: input.task, files, text: text.trim() });
   if (!parseNote(line)) return { ok: false, error: "that note is not in the form `T### | files | text`" };
-  const path = notesPath(root, run);
-  const locked = withLock(root, `notes-${run}`, () => {
-    mkdirSync(dirname(path), { recursive: true });
-    appendFileSync(path, line + "\n", "utf8");
-  });
-  return locked.ok ? { ok: true, line } : { ok: false, error: locked.warning };
+  return { ok: true, line };
 }
 
 /** Every well-formed note, oldest first; malformed lines are ignored. */

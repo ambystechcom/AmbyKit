@@ -63,8 +63,9 @@ export function cacheIsStale(): boolean {
   return isStale(readCache()?.checkedAt ?? null, Date.now());
 }
 
-/** Best-effort registry lookup with a timeout; writes the cache on success; null on any failure. */
-export async function refreshLatest(timeoutMs = 500): Promise<string | null> {
+/** Best-effort registry lookup with a timeout; writes the cache on success (unless `writeCache` is false, as under
+ * `--dry-run`); null on any failure. */
+export async function refreshLatest(timeoutMs = 500, opts: { writeCache?: boolean } = {}): Promise<string | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -74,7 +75,7 @@ export async function refreshLatest(timeoutMs = 500): Promise<string | null> {
     if (!res.ok) return null;
     const data = (await res.json()) as { version?: unknown };
     const latest = typeof data.version === "string" ? data.version : null;
-    if (latest) writeCache({ latest, checkedAt: new Date().toISOString() });
+    if (latest && opts.writeCache !== false) writeCache({ latest, checkedAt: new Date().toISOString() });
     return latest;
   } catch {
     return null;

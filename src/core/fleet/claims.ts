@@ -53,23 +53,50 @@ export type ClaimResult =
  * hold overlapping paths itself.
  */
 export function claimFiles(root: string, run: string, input: { task: string; files: string[]; worker: string; now?: Date }): ClaimResult {
-  if (!TASK_ID.test(input.task)) return { ok: false, error: `invalid task id '${input.task}'; expected T### (for example T012)` };
-  if (input.files.length === 0) return { ok: false, error: "no files to claim" };
-  const wanted = [...new Set(input.files.map(normalizePath).filter(Boolean))];
-  if (wanted.length === 0) return { ok: false, error: "no usable file paths to claim" };
+  const wanted = claimTargets(input);
+  if (typeof wanted === "string") return { ok: false, error: wanted };
   const locked = withLock(root, `claims-${run}`, (): ClaimResult => {
     const claims = readClaims(root, run);
-    for (const file of wanted) {
-      for (const [held, c] of Object.entries(claims)) {
-        if (c.worker !== input.worker && overlaps(file, held)) return { ok: false, refused: { file: held === file ? file : `${file} (overlaps ${held})`, owner: c.worker, task: c.task } };
-      }
-    }
+    const refused = claimConflict(claims, wanted, input.worker);
+    if (refused) return refused;
     const at = (input.now ?? new Date()).toISOString();
     for (const file of wanted) claims[file] = { worker: input.worker, task: input.task, at };
     writeFileAtomic(claimsPath(root, run), JSON.stringify(claims, null, 2) + "\n");
     return { ok: true, claimed: wanted };
   });
   return locked.ok ? locked.value : { ok: false, error: locked.warning };
+}
+
+/** The normalized paths a claim asks for, or why it is invalid. */
+function claimTargets(input: { task: string; files: string[] }): string[] | string {
+  if (!TASK_ID.test(input.task)) return `invalid task id '${input.task}'; expected T### (for example T012)`;
+  if (input.files.length === 0) return "no files to claim";
+  const wanted = [...new Set(input.files.map(normalizePath).filter(Boolean))];
+  if (wanted.length === 0) return "no usable file paths to claim";
+  return wanted;
+}
+
+/** The first path another worker holds that overlaps a wanted one, as a refusal; null when the claim can go ahead. */
+function claimConflict(claims: Claims, wanted: string[], worker: string): ClaimResult | null {
+  for (const file of wanted) {
+    for (const [held, c] of Object.entries(claims)) {
+      if (c.worker !== worker && overlaps(file, held)) return { ok: false, refused: { file: held === file ? file : `${file} (overlaps ${held})`, owner: c.worker, task: c.task } };
+    }
+  }
+  return null;
+}
+
+/** What `claimFiles` would do, writing nothing (no lock, no file): the `--dry-run` preview (audit B40c). */
+export function planClaim(root: string, run: string, input: { task: string; files: string[]; worker: string }): ClaimResult {
+  const wanted = claimTargets(input);
+  if (typeof wanted === "string") return { ok: false, error: wanted };
+  return claimConflict(readClaims(root, run), wanted, input.worker) ?? { ok: true, claimed: wanted };
+}
+
+/** The paths `releaseClaims` would free, writing nothing: the `--dry-run` preview (audit B40d). */
+export function planRelease(root: string, run: string, task: string): string[] {
+  const claims = readClaims(root, run);
+  return Object.keys(claims).filter((f) => claims[f]!.task === task);
 }
 
 /** Release every claim a task holds in one run; returns the paths freed. */

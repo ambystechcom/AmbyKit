@@ -136,6 +136,11 @@ export function listRuns(root: string, feature?: string): RunRecord[] {
 
 export type RunResult = { ok: true; run: RunRecord } | { ok: false; warning: string };
 
+/** The id `createRun` would give the next run of `feature` (one past the highest number, finished runs included). */
+export function nextRunId(root: string, feature: string): string {
+  return `${feature}.${Math.max(0, ...listRuns(root, feature).map((r) => runNumber(r.run))) + 1}`;
+}
+
 /**
  * Create run `<feature>.<n>` on explicit request (019 FR-014). `n` is one past the highest existing number
  * for the feature, finished runs included, so an id is never reused.
@@ -148,9 +153,8 @@ export function createRun(
   const primary = primaryRoot(root);
   ensureFleetRoot(root);
   const locked = withLock(primary, "fleet-runs", () => {
-    const n = Math.max(0, ...listRuns(root, feature).map((r) => runNumber(r.run))) + 1;
     const record: RunRecord = {
-      run: `${feature}.${n}`,
+      run: nextRunId(root, feature),
       feature,
       status: "active",
       phase: init.phase ?? 0,
@@ -222,7 +226,8 @@ export function damagedRuns(root: string, feature: string): string[] {
  * never overwritten; `updateRun` is the only way to change one. The record's run id must be a run id.
  */
 export function restoreRun(root: string, record: RunRecord): RunResult {
-  if (!isRunId(record.run)) return { ok: false, warning: `'${record.run}' is not a run id` };
+  const planned = planRestoreRun(root, record);
+  if (!planned.ok) return planned;
   const locked = withLock(primaryRoot(root), "fleet-runs", () => {
     if (readRun(root, record.run)) return false;
     ensureFleetRoot(root);
@@ -231,5 +236,12 @@ export function restoreRun(root: string, record: RunRecord): RunResult {
   });
   if (!locked.ok) return { ok: false, warning: locked.warning };
   if (!locked.value) return { ok: false, warning: `run '${record.run}' is readable; nothing to restore` };
+  return { ok: true, run: record };
+}
+
+/** Whether `restoreRun` would write `record`, writing nothing: the `fleet status --rebuild --dry-run` preview (audit B40f). */
+export function planRestoreRun(root: string, record: RunRecord): RunResult {
+  if (!isRunId(record.run)) return { ok: false, warning: `'${record.run}' is not a run id` };
+  if (readRun(root, record.run)) return { ok: false, warning: `run '${record.run}' is readable; nothing to restore` };
   return { ok: true, run: record };
 }
