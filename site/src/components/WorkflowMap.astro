@@ -4,7 +4,7 @@
 // scripts/check-docs-sync.mjs (A8) checks it names every phase in src/prompts.
 import CanvasFrame from "./CanvasFrame.astro";
 
-type Kind = "core" | "once" | "opt";
+type Kind = "core" | "ui" | "once" | "opt";
 interface Phase {
   id: string;
   label: string;
@@ -20,6 +20,7 @@ const { phases, caption, summary } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const kindLabel: Record<Kind, string> = {
   core: "runs for every feature",
+  ui: "runs when the feature has a user interface",
   once: "once per project",
   opt: "runs only when needed",
 };
@@ -41,7 +42,8 @@ const kindLabel: Record<Kind, string> = {
     }
   </ol>
   <ul class="ak-wf-legend" aria-label="Legend">
-    <li><span class="ak-sw ak-sw-core" aria-hidden="true"></span>Always runs</li>
+    <li><span class="ak-sw ak-sw-core" aria-hidden="true"></span>Runs for every feature</li>
+    <li><span class="ak-sw ak-sw-ui" aria-hidden="true"></span>Runs when the feature has a user interface</li>
     <li><span class="ak-sw ak-sw-opt" aria-hidden="true"></span>Runs only when needed</li>
     <li><span class="ak-sw ak-sw-once" aria-hidden="true"></span>Once per project</li>
   </ul>
@@ -54,12 +56,11 @@ const kindLabel: Record<Kind, string> = {
     list-style: none;
     display: grid;
     gap: 0.75rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  @container (min-width: 37.5rem) {
-    .ak-wf {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+    /* Columns come from the width left inside the zoomed canvas, not from the page: zooming in drops to fewer columns
+       (down to one) instead of squeezing the cards until their text spills (audit E09). A card is never narrower than
+       7.5rem, and there are never more than four columns. */
+    --ak-wf-min: max(7.5rem, calc((100% - 2.25rem) / 4));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--ak-wf-min)), 1fr));
   }
   .ak-wf li {
     position: relative;
@@ -68,6 +69,7 @@ const kindLabel: Record<Kind, string> = {
   }
   .ak-wf-node {
     display: block;
+    overflow-wrap: break-word;
     height: 100%;
     box-sizing: border-box;
     border-radius: 18px;
@@ -82,6 +84,11 @@ const kindLabel: Record<Kind, string> = {
   }
   .ak-wf-once {
     background: var(--ak-node-once);
+  }
+  /* Filled like a phase that runs for every feature, outlined because it depends on the feature having a UI. */
+  .ak-wf-ui {
+    background: var(--ak-node-core);
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.55);
   }
   .ak-wf-opt {
     border: 2px dashed rgb(173 184 224 / 0.45);
@@ -149,6 +156,10 @@ const kindLabel: Record<Kind, string> = {
   }
   .ak-sw-once {
     background: var(--ak-node-once);
+  }
+  .ak-sw-ui {
+    background: var(--ak-node-core);
+    box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.55);
   }
   .ak-sw-opt {
     border: 2px dashed rgb(173 184 224 / 0.6);

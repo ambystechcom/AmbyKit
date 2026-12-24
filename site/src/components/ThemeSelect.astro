@@ -72,16 +72,30 @@ const options = [
   const storageKey = "starlight-theme";
   // Light is the default: nothing saved means light; "auto" is saved explicitly (see ThemeProvider.astro).
   const parse = (t: unknown): Theme => (t === "dark" || t === "auto" ? t : "light");
-  const load = (): Theme =>
-    parse(typeof localStorage !== "undefined" && localStorage.getItem(storageKey));
+  // Storage can be missing or refuse reads and writes (private modes, blocked site data). The choice then lives in memory
+  // for this page, and the control keeps working (audit E07).
+  function load(): Theme {
+    try {
+      return parse(localStorage.getItem(storageKey));
+    } catch {
+      return "light";
+    }
+  }
+  function save(theme: Theme): void {
+    try {
+      localStorage.setItem(storageKey, theme);
+    } catch {
+      /* not persisted; the in-memory choice still applies */
+    }
+  }
+  let selected: Theme = load();
   const preferred = (): "light" | "dark" =>
     matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
 
-  function apply(theme: Theme): void {
+  function apply(theme: Theme, persist = true): void {
+    selected = theme;
     document.documentElement.dataset.theme = theme === "auto" ? preferred() : theme;
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem(storageKey, theme);
-    }
+    if (persist) save(theme);
     document.querySelectorAll<HTMLButtonElement>("ak-theme-select [role='radio']").forEach((b) => {
       const on = b.dataset.value === theme;
       b.setAttribute("aria-checked", String(on));
@@ -90,12 +104,12 @@ const options = [
   }
 
   matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
-    if (load() === "auto") apply("auto");
+    if (selected === "auto") apply("auto", false);
   });
 
   class AkThemeSelect extends HTMLElement {
     connectedCallback(): void {
-      apply(load());
+      apply(selected, false);
       const radios = [...this.querySelectorAll<HTMLButtonElement>("[role='radio']")];
       radios.forEach((b, i) => {
         b.addEventListener("click", () => apply(parse(b.dataset.value)));
