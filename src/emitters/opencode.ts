@@ -25,6 +25,11 @@ export class OpenCodeEmitter extends BaseEmitter {
         `${this.renderFrontmatter([
           ["description", this.yamlQuote(this.personaDescription(role))],
           ["mode", "subagent"],
+          // Agent rules are evaluated in order. Only allow local inspection for review roles.
+          ["permissions", JSON.stringify([
+            { action: "*", resource: "*", effect: "deny" },
+            ...["read", "glob", "grep"].map((action) => ({ action, resource: "*", effect: "allow" })),
+          ])],
         ])}\n${this.personaBody(role)}\n`,
       scope: "project",
     }));
