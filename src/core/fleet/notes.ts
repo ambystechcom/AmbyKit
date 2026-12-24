@@ -1,3 +1,4 @@
+import { primaryRoot } from "../checkouts.js";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { withLock } from "./lock.js";
@@ -44,7 +45,7 @@ export function postNote(root: string, run: string, input: { task: string; files
   if (!planned.ok) return planned;
   const line = planned.line;
   const path = notesPath(root, run);
-  const locked = withLock(root, `notes-${run}`, () => {
+  const locked = withLock(primaryRoot(root), `notes-${run}`, () => {
     mkdirSync(dirname(path), { recursive: true });
     appendFileSync(path, line + "\n", "utf8");
   });

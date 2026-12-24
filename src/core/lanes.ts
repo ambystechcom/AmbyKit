@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import type { TaskLine } from "./dashboard.js";
 import { readsAmong, type SiblingRead } from "./sibling-reads.js";
 
@@ -9,15 +9,10 @@ import { readsAmong, type SiblingRead } from "./sibling-reads.js";
  * the bottom touch the filesystem.
  */
 
-/** Normalize a declared path: `\` → `/`, collapse `//`, drop leading `./` and trailing `/`, lower-case. */
+/** Normalize a declared path: `\` → `/`, collapse `//` and internal dot segments, drop leading `./` and trailing `/`, lower-case. */
 export function normalizePath(raw: string): string {
-  return raw
-    .trim()
-    .replace(/[\\]/g, "/")
-    .replace(/\/{2,}/g, "/")
-    .replace(/^(\.\/)+/, "")
-    .replace(/\/+$/, "")
-    .toLowerCase();
+  const path = posix.normalize(raw.trim().replaceAll("\\", "/")).replace(/\/+$/, "");
+  return path === "." ? "" : path.toLowerCase();
 }
 
 /** Two normalized paths overlap when equal or one is a `/`-prefix of the other (FR-005). */

@@ -1,3 +1,4 @@
+import { primaryRoot } from "../checkouts.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { normalizePath, overlaps } from "../lanes.js";
@@ -34,7 +35,7 @@ export function readClaims(root: string, run: string): Claims {
     if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
     const out: Claims = {};
     for (const [file, c] of Object.entries(raw as Record<string, Partial<Claim>>)) {
-      if (c && typeof c.worker === "string" && typeof c.task === "string" && typeof c.at === "string") out[file] = { worker: c.worker, task: c.task, at: c.at };
+      if (c && typeof c.worker === "string" && typeof c.task === "string" && typeof c.at === "string") out[normalizePath(file)] = { worker: c.worker, task: c.task, at: c.at };
     }
     return out;
   } catch {
@@ -55,7 +56,7 @@ export type ClaimResult =
 export function claimFiles(root: string, run: string, input: { task: string; files: string[]; worker: string; now?: Date }): ClaimResult {
   const wanted = claimTargets(input);
   if (typeof wanted === "string") return { ok: false, error: wanted };
-  const locked = withLock(root, `claims-${run}`, (): ClaimResult => {
+  const locked = withLock(primaryRoot(root), `claims-${run}`, (): ClaimResult => {
     const claims = readClaims(root, run);
     const refused = claimConflict(claims, wanted, input.worker);
     if (refused) return refused;
@@ -99,9 +100,9 @@ export function planRelease(root: string, run: string, task: string): string[] {
   return Object.keys(claims).filter((f) => claims[f]!.task === task);
 }
 
-/** Release every claim a task holds in one run; returns the paths freed. */
-export function releaseClaims(root: string, run: string, task: string): string[] {
-  const locked = withLock(root, `claims-${run}`, () => {
+/** Release every claim a task holds in one run; returns the paths freed, or an explicit lock failure. */
+export function releaseClaims(root: string, run: string, task: string): string[] | { ok: false; error: string } {
+  const locked = withLock(primaryRoot(root), `claims-${run}`, () => {
     const claims = readClaims(root, run);
     const freed = Object.keys(claims).filter((f) => claims[f]!.task === task);
     if (freed.length === 0) return freed;
@@ -109,7 +110,7 @@ export function releaseClaims(root: string, run: string, task: string): string[]
     writeFileAtomic(claimsPath(root, run), JSON.stringify(claims, null, 2) + "\n");
     return freed;
   });
-  return locked.ok ? locked.value : [];
+  return locked.ok ? locked.value : { ok: false, error: locked.warning };
 }
 
 /** Release a ticked task's claims in every unfinished run of its feature (FR-015). Never throws. */
@@ -117,7 +118,10 @@ export function releaseTaskClaims(root: string, feature: string, task: string): 
   try {
     return listRuns(root, feature)
       .filter((r) => UNFINISHED.includes(r.status))
-      .flatMap((r) => releaseClaims(root, r.run, task));
+      .flatMap((r) => {
+        const released = releaseClaims(root, r.run, task);
+        return Array.isArray(released) ? released : [];
+      });
   } catch {
     return [];
   }

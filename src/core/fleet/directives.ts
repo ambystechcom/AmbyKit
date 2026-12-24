@@ -1,3 +1,4 @@
+import { primaryRoot } from "../checkouts.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { shortLane, type ActivityMarker } from "../activity.js";
@@ -89,7 +90,7 @@ export function writeDirective(
   const plan = planDirective(root, input);
   if (!plan.ok) return plan;
   const { run, lane: short, directive } = plan;
-  const locked = withLock(root, `directive-${run}-${short}`, () => writeFileAtomic(directivePath(root, run, short), JSON.stringify(directive) + "\n"));
+  const locked = withLock(primaryRoot(root), `directive-${run}-${short}`, () => writeFileAtomic(directivePath(root, run, short), JSON.stringify(directive) + "\n"));
   if (!locked.ok) return { ok: false, error: locked.warning };
   return plan;
 }
