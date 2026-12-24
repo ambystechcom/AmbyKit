@@ -1,7 +1,7 @@
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { BaseCommand, flag, type CliOptions } from "./base-command.js";
-import { applyFiles, backupFile } from "./io/fsops.js";
+import { applyFiles, backupFileVerified } from "./io/fsops.js";
 import { legacyWorkflowFiles } from "../core/legacy.js";
 import { buildEmittedFiles, mcpUnwritten } from "../core/emit.js";
 import { loadConfig } from "../core/config.js";
@@ -67,15 +67,17 @@ export class SyncCommand extends BaseCommand {
     spin.stop();
 
     if (checkOnly) {
-      if (result.wouldChange.length > 0) {
-        this.error(
-          `Out of sync: ${result.wouldChange.length} file(s) would change.`,
-          "Run `ambykit sync` to regenerate them.",
-        );
+      // The check covers everything `sync` would write: emitted tool files and missing artifact templates (B05), from
+      // the same plans the preview and the real sync use.
+      const missing = templates.created;
+      const changed = result.wouldChange.length + missing.length;
+      if (changed > 0) {
+        this.error(`Out of sync: ${changed} file(s) would change.`, "Run `ambykit sync` to regenerate them.");
         for (const p of result.wouldChange) this.info(`  ~ ${p}`);
+        for (const p of missing) this.info(`  + ${p}`);
         return 1;
       }
-      this.success(`In sync (${result.unchanged.length} file(s) checked).`);
+      this.success(`In sync (${result.unchanged.length + templates.present.length} file(s) checked).`);
       return pluginStatus;
     }
 
@@ -83,8 +85,8 @@ export class SyncCommand extends BaseCommand {
     this.success(`${this.dryRun ? "Would sync" : "Synced"} ${changed.length} file(s).`);
     this.printSummary(result);
     this.printMcpGaps(config, session?.registry);
-    this.handleLegacyWorkflows(root, legacyWorkflowFiles(root, config, session?.registry), flag(opts, "prune-legacy"));
-    return pluginStatus;
+    const pruned = this.handleLegacyWorkflows(root, legacyWorkflowFiles(root, config, session?.registry), flag(opts, "prune-legacy"));
+    return Math.max(pluginStatus, this.writeStatus(result), pruned);
   }
 
   /** With `mcp.enabled`, say which enabled targets get no MCP config and why (feature 025, FR-018). */
@@ -100,20 +102,31 @@ export class SyncCommand extends BaseCommand {
    * default; with `--prune-legacy` each is backed up under `.amby/backups/` (so `ambykit restore`
    * brings it back) and then removed. Files AmbyKit did not generate never reach this list.
    */
-  private handleLegacyWorkflows(root: string, stale: string[], prune: boolean): void {
-    if (stale.length === 0) return;
+  private handleLegacyWorkflows(root: string, stale: string[], prune: boolean): number {
+    if (stale.length === 0) return 0;
     if (!prune) {
       this.warn(`${stale.length} stale Antigravity workflow file(s) from an earlier release no longer run:`);
       for (const p of stale) this.info(`  ~ ${p}`);
       this.info("  Run `ambykit sync --prune-legacy` to back them up and remove them.");
-      return;
+      return 0;
     }
+    let removed = 0;
+    let failed = 0;
     for (const rel of stale) {
       if (this.dryRun) continue;
       const abs = join(root, rel);
-      backupFile(root, abs, rel);
+      // A file is removed only once its backup is written and verified (audit B11): otherwise restore could not undo it.
+      const backup = backupFileVerified(root, abs, rel);
+      if (!backup.ok) {
+        this.error(`Left ${rel} in place: its backup to ${backup.backup} could not be written and verified (${backup.reason}).`);
+        failed += 1;
+        continue;
+      }
       rmSync(abs);
+      removed += 1;
     }
-    this.success(`${this.dryRun ? "Would remove" : "Removed"} ${stale.length} stale workflow file(s) (backed up under .amby/backups/; \`ambykit restore <file>\` undoes it).`);
+    const count = this.dryRun ? stale.length : removed;
+    if (count > 0) this.success(`${this.dryRun ? "Would remove" : "Removed"} ${count} stale workflow file(s) (backed up under .amby/backups/; \`ambykit restore <file>\` undoes it).`);
+    return failed > 0 ? 1 : 0;
   }
 }
