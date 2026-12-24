@@ -4,9 +4,10 @@
 // with what was read (skip if someone edited it meanwhile) and write it once, complete or not at all: to a temp file in the
 // same directory, then rename over the original. A rerun skips converted files, so migrate is idempotent and resumable.
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { planConfigUpgrade, type ConfigPlan } from "../config-schema.js";
+import { writeFileAtomic } from "../fleet/lock.js";
 import { featureRefOf } from "../dashboard.js";
 import { detectSpecFormat, detectTasksFormat } from "../spec-format/detect.js";
 import { convertSpec } from "./convert-spec.js";
@@ -45,8 +46,6 @@ export interface MigrateResult {
   selection?: { kind: "none" | "ambiguous"; matches: string[] };
 }
 
-const TMP = ".migrate-tmp";
-
 function featuresOf(root: string, only?: string): string[] {
   const specs = join(root, "specs");
   if (!existsSync(specs)) return [];
@@ -71,19 +70,6 @@ function dirtyFiles(root: string, paths: string[]): string[] {
       .map((l) => l.slice(3).replace(/^"|"$/g, "").replace(/\\/g, "/"));
   } catch {
     return [];
-  }
-}
-
-function writeOnce(file: string, text: string, opts: MigrateOptions): void {
-  const tmp = file + TMP;
-  const write = opts.ops?.write ?? ((f: string, t: string) => writeFileSync(f, t, "utf8"));
-  const rename = opts.ops?.rename ?? ((a: string, b: string) => renameSync(a, b));
-  try {
-    write(tmp, text);
-    rename(tmp, file);
-  } catch (e) {
-    rmSync(tmp, { force: true });
-    throw e;
   }
 }
 
@@ -199,7 +185,8 @@ export function migrateProject(root: string, opts: MigrateOptions = {}): Migrate
           delete w.rec.notes;
           continue;
         }
-        writeOnce(w.abs, w.after, opts);
+        const name = `${w.rec.file === "spec.md" ? "spec" : "tasks"}-${w.rec.feature}`;
+        writeFileAtomic(w.abs, w.after, { ...opts.ops, expected: w.before, lock: { root, name } });
       } catch (e) {
         w.rec.status = "skipped";
         w.rec.reason = `could not write the file (${(e as Error).message.split("\n")[0]}); it was left untouched`;
@@ -218,7 +205,7 @@ export function migrateProject(root: string, opts: MigrateOptions = {}): Migrate
   let written = false;
   if (plan.action === "write" && !opts.dryRun) {
     try {
-      writeOnce(configFile, plan.text, opts);
+      writeFileAtomic(configFile, plan.text, { ...opts.ops, expected: configText, lock: { root, name: "config" } });
       written = true;
     } catch {
       written = false;

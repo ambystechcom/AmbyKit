@@ -1,15 +1,11 @@
 // Convert a 1.x spec.md to v2 text (030:FR-005, FR-023). Moves metadata, never rewrites prose: story status, priority,
 // depends-on and blocked-by go to frontmatter `stories:`; `format: 2` is added; `(priority: Pn)` is stripped from headings;
 // every other byte, and the file's line endings, stay as they were. The caller scans the file first (safety.ts) and reads
-// the result back (FR-024); this function assumes a scanned, safe input.
+// the result back (FR-024). Direct callers get the same safety check.
 import { detectSpecFormat } from "../spec-format/detect.js";
 
-const HEADING = /^#{2,4}\s+(US-?\d+)\s*[—–-]\s*(.+?)\s*$/;
-const RE_STATUS = /\*\*status:\*\*\s*([a-z-]+)/i;
-const RE_DEP = /\*\*depends-on:\*\*\s*(.+)$/i;
-const RE_BLK = /\*\*blocked-by:\*\*\s*(.+)$/i;
-const RE_PRI = /\*\*priority:\*\*\s*(P\d)/i;
-const BULLET = /^\s*[-*]\s+\*\*(status|depends-on|blocked-by|priority):\*\*/i;
+import { BULLET, HEADING, RE_BLK, RE_DEP, RE_PRI, RE_STATUS, scanSpec } from "./safety.js";
+
 const PRIORITY_NOTE = /\s*\(priority:\s*P\d\)/i;
 
 const q = (s: string): string => JSON.stringify(s);
@@ -51,6 +47,8 @@ export function convertSpec(text: string, feature: string, opts: ConvertSpecOpti
   const dual = opts.dualWrite === true;
   const unchanged = (reason: string): ConvertedSpec => ({ status: "unchanged", reason, text, addedFrontmatter: false, strippedHeadings: [] });
   if (detectSpecFormat(text).format === 2) return unchanged("already v2");
+  const unsafe = scanSpec(text);
+  if (unsafe) return unchanged(unsafe.reason);
 
   const eol = /\r\n/.test(text) ? "\r\n" : "\n";
   const lines = text.split(/\r?\n/);

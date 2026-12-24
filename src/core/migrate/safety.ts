@@ -1,8 +1,10 @@
 // Migrate safety (030:FR-006, FR-024, SC-010). A file `migrate` cannot convert provably is left untouched and listed
 // with its reason; every conversion is read back through the real readers and must reproduce the model of the 1.x file.
+import { fencedLines, STATUS_BULLET } from "../markdown.js";
 import { createHash } from "node:crypto";
 import { readSpec, readSpecV1, readTasks, readTasksV1 } from "../spec-format/dispatch.js";
 import type { PhaseVerify, StoryProgress, TaskLine } from "../spec-format/model.js";
+export { fencedLines } from "../markdown.js";
 
 /** Why a file is left alone. `kind` is stable; `reason` is the sentence shown to the person; `fix` says what to do. */
 export interface Unsafe {
@@ -19,7 +21,6 @@ export const RE_PRI = /\*\*priority:\*\*\s*(P\d)/i;
 export const BULLET = /^\s*[-*]\s+\*\*(status|depends-on|blocked-by|priority):\*\*/i;
 export const TASK = /^\s*-\s*\[([ xX])\]\s*\[(T\d+)\]\s*(.*)$/;
 export const VERIFY = /^\s*(?:-\s*)?\*\*Verify:\*\*\s*(.*?)\s*$/;
-const FENCE = /^\s*(`{3,}|~{3,})/;
 
 const skip = (kind: string, reason: string, fix: string): Unsafe => ({ kind, reason, fix });
 
@@ -29,23 +30,6 @@ export function eolOf(text: string): "\r\n" | "\n" | null {
   const bare = /(^|[^\r])\n/.test(text);
   if (crlf && bare) return null;
   return crlf ? "\r\n" : "\n";
-}
-
-/** 0-based indexes of lines inside a code fence (backtick or tilde), fences included. */
-export function fencedLines(lines: string[]): Set<number> {
-  const set = new Set<number>();
-  let open: string | null = null;
-  lines.forEach((l, i) => {
-    const m = FENCE.exec(l);
-    if (open) {
-      set.add(i);
-      if (m && (m[1] ?? "")[0] === open[0] && (m[1] ?? "").length >= open.length && l.trim() === m[1]) open = null;
-    } else if (m) {
-      open = m[1] ?? null;
-      set.add(i);
-    }
-  });
-  return set;
 }
 
 /** Frontmatter bounds of a 1.x file: 0-based index of the closing `---` line, or -1 when none, or null when unclosed. */
@@ -65,14 +49,14 @@ const common = (text: string): Unsafe | null => {
  * Pre-conversion scan of a 1.x spec.md (FR-006): BOM, mixed line endings, an unclosed frontmatter, story metadata that is
  * prose or inside a code fence or repeated, a key the 1.x reader would not have read, and a conflicting priority.
  */
-export function scanSpec(text: string): Unsafe | null {
+export function scanSpec(text: string, dual = false): Unsafe | null {
   const c = common(text);
   if (c) return c;
   const lines = text.split(/\r?\n/);
   const fmEnd = frontmatterEnd(lines);
   if (fmEnd === null) return skip("frontmatter-unclosed", "frontmatter is not closed with ---", "close the frontmatter with a --- line");
   const raw = fmEnd > 0 ? lines.slice(1, fmEnd).join("\n") : "";
-  if (/^stories\s*:/m.test(raw)) return skip("stories-key", "frontmatter has a `stories` key that is not a list; refusing to overwrite", "fix or remove the key");
+  if (!dual && /^stories\s*:/m.test(raw)) return skip("stories-key", "frontmatter has a `stories` key that is not a list; refusing to overwrite", "fix or remove the key");
   const fenced = fencedLines(lines);
   const seen = new Map<string, Set<string>>();
   let cur: { id: string; priority: string } | null = null;
@@ -87,7 +71,7 @@ export function scanSpec(text: string): Unsafe | null {
       continue;
     }
     if (!cur) continue;
-    if (![RE_STATUS, RE_DEP, RE_BLK, RE_PRI].some((r) => r.test(line))) continue;
+    if (!BULLET.test(line) && ![RE_STATUS, RE_DEP, RE_BLK, RE_PRI].some((r) => r.test(line))) continue;
     if (fenced.has(i)) return skip("fenced-metadata", `story metadata inside a code fence (line ${i + 1})`, "reword or move the fenced example");
     const b = BULLET.exec(line);
     if (!b) {
@@ -96,6 +80,10 @@ export function scanSpec(text: string): Unsafe | null {
     const keys = [RE_STATUS, RE_DEP, RE_BLK, RE_PRI].filter((r) => r.test(line)).length;
     if (keys !== 1) return skip("multi-key-line", `line ${i + 1} carries more than one metadata key`, "put each key on its own bullet");
     const kind = (b[1] ?? "").toLowerCase();
+    if ((kind === "status" && !STATUS_BULLET.test(line)) ||
+        (kind === "priority" && !/^\s*[-*]\s+\*\*priority:\*\*\s*P\d\s*$/i.test(line))) {
+      return skip("annotated-bullet", `line ${i + 1} has text beside the ${kind} value`, "move the annotation to a separate line");
+    }
     const set = seen.get(cur.id) as Set<string>;
     if (set.has(kind)) {
       return skip("duplicate-bullet", `${cur.id} has two ${kind} bullets (line ${i + 1}); the 1.x reader keeps the last, which a move would hide`, `keep one ${kind} bullet`);

@@ -87,12 +87,13 @@ describe("migrate writes each file once, complete or not at all (030, FR-010, FR
     expect(readSpec("901-ok", read(dir, "901-ok", "spec.md")).format).toBe(2);
   });
 
-  it("030:FR-010: a stray temp file left by a killed run is ignored and overwritten", () => {
+  it("030:FR-010: a pre-existing migration temp is never consumed or overwritten", () => {
     const dir = tempProject({ "901-ok": GOOD });
     writeFileSync(join(dir, "specs", "901-ok", "spec.md.migrate-tmp"), "half written");
     const res = migrateProject(dir, {});
     expect(res.counts.converted).toBe(2);
-    expect(listFiles(dir).filter((f) => f.endsWith(".migrate-tmp"))).toEqual([]);
+    expect(listFiles(dir).filter((f) => f.endsWith(".migrate-tmp") || f.endsWith(".tmp"))).toEqual(["specs/901-ok/spec.md.migrate-tmp"]);
+    expect(read(dir, "901-ok", "spec.md.migrate-tmp")).toBe("half written");
   });
 
   it("030:FR-024: a file edited between the read and the write is skipped and keeps the edit", () => {
