@@ -76,13 +76,13 @@ describe("tickTask", () => {
     const root = make();
     mkdirSync(join(root, LOCK_DIR), { recursive: true });
     const lock = join(root, LOCK_DIR, "tasks-001-alpha.lock");
-    writeFileSync(lock, JSON.stringify({ pid: 1, at: new Date().toISOString() }));
+    writeFileSync(lock, JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
     const before = readFileSync(tasksFile(root), "utf8");
     // the wait is 2 s by default; a fresh foreign lock makes the call fail soft
     const busy = tickTask(root, "001", "T002");
     expect(!busy.ok && busy.error).toMatch(/busy/);
     expect(readFileSync(tasksFile(root), "utf8")).toBe(before);
-    writeFileSync(lock, JSON.stringify({ pid: 1, at: new Date(Date.now() - 60_000).toISOString() }));
+    writeFileSync(lock, JSON.stringify({ pid: 2_147_483_647, at: new Date(Date.now() - 60_000).toISOString() }));
     expect(tickTask(root, "001", "T002")).toMatchObject({ ok: true });
   });
 

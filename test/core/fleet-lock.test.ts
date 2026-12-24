@@ -37,7 +37,8 @@ describe("fleet lock", () => {
     const r = root();
     mkdirSync(join(r, LOCK_DIR), { recursive: true });
     const lock = join(r, LOCK_DIR, "old.lock");
-    writeFileSync(lock, JSON.stringify({ pid: 1, at: new Date(Date.now() - 60_000).toISOString() }));
+    // PID 1 can be a live process on Unix. Use a PID outside the OS process range.
+    writeFileSync(lock, JSON.stringify({ pid: 2_147_483_647, at: new Date(Date.now() - 60_000).toISOString() }));
     const old = new Date(Date.now() - 60_000);
     utimesSync(lock, old, old);
     expect(withLock(r, "old", () => "ok")).toEqual({ ok: true, value: "ok" });
