@@ -55,10 +55,11 @@ describe("CopilotCliEmitter (skills surface)", () => {
     expect(skill!.contents).toContain('description: "Turn a feature idea into a spec."');
   });
 
-  it("reuses Copilot's body transform and rules", () => {
+  it("uses plain skill arguments and shares Copilot rules", () => {
     const files = new CopilotCliEmitter().emit([spec], ctx(true));
     const skill = files.find((f) => f.path.endsWith("SKILL.md"))!;
-    expect(skill.contents).toContain("${input:args}");
+    expect(skill.contents).not.toContain("${input:args}");
+    expect(skill.contents).toContain("the user's request that followed this skill invocation");
     expect(files.find((f) => f.path === ".github/copilot-instructions.md")).toBeDefined();
   });
 });

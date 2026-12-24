@@ -40,6 +40,7 @@ export class CopilotEmitter extends BaseEmitter {
         `${this.renderFrontmatter([
           ["name", this.personaName(role)],
           ["description", this.yamlQuote(this.personaDescription(role))],
+          ["tools", '["read", "search"]'],
         ])}\n${this.personaBody(role)}\n`,
       scope: "project",
     }));
@@ -71,7 +72,7 @@ ${this.workerBody(worker)}
   }
 
   protected override rulesFiles(_ctx: RulesContext): EmittedFile[] {
-    const region = buildPointerRegion("The `/amby.*` prompts under `.github/prompts/` drive the phases.");
+    const region = buildPointerRegion("Use the installed `/amby.*` prompts in VS Code or `amby-*` skills under `.github/skills/` in Copilot CLI.");
     const contents = `# GitHub Copilot instructions\n\n${region}`;
     return [
       { path: join(".github", "copilot-instructions.md"), contents, scope: "project", merge: "region" },
