@@ -1,5 +1,5 @@
 import { rmSync } from "node:fs";
-import { join } from "node:path";
+import { safeDestination } from "../core/path-guard.js";
 import { BaseCommand, flag, type CliOptions } from "./base-command.js";
 import { applyFiles, backupFileVerified } from "./io/fsops.js";
 import { legacyWorkflowFiles } from "../core/legacy.js";
@@ -67,6 +67,10 @@ export class SyncCommand extends BaseCommand {
     spin.stop();
 
     if (checkOnly) {
+      if (this.writeStatus(result) !== 0) {
+        this.printRegionOutcomes(result);
+        return 1;
+      }
       // The check covers everything `sync` would write: emitted tool files and missing artifact templates (B05), from
       // the same plans the preview and the real sync use.
       const missing = templates.created;
@@ -82,7 +86,7 @@ export class SyncCommand extends BaseCommand {
     }
 
     const changed = this.dryRun ? result.wouldChange : result.written;
-    this.success(`${this.dryRun ? "Would sync" : "Synced"} ${changed.length} file(s).`);
+    if (this.writeStatus(result) === 0) this.success(`${this.dryRun ? "Would sync" : "Synced"} ${changed.length} file(s).`);
     this.printSummary(result);
     this.printMcpGaps(config, session?.registry);
     const pruned = this.handleLegacyWorkflows(root, legacyWorkflowFiles(root, config, session?.registry), flag(opts, "prune-legacy"));
@@ -114,7 +118,7 @@ export class SyncCommand extends BaseCommand {
     let failed = 0;
     for (const rel of stale) {
       if (this.dryRun) continue;
-      const abs = join(root, rel);
+      const abs = safeDestination(root, rel);
       // A file is removed only once its backup is written and verified (audit B11): otherwise restore could not undo it.
       const backup = backupFileVerified(root, abs, rel);
       if (!backup.ok) {
@@ -122,7 +126,7 @@ export class SyncCommand extends BaseCommand {
         failed += 1;
         continue;
       }
-      rmSync(abs);
+      rmSync(safeDestination(root, rel));
       removed += 1;
     }
     const count = this.dryRun ? stale.length : removed;

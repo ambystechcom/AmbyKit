@@ -149,7 +149,8 @@ export abstract class BaseCommand {
    */
   protected printRegionOutcomes(result: WriteResult): void {
     if (result.backedUp.length > 0) {
-      this.info(`  backed up ${result.backedUp.length} file(s) before updating → .amby/backups/`);
+      this.info(`  backed up ${result.backedUp.length} file(s) before updating`);
+      for (const path of result.backedUp) this.info(`  + ${path}`);
     }
     if (result.skippedRegions.length > 0) {
       this.warn(`Left ${result.skippedRegions.length} hand-edited AmbyKit region(s) untouched:`);
@@ -167,20 +168,20 @@ export abstract class BaseCommand {
       this.info("  Add the ambykit server by hand, or make the file plain JSON and re-run.");
     }
     if (result.aborted.length > 0) {
-      this.warn(`Could not safely update ${result.aborted.length} file(s):`);
-      for (const p of result.aborted) this.info(`  ! ${p}`);
+      this.error(`Could not safely update ${result.aborted.length} file(s):`);
+      for (const p of result.aborted) this.info(`  ! ${p} — ${result.abortReasons.get(p) ?? "merge aborted"}`);
     }
     for (const f of result.backupFailed) {
       this.error(
         `Left ${f.path} unchanged: its backup to ${f.backup} could not be written and verified (${f.reason}).`,
-        "Make .amby/backups/ writable, then run the command again.",
+        "Make the backup directory writable, then run the command again.",
       );
     }
   }
 
   /** Exit status for a write result: a file left unchanged because its backup failed makes the command fail (audit B11). */
   protected writeStatus(result: WriteResult): number {
-    return result.backupFailed.length > 0 ? 1 : 0;
+    return result.backupFailed.length > 0 || result.aborted.length > 0 ? 1 : 0;
   }
 }
 

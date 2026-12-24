@@ -82,11 +82,11 @@ export class UpdateCommand extends BaseCommand {
     const files = buildEmittedFiles(root, config, session?.registry);
     const result = applyFiles(root, files, { dryRun: this.dryRun, includeUser: false });
     const changed = this.dryRun ? result.wouldChange.length : result.written.length;
-    if (changed === 0) {
+    if (changed === 0 && this.writeStatus(result) === 0) {
       this.success("Everything is up to date.");
       return failed;
     }
-    this.success(`${this.dryRun ? "Would refresh" : "Refreshed"} ${changed} prompt file(s).`);
+    if (this.writeStatus(result) === 0) this.success(`${this.dryRun ? "Would refresh" : "Refreshed"} ${changed} prompt file(s).`);
     this.printSummary(result);
     return Math.max(failed, this.writeStatus(result));
   }

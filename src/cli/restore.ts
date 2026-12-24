@@ -1,5 +1,6 @@
-import { BaseCommand, type CliOptions } from "./base-command.js";
-import { listBackups, restoreLatestBackup } from "./io/fsops.js";
+import { homedir } from "node:os";
+import { BaseCommand, flag, type CliOptions } from "./base-command.js";
+import { listBackups, planRestore, restoreLatestBackup } from "./io/fsops.js";
 
 /**
  * Recover an agent-doc file that a brownfield init/update modified, from the timestamped backups
@@ -9,20 +10,22 @@ import { listBackups, restoreLatestBackup } from "./io/fsops.js";
 export class RestoreCommand extends BaseCommand {
   readonly name = "restore";
   readonly summary = "Restore an agent-doc file from its pre-modification backup.";
-  readonly usage = "ambykit restore [file]   # no file → list available backups";
+  readonly usage = "ambykit restore [file] [--user]   # no file → list available backups";
 
   protected async execute(opts: CliOptions): Promise<number> {
-    const root = this.projectRoot(opts.cwd);
+    const user = flag(opts, "user");
+    const root = user ? homedir() : this.projectRoot(opts.cwd);
+    const location = user ? "~/.ambykit/user-backups/" : ".amby/backups/";
     const target = opts.positionals[0];
-    const backups = listBackups(root);
+    const backups = listBackups(root, user);
 
     if (backups.length === 0) {
       // Listing nothing is a fine answer; a restore that cannot happen is a failure a script must see (B12).
       if (target) {
-        this.error(`No backup found for '${target}': there are no backups under .amby/backups/. Nothing was restored.`);
+        this.error(`No backup found for '${target}': there are no backups under ${location}. Nothing was restored.`);
         return 1;
       }
-      this.warn("No backups found under .amby/backups/.");
+      this.warn(`No backups found under ${location}.`);
       return 0;
     }
 
@@ -35,12 +38,12 @@ export class RestoreCommand extends BaseCommand {
         seen.add(b.original);
         this.info(`  ${b.original}  ←  ${b.backup}`);
       }
-      this.info("Run `ambykit restore <file>` to restore one.");
+      this.info(`Run ambykit restore ${user ? "--user " : ""}<file> to restore one.`);
       return 0;
     }
 
     if (this.dryRun) {
-      const latest = backups.find((b) => b.original === target.replace(/\\/g, "/"));
+      const latest = planRestore(root, target, backups);
       if (!latest) {
         this.error(`No backup found for '${target}'.`);
         return 1;
@@ -51,7 +54,7 @@ export class RestoreCommand extends BaseCommand {
 
     let restored;
     try {
-      restored = restoreLatestBackup(root, target);
+      restored = restoreLatestBackup(root, target, user);
     } catch (err) {
       this.error(`Could not restore ${target}: ${(err as Error).message}`);
       return 1;

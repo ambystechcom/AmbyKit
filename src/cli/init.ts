@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { BaseCommand, stringFlag, type CliOptions } from "./base-command.js";
 import { applyFiles, writeIfAbsent } from "./io/fsops.js";
@@ -7,12 +7,13 @@ import { classifyProject, describeSignals } from "../core/classify.js";
 import { planConfigUpdate, writeConfigUpdate } from "../core/config.js";
 import { movedTargetRefusals } from "../core/moved-targets.js";
 import { packageVersion, templatesDir } from "../core/paths.js";
-import { installArtifactTemplates } from "../core/scaffold.js";
+import { installArtifactTemplates, plannedRoles } from "../core/scaffold.js";
 import { getTarget, TARGETS } from "../emitters/index.js";
 import { banner } from "./ui/banner.js";
 import { confirm, multiSelect } from "./ui/interactive/prompt.js";
 import { toolOptions } from "./ui/tool-options.js";
-import type { AmbyConfig } from "../core/types.js";
+import type { AmbyConfig, CommandSpec, RulesContext } from "../core/types.js";
+import { buildRegistry } from "../plugins/registry.js";
 
 /**
  * Project paths that name one assistant without doubt (audit B36), from the per-tool paths in docs/tool-compatibility.md.
@@ -87,20 +88,30 @@ export class InitCommand extends BaseCommand {
     }
     const toolsFlag = stringFlag(opts, "tools");
     let tools: string[];
-    if (toolsFlag) {
+    if (toolsFlag !== undefined) {
       tools = toolsFlag.split(",").map((t) => t.trim()).filter(Boolean);
+      if (tools.length === 0) {
+        this.error("--tools needs at least one target, for example --tools=claude.");
+        return 1;
+      }
     } else if (this.caps.isTTY && !this.assumeYes) {
       // No --tools on an interactive terminal → prompt, preselecting detected tools (US-7, FR-015).
+      // Keep configured aliases visible. Never drop a hidden entry when accepting the defaults.
+      const options = toolOptions();
+      for (const id of existingTools) {
+        if (!options.some((o) => o.value === id)) options.push({ value: id, label: getTarget(id)?.displayName ?? id });
+      }
       const picked = await multiSelect(this.caps, {
         message: "Select tools to configure",
-        options: toolOptions(),
+        options,
         preselected: defaultTools(),
       });
       if (picked === null) {
         this.warn("Cancelled.");
         return 1;
       }
-      tools = picked.length > 0 ? picked : defaultTools();
+      tools = picked.length === 0 || (picked.length === existingTools.length && existingTools.every((id) => picked.includes(id)))
+        ? defaultTools() : picked;
     } else {
       // Non-TTY (or --yes): keep a configured project's tools, else fall back to detection rather than blocking on a
       // prompt (FR-016).
@@ -162,6 +173,7 @@ export class InitCommand extends BaseCommand {
       .replaceAll("{{DATE}}", new Date().toISOString().slice(0, 10));
 
     if (!this.dryRun) {
+      mkdirSync(join(target, "specs"), { recursive: true });
       writeIfAbsent(target, join(".amby", "constitution.md"), constitution);
       writeConfigUpdate(target, plan);
     }
@@ -174,7 +186,7 @@ export class InitCommand extends BaseCommand {
 
     const spin = this.spinner();
     spin.start(this.dryRun ? "Checking what would change…" : "Emitting tool files…");
-    const files = buildEmittedFiles(target, config);
+    const files = buildEmittedFiles(target, config, this.dryRun ? previewTargets(target, templates.created) : undefined);
     const result = applyFiles(target, files, { dryRun: this.dryRun, includeUser: false });
     spin.stop();
 
@@ -205,4 +217,19 @@ export function nextSteps(tools: string[]): string[] {
     );
   }
   return lines;
+}
+
+/** Give the normal emission pipeline the roles that init would install, without writing or changing shared emitters. */
+function previewTargets(root: string, created: string[]) {
+  const roles = plannedRoles(root, created);
+  if (!roles) return undefined;
+  return buildRegistry(TARGETS.map((target) => ({
+    ...target,
+    emitter: new Proxy(target.emitter, {
+      get(emitter, key) {
+        if (key !== "emit") return Reflect.get(emitter, key);
+        return (specs: CommandSpec[], ctx: RulesContext) => emitter.emit(specs, { ...ctx, roles });
+      },
+    }),
+  })), []);
 }

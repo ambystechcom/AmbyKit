@@ -1,13 +1,17 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { homedir } from "node:os";
+import { escapesProject, safeDestination, validScope } from "../../core/path-guard.js";
 import { mergeJsonEntry } from "../../core/merge-json.js";
 import { mergeRegion } from "../../core/merge.js";
 import type { EmittedFile } from "../../core/types.js";
+import { hasGeneratedNotice } from "../../emitters/base-emitter.js";
+import { readScopedFile, replaceScopedFile } from "./scoped-files.js";
 import type { ChangeSummary } from "../ui/types.js";
 
 /** Directory (project-relative) that holds pre-modification backups of merged rules files (FR-008c). */
 export const BACKUP_DIR = join(".amby", "backups");
+export const USER_BACKUP_DIR = join(".ambykit", "user-backups");
 
 export interface WriteResult {
   written: string[]; // created ∪ updated (kept for existing callers)
@@ -17,6 +21,7 @@ export interface WriteResult {
   wouldChange: string[];
   skipped: string[]; // user-scope files skipped without consent (needs --include-user)
   skippedRegions: string[]; // a hand-edited AmbyKit region left untouched (FR-008a)
+  abortReasons: Map<string, string>;
   aborted: string[]; // a region merge that could not proceed safely (FR-007)
   backedUp: string[]; // pre-modification backups written under .amby/backups/ (FR-008c)
   skippedForeign: string[]; // an existing file AmbyKit did not generate, left untouched (018 FR-016)
@@ -57,31 +62,34 @@ export function applyFiles(
     skipped: [],
     skippedRegions: [],
     aborted: [],
+    abortReasons: new Map(),
     backedUp: [],
     skippedForeign: [],
     skippedJson: [],
     backupFailed: [],
   };
   for (const file of files) {
+    if (!validScope(file?.scope)) throw new Error("Missing or invalid output scope.");
+    if (escapesProject(file.path)) throw new Error(`Path outside the ${file.scope} destination: ${file.path}`);
     if (file.scope === "user" && !opts.includeUser) {
       result.skipped.push(file.path);
       continue;
     }
     const base = file.scope === "user" ? homedir() : projectRoot;
-    const abs = join(base, file.path);
+    const abs = safeDestination(base, file.path);
 
     if (file.merge === "region") {
-      applyRegionFile(projectRoot, abs, file, opts, result);
+      applyRegionFile(base, abs, file, opts, result);
       continue;
     }
     if (file.merge === "json") {
-      applyJsonFile(projectRoot, abs, file, opts, result);
+      applyJsonFile(base, abs, file, opts, result);
       continue;
     }
 
     const existed = existsSync(abs);
-    const current = existed ? readFileSync(abs, "utf8") : null;
-    if (file.protectForeign && current !== null && !current.includes(GENERATED_MARKER)) {
+    const current = existed ? readScopedFile(base, file.path).toString("utf8") : null;
+    if (file.protectForeign && current !== null && !hasGeneratedNotice(current)) {
       result.skippedForeign.push(file.path);
       continue;
     }
@@ -93,8 +101,7 @@ export function applyFiles(
       result.wouldChange.push(file.path);
       continue;
     }
-    mkdirSync(dirname(abs), { recursive: true });
-    writeFileSync(abs, file.contents, "utf8");
+    replaceScopedFile(base, file.path, file.contents, file.scope === "user");
     result.written.push(file.path);
     (existed ? result.updated : result.created).push(file.path);
   }
@@ -115,8 +122,9 @@ function applyRegionFile(
 ): void {
   let existing: string | null;
   try {
-    existing = existsSync(abs) ? readFileSync(abs, "utf8") : null;
-  } catch {
+    existing = existsSync(abs) ? readScopedFile(projectRoot, file.path).toString("utf8") : null;
+  } catch (err) {
+    result.abortReasons.set(file.path, (err as Error).message);
     result.aborted.push(file.path);
     return;
   }
@@ -131,6 +139,7 @@ function applyRegionFile(
       result.skippedRegions.push(file.path);
       return;
     case "aborted": // unreadable/malformed — no partial write (FR-007)
+      result.abortReasons.set(file.path, plan.reason ?? "malformed managed section");
       result.aborted.push(file.path);
       return;
     case "created":
@@ -139,11 +148,11 @@ function applyRegionFile(
         result.wouldChange.push(file.path);
         return;
       }
-      if (plan.action === "updated" && !backupBeforeWrite(projectRoot, abs, file.path, result)) return;
+      if (plan.action === "updated" && !backupBeforeWrite(projectRoot, abs, file.path, result, file.scope === "user")) return;
       try {
-        mkdirSync(dirname(abs), { recursive: true });
-        writeFileSync(abs, plan.contents!, "utf8");
-      } catch {
+        replaceScopedFile(projectRoot, file.path, plan.contents!, file.scope === "user");
+      } catch (err) {
+        result.abortReasons.set(file.path, (err as Error).message);
         result.aborted.push(file.path);
         return;
       }
@@ -168,14 +177,16 @@ function applyJsonFile(projectRoot: string, abs: string, file: EmittedFile, opts
     key = Object.keys(wanted)[0]!;
     name = Object.keys(wanted[key]!)[0]!;
     entry = wanted[key]![name];
-  } catch {
+  } catch (err) {
+    result.abortReasons.set(file.path, (err as Error).message);
     result.aborted.push(file.path);
     return;
   }
   let existing: string | null;
   try {
-    existing = existsSync(abs) ? readFileSync(abs, "utf8") : null;
-  } catch {
+    existing = existsSync(abs) ? readScopedFile(projectRoot, file.path).toString("utf8") : null;
+  } catch (err) {
+    result.abortReasons.set(file.path, (err as Error).message);
     result.aborted.push(file.path);
     return;
   }
@@ -192,11 +203,11 @@ function applyJsonFile(projectRoot: string, abs: string, file: EmittedFile, opts
     result.wouldChange.push(file.path);
     return;
   }
-  if (plan.action === "updated" && !backupBeforeWrite(projectRoot, abs, file.path, result)) return;
+  if (plan.action === "updated" && !backupBeforeWrite(projectRoot, abs, file.path, result, file.scope === "user")) return;
   try {
-    mkdirSync(dirname(abs), { recursive: true });
-    writeFileSync(abs, plan.contents, "utf8");
-  } catch {
+    replaceScopedFile(projectRoot, file.path, plan.contents, file.scope === "user");
+  } catch (err) {
+    result.abortReasons.set(file.path, (err as Error).message);
     result.aborted.push(file.path);
     return;
   }
@@ -211,15 +222,19 @@ export type BackupOutcome = { ok: true; backup: string } | { ok: false; backup: 
  * Copy an about-to-be-modified file into `.amby/backups/` with a timestamp, then read both back and compare the bytes: a
  * backup only counts when it is a verified copy (audit B11). Never throws.
  */
-export function backupFileVerified(projectRoot: string, abs: string, relPath: string): BackupOutcome {
+export function backupFileVerified(projectRoot: string, abs: string, relPath: string, user = false): BackupOutcome {
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const flat = relPath.replace(/[\\/]/g, "__");
-  const backupRel = join(BACKUP_DIR, `${flat}.${stamp}.bak`);
-  const backupAbs = join(projectRoot, backupRel);
+  // Mark the encoding outside the filename so old literal percent signs stay literal.
+  const flat = encodeURIComponent(relPath.replaceAll("\\", "/"));
+  const backupRel = join(user ? USER_BACKUP_DIR : BACKUP_DIR, `${flat}.${stamp}.v2.bak`);
   try {
-    mkdirSync(dirname(backupAbs), { recursive: true });
-    copyFileSync(abs, backupAbs);
-    if (!readFileSync(backupAbs).equals(readFileSync(abs))) return { ok: false, backup: backupRel, reason: "the copy does not match the original" };
+    if (relative(safeDestination(projectRoot, relPath), abs)) throw new Error(`Backup source does not match ${relPath}`);
+    mkdirSync(dirname(safeDestination(projectRoot, backupRel)), { recursive: true, mode: 0o700 });
+    const bytes = readScopedFile(projectRoot, relPath);
+    writeFileSync(safeDestination(projectRoot, backupRel), bytes, { flag: "wx", mode: 0o600 });
+    if (!readScopedFile(projectRoot, backupRel).equals(readScopedFile(projectRoot, relPath))) {
+      return { ok: false, backup: backupRel, reason: "the copy does not match the original" };
+    }
     return { ok: true, backup: backupRel };
   } catch (err) {
     return { ok: false, backup: backupRel, reason: (err as Error).message.split("\n")[0] ?? String(err) };
@@ -233,10 +248,10 @@ export function backupFile(projectRoot: string, abs: string, relPath: string): s
 }
 
 /** Back up `abs` before it is overwritten; on failure record it and report false, so the caller leaves the file alone. */
-function backupBeforeWrite(projectRoot: string, abs: string, relPath: string, result: WriteResult): boolean {
-  const out = backupFileVerified(projectRoot, abs, relPath);
+function backupBeforeWrite(projectRoot: string, abs: string, relPath: string, result: WriteResult, user: boolean): boolean {
+  const out = backupFileVerified(projectRoot, abs, relPath, user);
   if (out.ok) {
-    result.backedUp.push(out.backup);
+    result.backedUp.push(user ? join("~", out.backup) : out.backup);
     return true;
   }
   result.backupFailed.push({ path: relPath, backup: out.backup, reason: out.reason });
@@ -265,46 +280,61 @@ export interface BackupEntry {
   stamp: string;
 }
 
-const BACKUP_NAME_RE = /^(.*)\.(\d{4}-\d{2}-\d{2}T[0-9-]+Z)\.bak$/;
+const BACKUP_NAME_RE = /^(.*)\.(\d{4}-\d{2}-\d{2}T[0-9-]+Z)(\.v2)?\.bak$/;
 
 /** List every backup under `.amby/backups/`, newest first (FR-008c / US-4). */
-export function listBackups(projectRoot: string): BackupEntry[] {
-  const dir = join(projectRoot, BACKUP_DIR);
-  if (!existsSync(dir)) return [];
+export function listBackups(projectRoot: string, user = false): BackupEntry[] {
+  const backupDir = user ? USER_BACKUP_DIR : BACKUP_DIR;
+  if (!existsSync(safeDestination(projectRoot, backupDir))) return [];
   const entries: BackupEntry[] = [];
-  for (const name of readdirSync(dir)) {
+  for (const name of readdirSync(safeDestination(projectRoot, backupDir))) {
     const m = BACKUP_NAME_RE.exec(name);
     if (!m) continue;
+    // The legacy "__" format cannot distinguish a nested path from a literal filename.
+    if (!m[3] && (user || m[1]!.includes("__"))) continue;
+    let original: string;
+    try {
+      original = m[3] ? decodeURIComponent(m[1]!) : m[1]!;
+    } catch {
+      continue;
+    }
+    if (escapesProject(original) || original.includes("\\") || original.split("/").some((part) => !part || part === ".")) continue;
     entries.push({
-      original: m[1]!.replace(/__/g, "/"),
-      backup: join(BACKUP_DIR, name),
+      original,
+      backup: join(backupDir, name),
       stamp: m[2]!,
     });
   }
   return entries.sort((a, b) => b.stamp.localeCompare(a.stamp));
 }
 
+/** Preview and restore validate the same source and destination before touching either file. */
+export function planRestore(root: string, originalRel: string, backups: BackupEntry[]): BackupEntry | null {
+  const normalized = originalRel.replaceAll("\\", "/");
+  const latest = backups.find((b) => b.original === normalized);
+  if (!latest) return null;
+  safeDestination(root, latest.backup);
+  safeDestination(root, latest.original);
+  return latest;
+}
+
 /**
  * Restore the most recent backup of `originalRel` back to its original path (US-4 / SC-005).
  * Returns the backup that was restored, or null when none exists.
  */
-export function restoreLatestBackup(projectRoot: string, originalRel: string): (BackupEntry & { verified: boolean }) | null {
-  const normalized = originalRel.replace(/\\/g, "/");
-  const latest = listBackups(projectRoot).find((b) => b.original === normalized);
+export function restoreLatestBackup(projectRoot: string, originalRel: string, user = false): (BackupEntry & { verified: boolean }) | null {
+  const latest = planRestore(projectRoot, originalRel, listBackups(projectRoot, user));
   if (!latest) return null;
-  const src = join(projectRoot, latest.backup);
-  const dest = join(projectRoot, originalRel);
-  mkdirSync(dirname(dest), { recursive: true });
-  copyFileSync(src, dest);
+  const bytes = readScopedFile(projectRoot, latest.backup);
+  replaceScopedFile(projectRoot, latest.original, bytes, true);
   // A restore counts only when the file now holds the backup's bytes (B12).
-  return { ...latest, verified: readFileSync(dest).equals(readFileSync(src)) };
+  return { ...latest, verified: readScopedFile(projectRoot, latest.original).equals(readScopedFile(projectRoot, latest.backup)) };
 }
 
 /** Copy a template file into the project if it does not already exist. Returns true if written. */
 export function writeIfAbsent(projectRoot: string, relPath: string, contents: string): boolean {
-  const abs = join(projectRoot, relPath);
-  if (existsSync(abs)) return false;
-  mkdirSync(dirname(abs), { recursive: true });
-  writeFileSync(abs, contents, "utf8");
+  if (existsSync(safeDestination(projectRoot, relPath))) return false;
+  mkdirSync(dirname(safeDestination(projectRoot, relPath)), { recursive: true });
+  writeFileSync(safeDestination(projectRoot, relPath), contents, { flag: "wx" });
   return true;
 }
