@@ -66,6 +66,10 @@ export class LaneCommand extends BaseCommand {
         this.error("Usage: ambykit lane merge <feature> [<lane>]");
         return 1;
       }
+      if (this.dryRun) {
+        this.error("lane merge does not support --dry-run. Nothing was merged.", "Use ambykit lane list to inspect the lanes.");
+        return 1;
+      }
       return this.merge(root, a1, a2, json);
     }
     return this.create(root, sub, opts, json);

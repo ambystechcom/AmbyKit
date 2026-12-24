@@ -123,6 +123,10 @@ export class RunCommand extends BaseCommand {
     let single = first;
     let warned = false;
     if (!cont && (opts.positionals.length >= 2 || flag(opts, "all-ready") || stringFlag(opts, "continue-fleet"))) {
+      if (flag(opts, "emit-script")) {
+        this.error("--emit-script only supports a single feature. Nothing was launched.");
+        return 1;
+      }
       if (!flag(opts, "json")) {
         if (isExperimental()) this.warn(EXPERIMENTAL_NOTE);
         warned = true;
@@ -145,6 +149,10 @@ export class RunCommand extends BaseCommand {
     }
     if (!flag(opts, "json") && !warned && isExperimental()) this.warn(EXPERIMENTAL_NOTE);
 
+    if (cont && cont.slice(0, cont.lastIndexOf(".")) !== feature) {
+      this.error(`Run '${cont}' does not belong to ${feature}.`);
+      return 1;
+    }
     let lanes = preparedLanes(root, feature);
     if (lanes.length === 0 && this.assumeYes && !flag(opts, "emit-script") && !cont && !this.dryRun) {
       // nothing prepared: with --yes the run prepares its first stage itself (sequential tasks included)
@@ -160,7 +168,8 @@ export class RunCommand extends BaseCommand {
       lanes = preparedLanes(root, feature);
     }
     if (lanes.length === 0 && this.dryRun && this.assumeYes) {
-      this.info(`Dry run, nothing written or launched. ${feature} has no prepared lanes; --yes would prepare its next stage (see: ambykit lane ${feature} --next --dry-run) and launch it.`);
+      if (flag(opts, "json")) console.log(JSON.stringify({ feature, launched: false, dryRun: true, lanes: [], wouldPrepare: true }));
+      else this.info(`Dry run, nothing written or launched. ${feature} has no prepared lanes; --yes would prepare its next stage (see: ambykit lane ${feature} --next --dry-run) and launch it.`);
       return 0;
     }
     if (lanes.length === 0) {
@@ -190,6 +199,10 @@ export class RunCommand extends BaseCommand {
         this.error(opened.reason);
         return 1;
       }
+      if (opened.record.feature !== feature || opened.record.run !== cont) {
+        this.error(`Run '${cont}' does not match ${feature}.`);
+        return 1;
+      }
       run = cont;
       assignment = new Map(opened.record.lanes.map((l) => [l.lane.slice(l.lane.lastIndexOf(".lane-") + 1), l.assistant]));
       if (opened.rebuilt && !json) this.warn(`Run ${cont} had missing state and was rebuilt from tasks.md; checked tasks stay checked.`);
@@ -205,7 +218,7 @@ export class RunCommand extends BaseCommand {
     const ctx: RunContext = { root, feature, lanes, assistants, run, settings, budgets, unattended: flag(opts, "unattended"), plan, opts, ...(cont ? { continueRun: cont } : {}) };
     const refused = refusals(plan);
 
-    if (json) console.log(JSON.stringify(this.planJson(ctx, flag(opts, "yes") && refused.length === 0 && !this.dryRun)));
+    if (json) console.log(JSON.stringify(this.planJson(ctx, this.assumeYes && !flag(opts, "emit-script") && refused.length === 0 && !this.dryRun)));
     else this.printPlan(ctx);
 
     if (this.dryRun) {

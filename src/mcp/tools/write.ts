@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { setStoryStatus, STORY_STATUSES, tickTask } from "../../core/tasks-edit.js";
+import { featureDirOf, setStoryStatus, STORY_STATUSES, tickTask } from "../../core/tasks-edit.js";
 import type { ToolRegistry } from "../registry.js";
 import { feature, rootOf } from "./common.js";
 
@@ -28,6 +28,13 @@ export function registerWriteTools(registry: ToolRegistry): void {
     handler: (args, ctx) => {
       const r = rootOf(ctx);
       if ("error" in r) return r;
+      if (args.story.includes(":")) {
+        const [prefix, local, extra] = args.story.split(":");
+        const dir = featureDirOf(r.root, args.feature);
+        if (!dir || !local || extra !== undefined || (prefix !== dir && prefix !== dir.split("-")[0])) {
+          return { error: `Story '${args.story}' does not match feature '${args.feature}'.` };
+        }
+      }
       const out = setStoryStatus(r.root, args.feature, args.story, args.status);
       return out.ok ? { story: out.story, status: out.status } : { error: out.error };
     },

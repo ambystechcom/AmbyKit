@@ -1,5 +1,5 @@
 import type { Readable, Writable } from "node:stream";
-import { BaseCommand, type CliOptions } from "./base-command.js";
+import { BaseCommand, flag, type CliOptions } from "./base-command.js";
 import { runServer } from "../mcp/server.js";
 
 /**
@@ -24,6 +24,10 @@ export class McpCommand extends BaseCommand {
   }
 
   override async run(opts: CliOptions): Promise<number> {
+    if (flag(opts, "dry-run")) {
+      this.error("mcp does not support --dry-run. The server was not started.");
+      return 1;
+    }
     return this.execute(opts);
   }
 

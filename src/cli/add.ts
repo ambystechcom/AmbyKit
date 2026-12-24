@@ -59,9 +59,12 @@ export class AddCommand extends BaseCommand {
       return 1;
     }
 
-    // Change only `tools`: every other key, extension fields included, is written back as it was (B32).
-    const merged = Array.from(new Set([...config.tools, ...targets]));
-    const plan = planConfigUpdate(root, (raw) => ({ ...raw, tools: merged }));
+    // Other commands may have added tools while the prompt was open. Merge into the snapshot we commit.
+    const plan = planConfigUpdate(root, (raw) => {
+      const tools = raw.tools === undefined ? [] : raw.tools;
+      if (!Array.isArray(tools)) return raw; // let the schema report an invalid tools field
+      return { ...raw, tools: [...new Set([...tools, ...targets])] };
+    });
     if (!plan.ok) {
       this.error(plan.reason);
       return 1;

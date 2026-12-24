@@ -329,9 +329,12 @@ describe("fleet pause, resume, stop and rebuild", () => {
     expect((await update(root, { pause: "lane-7-7" })).code).toBe(1);
   });
 
-  it("019:FR-016: a lane or run that is missing means continue, never a stop", async () => {
+  it("019:FR-016: a missing directive means continue only after resolving a run", async () => {
     const root = make();
-    expect((await fleet(root, ["directive", "001", "lane-1-1"])).out.trim()).toBe("continue");
+    const missing = await fleet(root, ["directive", "001", "lane-1-1"]);
+    expect(missing.code).toBe(1);
+    expect(missing.err).toContain("no unfinished run");
+    expect(missing.out).toBe("");
     await start(root);
     expect((await fleet(root, ["directive", "001", "lane-1-1"])).out.trim()).toBe("continue");
   });
