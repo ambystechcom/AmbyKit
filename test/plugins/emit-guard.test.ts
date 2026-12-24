@@ -13,11 +13,12 @@ describe("project-root path guard (feature 027, FR-007)", () => {
     }
   });
 
-  it("027:FR-007: allows ordinary relative paths and leaves user scope to --include-user", () => {
+  it("027:FR-007: allows ordinary relative paths in both scopes and refuses parent traversal in user scope", () => {
     for (const good of [".claude/commands/a.md", "AGENTS.md", "a/b..c/d.txt", "./x"]) {
       expect(() => assertInsideProject(file(good), "t"), good).not.toThrow();
     }
-    expect(() => assertInsideProject(file("../outside", "user"), "t")).not.toThrow();
+    expect(() => assertInsideProject(file(".copilot/mcp-config.json", "user"), "t")).not.toThrow();
+    expect(() => assertInsideProject(file("../outside", "user"), "t")).toThrow(/outside the user home/);
   });
 
   it("027:FR-007: a plugin that emits ../outside.txt fails the whole emit and is named", async () => {
