@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { stringifyUpdate } from "./json-numbers.js";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { z } from "zod";
 import { CONFIG_SCHEMA_VERSION, readSchemaVersion } from "./config-schema.js";
 import { writeFileAtomic } from "./fleet/lock.js";
@@ -112,13 +113,12 @@ export function loadConfig(projectRoot: string): AmbyConfig {
  * an existing config go through `planConfigUpdate`/`writeConfigUpdate`, which keep every key they do not change. */
 export function saveConfig(projectRoot: string, config: AmbyConfig): void {
   const path = configPath(projectRoot);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, JSON.stringify(config, null, 2) + "\n", "utf8");
+  writeFileAtomic(path, JSON.stringify(config, null, 2) + "\n", { lock: { root: projectRoot, name: "config" } });
 }
 
 /** A planned change to `.amby/config.json`: the config commands read, and the exact text to write. */
 export type ConfigUpdatePlan =
-  | { ok: true; config: AmbyConfig; text: string; changed: boolean; existed: boolean }
+  | { ok: true; config: AmbyConfig; text: string; changed: boolean; existed: boolean; before: string | null }
   | { ok: false; reason: string };
 
 /**
@@ -156,12 +156,12 @@ export function planConfigUpdate(projectRoot: string, patch: (raw: Record<string
     const where = issue?.path.length ? issue.path.join(".") : "config";
     return { ok: false, reason: `${file} would not be valid (${where}: ${issue?.message ?? "invalid"}); nothing was written.` };
   }
-  const text = JSON.stringify(next, null, 2) + "\n";
-  return { ok: true, config: parsed.data, text, changed: before === null || text !== before, existed };
+  const text = stringifyUpdate(before, next, 2) + "\n";
+  return { ok: true, config: parsed.data, text, changed: before === null || text !== before, existed, before };
 }
 
 /** Write a planned config update atomically (temp file, then rename); a plan that changes nothing writes nothing. */
 export function writeConfigUpdate(projectRoot: string, plan: Extract<ConfigUpdatePlan, { ok: true }>): void {
   if (!plan.changed) return;
-  writeFileAtomic(configPath(projectRoot), plan.text);
+  writeFileAtomic(configPath(projectRoot), plan.text, { expected: plan.before, lock: { root: projectRoot, name: "config" } });
 }

@@ -1,3 +1,5 @@
+import { stringifyUpdate } from "./json-numbers.js";
+
 /**
  * Splice one named server entry into a JSON config file (feature 025, T060). Pure: text in, text out.
  * It adds or replaces `<key>.<name>` and leaves every other key, and the order of keys, exactly as the
@@ -39,7 +41,7 @@ export function mergeJsonEntry(existing: string | null, key: string, name: strin
   const next = { ...root, [key]: { ...(group ?? {}), [name]: entry } };
   const eol = text.includes("\r\n") ? "\r\n" : "\n";
   const indent = /\n([ \t]+)"/.exec(text)?.[1] ?? "  ";
-  let out = JSON.stringify(next, null, indent);
+  let out = stringifyUpdate(text, next, indent);
   if (eol === "\r\n") out = out.replace(/\n/g, "\r\n");
   if (/\n\s*$/.test(text) || !/\n/.test(text)) out += eol;
   return { action: "updated", contents: out };
