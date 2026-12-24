@@ -18,7 +18,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const SITE = [/^site\//, /^src\/prompts\//, /^src\/emitters\/index\.ts$/, /^scripts\/check-docs-sync\.mjs$/];
+const SITE = [/^site\//, /^src\/prompts\//, /^src\/emitters\/index\.ts$/, /^scripts\/check-docs-sync\.mjs$/, /^scripts\/check-site-dist\.mjs$/];
 const DOCS = [/^docs\//, /^public\//, /^[^/]+\.md$/, /^LICENSE$/];
 const SELFHOST = [/^specs\//, /^\.amby\//, /^AGENTS\.md$/, /^CLAUDE\.md$/];
 const PLUGIN = /^plugins\/([^/]+)\//;
