@@ -106,6 +106,9 @@ Its `analyze` would then list every story as ready to build. Upgrade every reade
 A story's priority, status, `depends-on` and `blocked-by` move to the spec's frontmatter. A task's files and a phase's Verify
 result move to one `yaml` block at the end of each phase in `tasks.md`. Both files get `format: 2`.
 
+The schema upgrade in `.amby/config.json` preserves unknown settings. Config updates keep untouched
+JSON numbers as written, including `9007199254740993`, `1.2300` and `-0`.
+
 ```markdown
 <!-- before: spec.md -->
 ### US-2 — Export the report  (priority: P2)
@@ -146,7 +149,9 @@ ambykit migrate --dual-write
 ```
 
 Dual-write files are a bridge: they cost more tokens and every manual edit has to be made twice. Run `ambykit migrate`
-without the flag once everyone is on 2.x.
+without the flag once everyone is on 2.x. If the two copies disagree, cleanup leaves both in place.
+Compare the 1.x line and the v2 data, including the failure reason for a failed Verify result.
+Reconcile them and retry.
 
 :::note[1.x files are read until 2.1]
 2.0 reads 1.x and v2 files side by side. Each command that finds 1.x files prints one line with the count; silence it with
@@ -174,10 +179,17 @@ See [Write a plugin](/plugins/writing/).
 
 ## If something goes wrong
 
-- **A file was skipped.** Fix it as the skip reason says and run `ambykit migrate` again. Converted files are reported as
-  `already v2`.
-- **A v2 file has an error.** `ambykit analyze` names the file and line and exits non-zero. Fix it, or restore the file from
-  git and use `ambykit edit`.
+- **A file was skipped.** Migration and dual-write cleanup leave ambiguous files alone. Move metadata
+  out of fenced examples, keep one bullet per field, move any annotation beside a status or priority
+  to its own line, and fix mixed line endings. Review `ambykit migrate --dry-run --diff` and retry.
+- **A v2 file has an error.** For malformed frontmatter or a broken `stories` list, `ambykit analyze`
+  reports the file and line. Repair the YAML and run the check again before editing.
+- **A file changed after it was read.** Migration, `ambykit edit` and config updates can refuse a stale
+  write. Wait for the other writer to finish. Check `git diff` and reread the spec, tasks or
+  `.amby/config.json` to preserve concurrent changes. Preview migration again or repeat the original
+  command using the latest file. Other files may already be converted.
+- **A lock could not be created.** Publishing a lock in `.amby/locks/` requires hard links. Check write
+  permissions and use a checkout on a filesystem that supports hard links. Leave active locks in place.
 - **You need to go back to 1.x.** Restore the spec and task files from before the migration commit, then install 1.x. Both
   1.6 and 2.0 read those files.
 

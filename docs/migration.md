@@ -87,9 +87,10 @@ stories:
 4. **Review and commit.** `git diff` shows the move; `ambykit analyze` and `ambykit dashboard` read the migrated
    specs exactly as before.
 
-`migrate` only ever touches `spec.md` and `tasks.md` of **this checkout**, never another worktree. It also adds
-`"schemaVersion": 2` to `.amby/config.json`, keeping every setting (including ones it does not know). A config from a
-newer AmbyKit, or one that is not valid JSON, is left untouched and reported.
+Migration updates `spec.md` and `tasks.md` in this checkout and adds `"schemaVersion": 2` to an existing
+`.amby/config.json`. Config upgrades and updates preserve unknown settings and the spelling of untouched
+JSON numbers, including `9007199254740993`, `1.2300`, `1e999` and `-0`. AmbyKit reports and leaves a newer
+or invalid config alone.
 
 ## It is safe by construction
 
@@ -106,14 +107,31 @@ newer AmbyKit, or one that is not valid JSON, is left untouched and reported.
 |---|---|
 | Story metadata inside a sentence (`The **status:** field…`) | put the metadata on its own bullet, or reword the sentence |
 | Story metadata or task markup inside a code fence | reword or move the fenced example |
+| An annotation beside a status or priority value, or multiple fields on one line | move the note to its own line and put each field on its own bullet |
 | Two `status` (or `depends-on`, …) bullets for one story | keep one |
 | A heading priority that conflicts with a priority bullet | make them agree |
 | Two `**Verify:**` lines in one phase | keep one |
 | A task id repeated in a phase | give each task its own id |
 | Mixed line endings, or a byte-order mark | make the endings consistent, or save without a BOM |
 | Frontmatter that is not closed | close it with a `---` line |
+| Malformed v2 frontmatter or `stories` data | use the file and line from `ambykit analyze` to repair the YAML mapping or story list |
+| Disagreement when leaving dual-write, including a different Verify failure reason | compare the 1.x line with the v2 record and reconcile both before retrying |
 
-Fix the file, then run `migrate` again: files already converted are skipped as `already v2`.
+These checks also protect the 1.x copies during dual-write cleanup. A fenced example, duplicate field,
+annotation or mixed line endings can stop the cleanup. Review the reported line and make the smallest
+correction. For a failed Verify result the failure reason must agree after trimming surrounding whitespace.
+The file keeps both copies if they disagree.
+
+### When a write stops
+
+- **The file changed after AmbyKit read it.** A migration, `ambykit edit` or config update can refuse
+  a stale write. Check `git diff` and reread the current file, including any concurrent task ticks or
+  changes to `.amby/config.json`. Wait for the other writer to finish. Reconcile the changes and run
+  `ambykit migrate --dry-run --diff` before retrying migration, or repeat the original edit or config
+  command with the current inputs. Earlier files may already be converted.
+- **A lock could not be created.** AmbyKit needs filesystem support for hard links to publish a complete
+  lock record in `.amby/locks/`. Check write permissions and hard-link support there. If necessary,
+  use a checkout on a filesystem that supports hard links and retry. Leave a live writer's lock in place.
 
 ## A 1.x AmbyKit loses data on a v2 file
 
